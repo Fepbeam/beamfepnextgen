@@ -21,25 +21,30 @@
 3. ไปที่ Authentication → Sign In / Providers → Email แล้วเปิด Email provider
 4. ตั้ง Site URL เป็น `https://fepbeam.github.io` และเพิ่ม Redirect URL `https://fepbeam.github.io/beamfepnextgen/**`
 5. หากต้องการให้สมัครแล้วเข้าใช้ได้ทันที ให้ปิด Confirm email; หากเปิดไว้ ผู้สมัครต้องยืนยันอีเมลก่อนเข้าสู่ระบบ
-6. ตรวจ Edge Function secrets ให้มีค่าที่ Supabase จัดเตรียมให้: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (ห้ามนำ service role key ไปใส่ใน GitHub หรือไฟล์หน้าเว็บ)
+6. Edge Function ใช้ secrets ที่ Supabase จัดเตรียมให้: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` โดย service role key ต้องอยู่ใน Supabase เท่านั้น ห้ามใส่ใน GitHub หรือไฟล์หน้าเว็บ
 
-## Deploy Edge Function
+## Deploy Edge Function โดยไม่ใช้ Terminal
 
-ใช้ Supabase CLI ในเครื่องที่ติดตั้ง CLI แล้ว:
+ตั้งค่าครั้งเดียว:
+1. ใน Supabase Dashboard → Account → Access Tokens สร้าง Access Token แล้วคัดลอกเก็บเป็นความลับ
+2. เปิด GitHub repository → Settings → Secrets and variables → Actions
+3. กด New repository secret แล้วสร้าง:
+   - `SUPABASE_ACCESS_TOKEN` = Access Token ที่สร้างจาก Supabase
+   - `SUPABASE_PROJECT_ID` = `obvvlfdlaaatphqjvsie`
+4. ห้ามใส่ Access Token ในไฟล์โค้ดหรือส่งให้ผู้อื่น
 
-```bash
-supabase login
-supabase link --project-ref obvvlfdlaaatphqjvsie
-supabase functions deploy solomon-api --no-verify-jwt
-```
+หลังจากรวม workflow นี้เข้า `main`:
+- GitHub Actions จะ Deploy `solomon-api` อัตโนมัติเมื่อมีการแก้ Edge Function หรือ `supabase/config.toml`
+- หากต้องการ Deploy เอง เปิด GitHub → Actions → Deploy Solomon Supabase Edge Function → Run workflow
+- Workflow ใช้การตั้งค่า `verify_jwt = false` ใน `supabase/config.toml` เฉพาะฟังก์ชันนี้; ตัวฟังก์ชันตรวจ access token ด้วย `auth.getUser()` เอง
 
-ฟังก์ชันตรวจ access token ด้วย `auth.getUser()` เอง และใช้ service role เฉพาะฝั่ง Edge Function เท่านั้น
+ทางเลือก: ผู้ที่ติดตั้ง Supabase CLI แล้วสามารถ deploy ด้วยคำสั่ง `supabase functions deploy solomon-api --project-ref obvvlfdlaaatphqjvsie`
 
 ## เผยแพร่หน้าเว็บบน GitHub Pages
 
 1. เปิด repository → Settings → Pages
 2. เลือก Deploy from a branch
-3. เลือก branch `main` และ folder `/ (root)` แล้วกด Save
+3. เลือก branch `main` และ folder `/(root)` แล้วกด Save
 4. เปิด `https://fepbeam.github.io/beamfepnextgen/`
 5. ตรวจว่า `config.js` มี Project URL และ Publishable Key ที่ถูกต้อง (Publishable Key ใช้บน browser ได้; ห้ามใช้ Secret key หรือ service_role key)
 
