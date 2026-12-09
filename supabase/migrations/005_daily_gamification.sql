@@ -174,6 +174,9 @@ declare
   v_milestones integer[];
   v_milestone_xp integer;
   v_milestone_coins integer;
+  v_milestone_event uuid;
+  v_awarded_milestones integer[] := array[]::integer[];
+  v_claimed uuid;
   v_elapsed numeric;
 begin
   select * into v_session from public.activity_sessions
@@ -238,12 +241,12 @@ begin
       values(p_user_id,v_session.session_type||':'||v_date::text||':milestone:'||v_target,
         v_session.session_type||'_milestone',v_milestone_xp,v_milestone_coins)
       on conflict(user_id,event_key) do nothing
-      returning id into v_session.id;
-      if v_session.id is not null then
+      returning id into v_milestone_event;
+      if v_milestone_event is not null then
         v_bonus_xp := v_bonus_xp+v_milestone_xp;
         v_bonus_coins := v_bonus_coins+v_milestone_coins;
+        v_awarded_milestones := array_append(v_awarded_milestones,v_target);
       end if;
-      v_session.id := p_session_id;
     end if;
   end loop;
 
@@ -262,7 +265,7 @@ begin
     'xpEarned',v_base_xp+v_bonus_xp,'coinsEarned',v_base_coins+v_bonus_coins,
     'milestones',coalesce((
       select jsonb_agg(jsonb_build_object('minutes',m,'xp',case when v_session.session_type='focus' then case m when 25 then 20 when 50 then 40 else 100 end else case m when 10 then 10 when 30 then 25 else 50 end end))
-      from unnest(v_milestones) m where m<=v_after
+      from unnest(v_awarded_milestones) m
     ),'[]'::jsonb),
     'stats',jsonb_build_object('totalXp',v_profile.total_xp,'totalCoins',v_profile.total_coins,
       'stars',v_profile.total_stars,'level',floor(sqrt(v_profile.total_xp::numeric/100))+1)
@@ -352,8 +355,8 @@ begin
   insert into public.daily_quest_claims(user_id,quest_date,quest_key,xp,coins)
   values(p_user_id,v_date,p_quest_key,v_xp,v_coins)
   on conflict(user_id,quest_date,quest_key) do nothing
-  returning user_id into v_profile.id;
-  if v_profile.id is null then
+  returning user_id into v_claimed;
+  if v_claimed is null then
     select * into v_profile from public.profiles where id=p_user_id;
     return jsonb_build_object('ok',true,'applied',false,'xpEarned',0,'coinsEarned',0,
       'stats',jsonb_build_object('totalXp',v_profile.total_xp,'totalCoins',v_profile.total_coins,
