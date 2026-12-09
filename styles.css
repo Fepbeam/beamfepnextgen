@@ -370,6 +370,9 @@ html[data-theme="dark"] .hero h1,html[data-theme="dark"] .hero .lead { color:#EF
 html[data-theme="dark"] .quiz-banner { background:linear-gradient(115deg,#34462D 0%,#263F38 54%,#243A36 100%); }
 html[data-theme="dark"] .quiz-banner h3 { color:#EAF1D2; }
 .live-pill { background:var(--sage2);color:var(--sage); }
+.live-pill.live-disconnected { background:var(--surface2);color:var(--muted); }
+.live-pill.live-disconnected i { background:#B5A68A;box-shadow:none; }
+.live-pill.live-connected { background:var(--sage2);color:var(--sage); }
 
 .rank-notice { margin:0 0 10px;padding:11px 12px;border:1px solid color-mix(in srgb,var(--sage) 28%,var(--line));border-radius:13px;background:var(--sage2);color:var(--sage);font-size:11px;font-weight:700;line-height:1.65;animation:fadeIn .2s ease-out; }
 
