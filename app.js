@@ -789,7 +789,7 @@
       currentUser={id:result.user.id,email:result.user.email,name:result.user.name};
       loadUserData();applyServerStats(result.user.stats);updateAuthUI();$('authMessage').textContent='เข้าสู่ระบบสำเร็จ';
       $('authForm').classList.add('hidden');$('accountSummary').classList.remove('hidden');$('accountSummary').textContent=`เข้าสู่ระบบแล้วในชื่อ ${currentUser.name} · ${currentUser.email}`;$('logoutButton').classList.remove('hidden');
-      renderLeaderboard();
+      renderLeaderboard();refreshDailyPanel();
       window.setTimeout(()=>{if($('authModal').open)$('authModal').close();},250);
     }catch(error){$('authMessage').textContent=error.message||'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่';}
     finally{$('authSubmit').disabled=false;}
