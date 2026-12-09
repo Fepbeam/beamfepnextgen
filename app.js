@@ -130,8 +130,8 @@
       const message=error.message||'โหลดข้อมูลรางวัลไม่ได้';
       const missing=/ไม่พบ API|HTTP 404|404/i.test(message);
       const unauthorized=/HTTP 401|401|انتهت|غير مصرح|جلسة/i.test(message);
-      $('dailyAccountHint').textContent=missing?'نظام الجوائز اليومية قيد التجهيز':'تعذر تحديث بيانات المكافآت';
-      $('checkinStatus').textContent=missing?'خدمة المكافآت لم تُفعّل بعد على الخادم. لم يتم خصم أي عملات.':'تعذر تحميل حالة هدية اليوم. حاول مرة أخرى.';
+      $('dailyAccountHint').textContent=missing?'ระบบของขวัญประจำวันกำลังเตรียมเปิดใช้งาน':'ไม่สามารถโหลดข้อมูลรางวัลได้';
+      $('checkinStatus').textContent=missing?'ระบบของขวัญประจำวันยังไม่ได้เปิดใช้งานบนเซิร์ฟเวอร์ ยังไม่มีการรับหรือหักเหรียญ':'โหลดสถานะของขวัญวันนี้ไม่สำเร็จ กรุณาลองอีกครั้ง';
       $('checkinStatus').classList.add('checkin-error');
       $('claimDailyCheckin').disabled=false;
       $('claimDailyCheckin').textContent='إعادة المحاولة';
