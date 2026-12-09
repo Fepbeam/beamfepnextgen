@@ -598,11 +598,11 @@
       return;
     }
     try{
+      if(liveStream&&realtimeClient){realtimeClient.removeChannel(liveStream).catch(()=>{});liveStream=null;}
       realtimeClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
         auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
         realtime:{params:{eventsPerSecond:5}}
       });
-      if(liveStream){realtimeClient.removeChannel(liveStream).catch(()=>{});liveStream=null;}
       liveStream=realtimeClient.channel('solomon-leaderboard-live')
         .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>{
           scheduleRealtimeLeaderboardRefresh();
@@ -729,7 +729,7 @@
         }
       }
       lastRankSnapshot={period:leaderboardPeriod,rank:currentRank,points:currentPoints};
-      $('leaderboardStatus').textContent=`ผู้เล่นที่มีคะแนน ${result.totalPlayers.toLocaleString('th-TH')} คน · อัปเดต ${new Date(result.updatedAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
+      $('leaderboardStatus').textContent=`ผู้เล่นที่มีคะแนน ${result.totalPlayers.toLocaleString('th-TH')} คน · ${realtimeConnected?'LIVE ทันที':'รีเฟรชสำรอง'} · อัปเดต ${new Date(result.updatedAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
     }catch(error){
       $('leaderboardStatus').textContent=`โหลดอันดับไม่สำเร็จ: ${error.message||'กรุณาตรวจสอบการ Deploy solomon-leaderboard และ Migration 007'}`;
       $('leaderboard').innerHTML='<p class="small muted">ระบบจัดอันดับแยกจากเกมดาว หากเพิ่ง Deploy กรุณารีเฟรชหน้าเว็บอีกครั้ง</p>';
@@ -1115,8 +1115,8 @@
   restoreSession();updateGameAvailability();renderLeaderboard();
   // Realtime is primary; polling is only a lightweight recovery path if the socket drops.
   window.setInterval(()=>{
-    if(document.visibilityState==='visible'&&!realtimeConnected){
-      renderLeaderboard({announce:true});
+    if(document.visibilityState==='visible'){
+      if(!realtimeConnected)renderLeaderboard({announce:true});
       refreshDailyPanel();
     }
   },60000);
