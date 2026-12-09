@@ -73,18 +73,29 @@
   // Dedicated leaderboard Edge Function; isolated from the main Solomon API.
   async function leaderboardRequest(period='weekly') {
     if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('กรุณาตั้งค่า Supabase ก่อนใช้งานระบบจัดอันดับ');
-    const headers={ apikey: SUPABASE_KEY };
+    const headers={ apikey: SUPABASE_KEY, Accept:'application/json' };
     const token=getAuthToken();
     if(token) headers.Authorization=`Bearer ${token}`;
+    const endpoint=`${SUPABASE_URL}/functions/v1/solomon-leaderboard?period=${encodeURIComponent(period)}`;
     let response;
     try {
-      response=await fetch(`${SUPABASE_URL}/functions/v1/solomon-leaderboard?period=${encodeURIComponent(period)}`,{method:'GET',headers,cache:'no-store'});
+      response=await fetch(endpoint,{method:'GET',headers,cache:'no-store'});
+      // Older deployments/proxies may reject one verb. The dedicated function now accepts both.
+      if(response.status===405){
+        response=await fetch(`${SUPABASE_URL}/functions/v1/solomon-leaderboard`,{
+          method:'POST',headers:{...headers,'Content-Type':'application/json'},
+          body:JSON.stringify({period}),cache:'no-store'
+        });
+      }
     } catch {
-      throw new Error('เชื่อมต่อระบบจัดอันดับไม่สำเร็จ');
+      throw new Error('เชื่อมต่อระบบจัดอันดับไม่สำเร็จ กรุณาตรวจสอบ URL และการ Deploy ฟังก์ชัน solomon-leaderboard');
     }
     const raw=await response.text();let payload={};let isJson=false;
     try { payload=raw?JSON.parse(raw):{};isJson=true; } catch {}
-    if(!response.ok){const error=new Error(payload.error||`ระบบจัดอันดับตอบกลับ HTTP ${response.status}`);error.status=response.status;error.code=payload.code||'';throw error;}
+    if(!response.ok){
+      const message=payload.error||`ระบบจัดอันดับตอบกลับ HTTP ${response.status}`;
+      const error=new Error(message);error.status=response.status;error.code=payload.code||'';throw error;
+    }
     if(!isJson)throw new Error('ระบบจัดอันดับส่งข้อมูลไม่ถูกต้อง');
     return payload;
   }
@@ -657,8 +668,8 @@
       lastRankSnapshot={period:leaderboardPeriod,rank:currentRank,points:currentPoints};
       $('leaderboardStatus').textContent=`ผู้เล่นที่มีคะแนน ${result.totalPlayers.toLocaleString('th-TH')} คน · อัปเดต ${new Date(result.updatedAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
     }catch(error){
-      $('leaderboardStatus').textContent='เชื่อมต่ออันดับออนไลน์ไม่ได้ · ตรวจสอบว่าเปิดเซิร์ฟเวอร์ Solomon แล้ว';
-      $('leaderboard').innerHTML='<p class="small muted">ยังโหลดตารางคะแนนไม่ได้ กรุณาลองใหม่เมื่อเชื่อมต่อเซิร์ฟเวอร์ได้</p>';
+      $('leaderboardStatus').textContent=`โหลดอันดับไม่สำเร็จ: ${error.message||'กรุณาตรวจสอบการ Deploy solomon-leaderboard และ Migration 007'}`;
+      $('leaderboard').innerHTML='<p class="small muted">ระบบจัดอันดับแยกจากเกมดาว หากเพิ่ง Deploy กรุณารีเฟรชหน้าเว็บอีกครั้ง</p>';
     }
   }
   document.querySelectorAll('[data-rank-period]').forEach(button=>button.addEventListener('click',()=>{
