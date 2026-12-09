@@ -1,39 +1,44 @@
-# Solomon · คู่มือติดตั้งและทดสอบ (v4.5)
+คู่มือ Deploy Solomon v5.1.0 (ใช้บริการฟรี)
 
-## โครงสร้างที่ใช้จริง
-- `index.js` คือ Node.js API และเว็บเซิร์ฟเวอร์
-- `index.html`, `styles.css`, `app.js`, `config.js` เป็นหน้าเว็บที่เสิร์ฟจากโฟลเดอร์ราก
-- `questions.json` เป็นคลังข้อสอบที่ Backend สุ่มและตรวจคำตอบ
-- `DATA_DIR` ใช้เก็บฐานข้อมูล SQLite บน Persistent Disk ของ Render
+แนวทางหลัก:
+- GitHub Pages สำหรับหน้าเว็บ
+- Supabase Free สำหรับ Auth, PostgreSQL และ Edge Function
+- ไม่จำเป็นต้องใช้ Render หรือ Persistent Disk
+- ไม่ต้องเปิด Terminal บน Chromebook ก็ Deploy Edge Function ได้ผ่าน GitHub Actions
 
-## สิ่งที่แก้ใน v4.5
-- แก้คำสั่งเริ่มระบบให้ใช้ `node index.js` (ไฟล์ Backend อยู่ที่ root)
-- แก้ Static file root ให้เสิร์ฟไฟล์หน้าเว็บที่ root จริง ไม่อ้างโฟลเดอร์ public ที่ไม่มี
-- ใช้ SQLite ที่ `/var/data/solomon.sqlite` บน Persistent Disk: ทุกบัญชีใช้ฐานข้อมูลชุดเดียวกัน
-- รหัสผ่านแฮชด้วย scrypt, Session เป็น Bearer Token, Logout เพิกถอน token
-- เกมตรวจคำตอบและคิดดาวบน Server เท่านั้น
-- Leaderboard อ่านคะแนนจากฐานข้อมูลเดียวกันและแจ้งการเปลี่ยนแปลงผ่าน SSE
-- CORS อนุญาต GitHub Pages origin `https://fepbeam.github.io`
+1) ตั้งค่า Supabase ครั้งแรก
+1. เปิด Supabase Dashboard ของโปรเจกต์
+2. เข้า SQL Editor แล้วรันไฟล์ตามลำดับ:
+   - supabase/migrations/001_solomon_schema.sql
+   - supabase/migrations/002_seed_questions.sql
+   - supabase/migrations/003_game_rounds.sql
+   - supabase/migrations/004_leaderboard_rpc.sql
+3. ไปที่ Authentication → Sign In / Providers → Email แล้วเปิด Email provider
+4. ตั้ง Site URL เป็น https://fepbeam.github.io
+5. เพิ่ม Redirect URL: https://fepbeam.github.io/beamfepnextgen/**
 
-## Deploy บน Render
-1. เปิด https://dashboard.render.com/blueprint/new?repo=https://github.com/Fepbeam/beamfepnextgen
-2. เลือก branch `main` หลัง merge PR นี้
-3. ตรวจสอบ Web Service `solomon-beamfepnextgen` และ Persistent Disk 1 GB
-4. ตรวจสอบค่าใช้จ่ายก่อนกด Apply: ใช้แผน Starter และ Persistent Disk ซึ่งมีค่าใช้จ่ายตามราคาปัจจุบันของ Render
-5. รอ Deploy แล้วเปิด `https://solomon-beamfepnextgen.onrender.com/api/health`
-6. ต้องได้ JSON ที่มี `ok:true`, `database:"connected"`, `auth:"bearer-token"`
+2) ตั้งค่าให้ GitHub Deploy Edge Function แทนการใช้ Terminal
+1. ใน Supabase Dashboard เปิด Account → Access Tokens แล้วสร้าง Access Token
+2. คัดลอก token เก็บไว้เป็นความลับ ห้ามส่งให้ผู้อื่นหรือใส่ในไฟล์โค้ด
+3. เปิด GitHub repository → Settings → Secrets and variables → Actions → New repository secret
+4. สร้าง Secret ชื่อ SUPABASE_ACCESS_TOKEN แล้ววาง token จาก Supabase
+5. สร้าง Secret อีกตัวชื่อ SUPABASE_PROJECT_ID แล้วใส่ค่า obvvlfdlaaatphqjvsie
+6. หลังจาก PR นี้ถูกรวมเข้า main แล้ว GitHub Actions จะ Deploy solomon-api อัตโนมัติเมื่อมีการแก้ไฟล์ Edge Function หรือ supabase/config.toml
+7. หากต้องการสั่ง Deploy เอง: GitHub → Actions → Deploy Solomon Supabase Edge Function → Run workflow
 
-## GitHub Pages (กรณีต้องการแยกหน้าเว็บ)
-GitHub Pages → Settings → Pages → Deploy from a branch → `main` → `/(root)`.
-จากนั้นแก้ `config.js` ให้ `apiBase` เป็น URL จริงของ Render (เช่น `https://solomon-beamfepnextgen.onrender.com`) และ push อีกครั้ง
-อย่าใช้ placeholder `YOUR-SOLOMON-API`. ถ้าเปิดหน้าเว็บจาก Render เอง ให้ `apiBase:''` ตามค่าเริ่มต้น
+3) เผยแพร่หน้าเว็บ
+1. GitHub repository → Settings → Pages
+2. เลือก Deploy from a branch → main → /(root) → Save
+3. เปิด https://fepbeam.github.io/beamfepnextgen/
 
-## ทดสอบในเครื่อง
-ต้องใช้ Node.js 22.13 ขึ้นไป:
-```bash
-npm test
-```
-ชุดทดสอบจะตรวจ Health/SQLite, CORS preflight, สมัครบัญชี, เข้าสู่ระบบ, token, logout, ป้องกันอีเมลซ้ำ, เกมที่ Server ตรวจคำตอบ, การบันทึกคะแนน, SSE real-time และ frontend selectors/config
+ข้อควรทราบ:
+- config.js มี Project URL และ Publishable Key สำหรับ browser แล้ว
+- ห้ามนำ service_role key หรือ Supabase Secret key ไปใส่ใน config.js หรือ GitHub
+- SUPABASE_ACCESS_TOKEN ต้องเก็บเฉพาะใน GitHub Actions Secrets เท่านั้น
+- supabase/config.toml ตั้ง verify_jwt = false เฉพาะ solomon-api; โค้ดฟังก์ชันตรวจ Supabase access token ด้วย auth.getUser() เอง
+- หากเปิด Confirm email ผู้ใช้ต้องยืนยันอีเมลก่อนล็อกอิน
+- Leaderboard ปัจจุบันรีเฟรชทุก 15 วินาที (near-real-time polling ไม่ใช่ push realtime)
+- ต้องทดสอบสมัคร/ล็อกอิน เล่นเกม และ Leaderboard ด้วยบัญชีจริงอย่างน้อย 2 บัญชี
+- npm test เป็น static/frontend checks เท่านั้น ยังไม่ยืนยันการเชื่อมต่อ Supabase จริง
 
-## ข้อจำกัดที่ควรรู้
-ระบบใช้ SQLite + Persistent Disk และออกแบบให้รัน Web Service เพียง 1 instance เพื่อให้ฐานข้อมูลและรอบเกม/SSE อยู่ใน process เดียวกัน ไม่ควรเปิด autoscaling หลาย instance; หากต้องการหลาย instance ต้องย้ายเป็น PostgreSQL และ shared pub/sub ก่อน
+Render เป็นทางเลือกเท่านั้น ไม่จำเป็นต่อระบบหลัก หากใช้ Render Free อย่าพึ่งพาไฟล์ในเครื่องหรือ SQLite เพื่อเก็บข้อมูลสมาชิก/คะแนน เพราะข้อมูลอาจหายเมื่อสร้าง service ใหม่ ข้อมูลจริงอยู่ใน Supabase

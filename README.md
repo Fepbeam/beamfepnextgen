@@ -1,72 +1,80 @@
-# Solomon โซโลมอน v4.4.0 — GitHub + Render deployment
+# Solomon โซโลมอน v5.1.0 — Supabase Free + GitHub Pages
 
-แพ็กเกจนี้ปรับระบบบัญชีให้รองรับ frontend แบบ static กับ Node.js API ที่แยก host กัน โดยใช้ Bearer token ใน `sessionStorage` แทนการพึ่ง third-party cookies (เบราว์เซอร์อาจบล็อก cookie ข้าม site) และตั้งค่า CORS แบบ allowlist และตรวจ same-origin หลัง reverse proxy
+ระบบเวอร์ชันนี้ใช้ Supabase เป็นฐานข้อมูลกลางและระบบบัญชี ไม่จำเป็นต้องซื้อ Render หรือใช้ Persistent Disk
 
 ## สถาปัตยกรรม
 
-- `docs/` — สำเนา frontend สำหรับ GitHub Pages (`index.html`, CSS, JS, config)
-- `public/` — frontend ที่ Node.js backend เสิร์ฟแบบ same-origin (ทางเลือกที่แนะนำสำหรับ production)
-- `server/` — Node.js API, SQLite, สมัคร/เข้าสู่ระบบ, เกม, leaderboard และ SSE
-- `render.yaml` — Blueprint สำหรับ deploy Node.js service บน Render พร้อม persistent disk
+- GitHub Pages: ให้บริการหน้าเว็บจาก repository นี้
+- Supabase Auth: สมัครสมาชิกและเข้าสู่ระบบด้วยอีเมล/รหัสผ่าน
+- Supabase PostgreSQL: เก็บโปรไฟล์ คะแนนสะสม ประวัติการเล่น และคลังคำถามร่วมกันทุกบัญชี
+- Supabase Edge Function `solomon-api`: ตรวจ access token, จัดการรอบเกม และคำนวณ/บันทึกดาวบนฝั่งเซิร์ฟเวอร์
+- Leaderboard: เรียก SQL RPC ฝั่งฐานข้อมูล และหน้าเว็บดึงอันดับซ้ำทุก 15 วินาที (near-real-time polling ไม่ใช่ push แบบทันที)
 
-## ทางเลือกที่แนะนำสำหรับระบบสมาชิกจริง
+## ตั้งค่า Supabase (Free)
 
-GitHub Pages มีข้อกำหนดว่าบริการนี้ไม่ควรใช้สำหรับธุรกรรมอ่อนไหวอย่างการส่งรหัสผ่าน และไม่ใช่ free hosting สำหรับ SaaS/เว็บไซต์ที่เก็บข้อมูลผู้ใช้เป็นหลัก ดู [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
+1. เปิด Supabase Dashboard ของโปรเจกต์
+2. เข้า SQL Editor แล้วรันไฟล์ตามลำดับ:
+   - `supabase/migrations/001_solomon_schema.sql`
+   - `supabase/migrations/002_seed_questions.sql`
+   - `supabase/migrations/003_game_rounds.sql`
+   - `supabase/migrations/004_leaderboard_rpc.sql`
+3. ไปที่ Authentication → Sign In / Providers → Email แล้วเปิด Email provider
+4. ตั้ง Site URL เป็น `https://fepbeam.github.io` และเพิ่ม Redirect URL `https://fepbeam.github.io/beamfepnextgen/**`
+5. หากต้องการให้สมัครแล้วเข้าใช้ได้ทันที ให้ปิด Confirm email; หากเปิดไว้ ผู้สมัครต้องยืนยันอีเมลก่อนเข้าสู่ระบบ
+6. Edge Function ใช้ secrets ที่ Supabase จัดเตรียมให้: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` โดย service role key ต้องอยู่ใน Supabase เท่านั้น ห้ามใส่ใน GitHub หรือไฟล์หน้าเว็บ
 
-ดังนั้นหากเปิดสมัครสมาชิกต่อสาธารณะ แนะนำให้ deploy **ทั้ง frontend และ API จาก repository นี้เป็น Render Web Service เดียวกัน** แล้วใช้ URL `https://<service>.onrender.com` เป็นเว็บหลัก ส่วน GitHub ใช้เก็บ source code และ auto-deploy เท่านั้น วิธีนี้ไม่ต้องตั้ง CORS และ API ใช้ origin เดียวกัน
+## Deploy Edge Function โดยไม่ใช้ Terminal
 
-## Deploy บน Render
+ตั้งค่าครั้งเดียว:
+1. ใน Supabase Dashboard → Account → Access Tokens สร้าง Access Token แล้วคัดลอกเก็บเป็นความลับ
+2. เปิด GitHub repository → Settings → Secrets and variables → Actions
+3. กด New repository secret แล้วสร้าง:
+   - `SUPABASE_ACCESS_TOKEN` = Access Token ที่สร้างจาก Supabase
+   - `SUPABASE_PROJECT_ID` = `obvvlfdlaaatphqjvsie`
+4. ห้ามใส่ Access Token ในไฟล์โค้ดหรือส่งให้ผู้อื่น
 
-1. Push โฟลเดอร์/ไฟล์ทั้งหมดใน ZIP ไปยัง GitHub repository ของคุณ
-2. เข้า Render Dashboard แล้วเลือก **New → Blueprint** จากนั้นเชื่อม repository นี้
-3. Render จะอ่าน `render.yaml` ซึ่งตั้งค่า Node runtime, `npm install`, `npm start`, health check `/api/health`, region Singapore และ persistent disk ที่ `/var/data`
-4. ตอนสร้าง Blueprint ระบบจะถามค่า `CORS_ORIGINS` ให้กรอก origin ของ GitHub Pages หากจะใช้ frontend แยกโดเมน เช่น `https://YOUR-USERNAME.github.io` (ห้ามใส่ path `/REPOSITORY/`)
-5. รอ service deploy เสร็จ เปิด `https://ชื่อ-service.onrender.com/api/health` ต้องเห็น `"ok":true` และ `"version":"4.4.0"`
-6. ถ้าใช้หน้าเว็บบน Render ให้เปิด `https://ชื่อ-service.onrender.com` ได้เลย — `public/config.js` จะใช้ API same-origin โดยอัตโนมัติ ไม่จำเป็นต้องเพิ่ม Render origin ลง CORS allowlist
+หลังจากรวม workflow นี้เข้า `main`:
+- GitHub Actions จะ Deploy `solomon-api` อัตโนมัติเมื่อมีการแก้ Edge Function หรือ `supabase/config.toml`
+- หากต้องการ Deploy เอง เปิด GitHub → Actions → Deploy Solomon Supabase Edge Function → Run workflow
+- Workflow ใช้การตั้งค่า `verify_jwt = false` ใน `supabase/config.toml` เฉพาะฟังก์ชันนี้; ตัวฟังก์ชันตรวจ access token ด้วย `auth.getUser()` เอง
 
-### หมายเหตุเรื่องฐานข้อมูล
+ทางเลือก: ผู้ที่ติดตั้ง Supabase CLI แล้วสามารถ deploy ด้วยคำสั่ง `supabase functions deploy solomon-api --project-ref obvvlfdlaaatphqjvsie`
 
-SQLite เขียนไฟล์ที่ `DATA_DIR`. Render service นี้กำหนด persistent disk `/var/data` ไว้แล้ว และใช้ instance เดียว เพื่อให้บัญชี/คะแนนไม่หายเมื่อ deploy หรือ restart. Render ระบุว่า persistent disk ใช้ได้กับ paid service และ disk ใช้ร่วมกันข้าม instance หรือ autoscaling ไม่ได้; หากต้องการ scale หลาย instance ควรย้ายไป managed Postgres. ดู [Render Persistent Disks](https://render.com/docs/disks)
+## เผยแพร่หน้าเว็บบน GitHub Pages
 
-## หากต้องการทดสอบ frontend บน GitHub Pages แยกจาก API
+1. เปิด repository → Settings → Pages
+2. เลือก Deploy from a branch
+3. เลือก branch `main` และ folder `/(root)` แล้วกด Save
+4. เปิด `https://fepbeam.github.io/beamfepnextgen/`
+5. ตรวจว่า `config.js` มี Project URL และ Publishable Key ที่ถูกต้อง (Publishable Key ใช้บน browser ได้; ห้ามใช้ Secret key หรือ service_role key)
 
-> ใช้เพื่อ preview/ทดสอบเท่านั้น โปรดอ่านข้อจำกัด GitHub Pages ข้างต้นก่อนเปิดระบบสมัครสมาชิกให้คนทั่วไป
+## Render (ทางเลือก ไม่จำเป็นสำหรับระบบ Supabase)
 
-1. เปิดไฟล์ `docs/config.js`
-2. เปลี่ยนค่า `apiBase` จาก `https://YOUR-SOLOMON-API.onrender.com` เป็น URL HTTPS จริงของ backend เช่น `https://solomon-app.onrender.com` (ไม่ใส่ slash ท้าย)
-3. Push การแก้ `docs/config.js` ขึ้น GitHub
-4. ไปที่ repository → **Settings → Pages**
-5. เลือก **Deploy from a branch** → branch `main` → folder `/docs` → Save
-6. ตรวจ origin ของหน้า Pages โดยทั่วไป project site จะมีรูปแบบ `https://OWNER.github.io/REPOSITORY/`; ค่า CORS ใช้เฉพาะ origin คือ `https://OWNER.github.io` ไม่ใส่ path
-7. กลับไป Render → Service → Environment → แก้ `CORS_ORIGINS` เป็น `https://OWNER.github.io` หรือ custom domain ที่ Pages ใช้ แล้ว Save/Deploy
-8. เปิดหน้า Pages ใหม่และทดสอบสมัคร/ล็อกอินด้วยบัญชีทดสอบเท่านั้น
+ถ้าต้องการทดลองโฮสต์หน้าเว็บบน Render เพิ่มเติม ให้สร้าง Web Service จาก repository นี้และเลือก Free plan ได้ ไฟล์ `render.yaml` ใช้ Node 22 และไม่มี Persistent Disk เพื่อไม่ให้เกิดค่าใช้จ่ายจาก disk
 
-ระบบส่ง `Authorization: Bearer <token>` ใน API request. CORS preflight อนุญาต `Content-Type` และ `Authorization`. ไม่ใช้ third-party cookie สำหรับ auth.
+ข้อจำกัด: Render Free อาจ sleep เมื่อไม่มีการใช้งาน และไฟล์ในเครื่องอาจหายเมื่อ service ถูกสร้างใหม่ ดังนั้นอย่าใช้ SQLite ใน Render เป็นฐานข้อมูลสมาชิกหรือคะแนน ข้อมูลจริงของระบบนี้ต้องอยู่ใน Supabase เท่านั้น
 
-## Local development / ทดสอบบน PC
+## ระบบที่มีในโค้ด
 
-ต้องใช้ Node.js `22.13.0` ขึ้นไป.
+- สมัคร/เข้าสู่ระบบผ่าน Supabase Auth
+- ทุกบัญชีใช้ PostgreSQL ชุดเดียวกัน
+- เกมสุ่มคำถามและตรวจคำตอบผ่าน Edge Function
+- คะแนนดาวคำนวณและบันทึกฝั่งเซิร์ฟเวอร์
+- Leaderboard รายสัปดาห์และตลอดกาลผ่าน SQL RPC
+- หน้าเว็บรีเฟรชอันดับทุก 15 วินาที
+- ข้อมูลบันทึกส่วนตัว/อารมณ์เดิมยังอยู่ในเครื่องผู้ใช้
+
+## ทดสอบ
 
 ```bash
 npm test
-npm start
 ```
 
-จากนั้นเปิด `http://localhost:3000`. API health: `http://localhost:3000/api/health`.
+ชุดทดสอบปัจจุบันเป็น frontend/static checks ยังไม่ใช่การทดสอบ end-to-end กับ Supabase ที่ deploy แล้ว ต้องทดสอบสมัคร/ล็อกอิน เล่นเกม และดูอันดับด้วยบัญชีจริงอย่างน้อยสองบัญชีหลังรัน migrations และ deploy Edge Function
 
-## API auth details
+## ความปลอดภัย
 
-- `POST /api/auth/register` → `{ user, token }`
-- `POST /api/auth/login` → `{ user, token }`
-- `GET /api/me` ต้องส่ง `Authorization: Bearer <token>`
-- `POST /api/auth/logout` เพิกถอน token ในฐานข้อมูล
-- token เก็บใน `sessionStorage` ของ tab ปัจจุบัน ไม่ใช่ `localStorage`
-- password hash ใช้ scrypt; token ที่เก็บใน SQLite เป็น SHA-256 hash
-- CORS origin เป็น allowlist ต้องใส่ origin แบบตรงตัว
-
-## Important
-
-- อย่า commit `.env`, password, token หรือไฟล์ฐานข้อมูลขึ้น GitHub
-- อย่าลบ Render disk/SQLite volume หากต้องการรักษาบัญชีและคะแนน
-- ชุดนี้ยังไม่มี email verification หรือ forgot-password flow
-- ก่อนเปิดใช้งานจริง ควรเพิ่ม email verification, password reset, backups และ security monitoring
+- ห้าม commit `.env`, database password, access token หรือ service role key
+- Publishable key เป็นคีย์สำหรับ client และไม่ใช่ service role key
+- ตารางคะแนนไม่มี policy ให้ client เขียนคะแนนโดยตรง
+- อย่าเชื่อถือคะแนนที่คำนวณจาก browser; Edge Function เป็นผู้ตรวจและบันทึกคะแนน
