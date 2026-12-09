@@ -10,7 +10,7 @@ const edge = fs.readFileSync(path.join(root, 'supabase/functions/solomon-api/ind
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/004_leaderboard_rpc.sql'), 'utf8');
 const gamification = fs.readFileSync(path.join(root, 'supabase/migrations/005_daily_gamification.sql'), 'utf8');
 const checks = [
-  ['HTML loads current config before app script', html.indexOf('config.js?v=5.5.0') >= 0 && html.indexOf('config.js?v=5.5.0') < html.indexOf('app.js?v=5.5.0')],
+  ['HTML loads current config before app script', html.indexOf('config.js?v=5.5.0') >= 0 && html.indexOf('config.js?v=5.5.0') < html.indexOf('app.js?v=5.5.1')],
   ['Today dashboard has daily check-in and quest panel', html.includes('id="claimDailyCheckin"') && html.includes('id="dailyQuestList"')],
   ['Focus and Calm camera controls exist', /<input[^>]*id="calmVolume"[^>]*value="80"/.test(html) && html.includes('id="cameraConsentModal"') && html.includes('id="cameraCaptureModal"')],
   ['Tools navigation and page are removed', !html.includes('id="tab-tools"') && !html.includes('id="page-tools"') && !app.includes('Original mindful digital tools')],
