@@ -1,9 +1,10 @@
 'use strict';
 /*
- * Render-hosted Solomon ใช้ API โดเมนเดียวกับหน้าเว็บได้โดยปล่อย apiBase ว่าง
- * หากใช้ GitHub Pages แยกต่างหาก ให้ใส่ URL จริงของ Render Web Service ที่นี่
- * เช่น https://ชื่อบริการ.onrender.com (ห้ามใส่ slash ปิดท้าย)
+ * ตั้งค่าจาก Supabase Dashboard → Project Settings → API.
+ * ใช้ Project URL และ Publishable Key (sb_publishable_...) เท่านั้น
+ * ห้ามใส่ service_role / secret key ในไฟล์หน้าเว็บ
  */
 window.SOLOMON_CONFIG = Object.freeze({
-  apiBase: ''
+  projectUrl: '',
+  publishableKey: ''
 });
