@@ -311,6 +311,18 @@ html[data-theme="dark"] .rank-period button.active { color:#15201A; }
 .online-leaderboard .rank-row.is-me { color:var(--sage);font-weight:750; }
 .online-leaderboard .rank-row .rank-name { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 .online-leaderboard .rank-row .rank-score { white-space:nowrap;font-variant-numeric:tabular-nums; }
+
+.rank-podium { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"second first third";gap:8px;align-items:end;padding:12px 0 16px; }
+.rank-podium-card { min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding:12px 6px;border:1px solid var(--line);border-radius:16px;background:var(--surface2);text-align:center; }
+.rank-place-1 { grid-area:first;min-height:164px;background:linear-gradient(160deg,#fff6cf,var(--surface2));border-color:#ecd98b;box-shadow:0 8px 22px rgba(170,137,42,.12); }
+.rank-place-2 { grid-area:second;min-height:132px; }
+.rank-place-3 { grid-area:third;min-height:120px; }
+.rank-podium-medal { font-size:30px;line-height:1.15; }
+.rank-place-1 .rank-podium-medal { font-size:38px; }
+.rank-podium-label { color:var(--muted);font-size:10px;font-weight:800; }
+.rank-podium-name { max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text); }
+.rank-podium-score { font-size:11px;font-weight:850;color:var(--sage);font-variant-numeric:tabular-nums; }
+.rank-podium-level { font-size:9px;color:var(--muted); }
 #leaderboardStatus { min-height:18px;font-size:10px; }
 @media(min-width:700px) {
   body { padding:18px 0; }
