@@ -14,7 +14,7 @@ const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin=createClient(url,service,{auth:{persistSession:false}});
 const authClient=createClient(url,anon,{auth:{persistSession:false}});
 const levels=["primary","secondary","university"];
-const subjects=["math","science","english","iq","all"];
+const subjects=["math","science","english","thai","social","iq","all"];
 const difficulties=["easy","medium","hard","all"];
 Deno.serve(async req=>{
  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
@@ -25,7 +25,8 @@ Deno.serve(async req=>{
    const b=await req.json(); const email=String(b.email||"").trim().toLowerCase(); const password=String(b.password||"");
    if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8||password.length>128)return fail("กรุณาตรวจสอบอีเมลและรหัสผ่าน (อย่างน้อย 8 ตัวอักษร)");
    const {data,error}=await authClient.auth.signUp({email,password,options:{data:{display_name:String(b.name||email.split("@")[0]).slice(0,30)}}});
-   if(error)return fail(error.message,400); if(!data.session)return fail("สมัครสำเร็จแล้ว กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ",202);
+   if(error)return fail(error.message,400);
+   if(!data.session)return json({requiresEmailConfirmation:true,email,message:"สมัครบัญชีสำเร็จแล้ว กรุณาตรวจอีเมลและกดยืนยันก่อนเข้าสู่ระบบ" },201);
    return json({token:data.session.access_token,user:{id:data.user.id,email:data.user.email,name:data.user.user_metadata.display_name,stats:{}}},201);
   }
   if(path==="/api/auth/login"&&req.method==="POST"){
@@ -45,9 +46,9 @@ Deno.serve(async req=>{
   }
   if(path==="/api/leaderboard"&&req.method==="GET"){
    const period=new URL(req.url).searchParams.get("period")==="weekly"?"weekly":"alltime";
-   let q=admin.from("profiles").select("id,display_name,total_stars,current_streak,best_streak,total_games,total_correct,total_questions").order("total_stars",{ascending:false}).limit(100);
-   const {data,error}=await q;if(error)throw error;
-   return json({period,entries:(data||[]).map((p:any,i:number)=>({rank:i+1,userId:p.id,name:p.display_name,stars:p.total_stars,points:p.total_stars,games:p.total_games,correct:p.total_correct,total:p.total_questions}))});
+   const {data,error}=await admin.rpc("get_solomon_leaderboard",{p_period:period,p_user_id:user?.id||null});
+   if(error)throw error;
+   return json(data);
   }
   if(path==="/api/game/pool"&&req.method==="GET"){
    const u=new URL(req.url),level=u.searchParams.get("level"),subject=u.searchParams.get("subject")||"all",difficulty=u.searchParams.get("difficulty")||"all";
