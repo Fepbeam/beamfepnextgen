@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: solomon-app
+    name: solomon-beamfepnextgen
     runtime: node
     region: singapore
     plan: starter
@@ -14,9 +14,11 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: 22.16.0
       - key: DATA_DIR
         value: /var/data
       - key: TRUST_PROXY
         value: 'true'
       - key: CORS_ORIGINS
-        sync: false
+        value: https://fepbeam.github.io

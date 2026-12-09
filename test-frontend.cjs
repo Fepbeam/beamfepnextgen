@@ -3,11 +3,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const root = __dirname;
-const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
-const app = fs.readFileSync(path.join(root, 'public/app.js'), 'utf8');
-const config = fs.readFileSync(path.join(root, 'public/config.js'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+const config = fs.readFileSync(path.join(root, 'config.js'), 'utf8');
 const checks = [
-  ['HTML loads config before app', html.indexOf('config.js?v=4.4.0') >= 0 && html.indexOf('config.js?v=4.4.0') < html.indexOf('app.js?v=4.4.0')],
+  ['HTML loads config before app', html.indexOf('config.js?v=4.5.0') >= 0 && html.indexOf('config.js?v=4.5.0') < html.indexOf('app.js?v=4.5.0')],
   ['Registration name field exists', /id="authName"/.test(html)],
   ['Email field exists', /id="authEmail"/.test(html)],
   ['Password and confirmation fields exist', /id="authPassword"/.test(html) && /id="authPasswordConfirm"/.test(html)],
@@ -18,7 +18,7 @@ const checks = [
   ['Cross-site fetch does not rely on third-party cookies', app.includes("credentials: 'omit'")],
   ['Public SSE stream does not require cross-origin cookies', app.includes("new EventSource(apiUrl('/api/leaderboard/stream'))")],
   ['API base can be configured', config.includes('apiBase')],
-  ['405 gives actionable diagnostics', app.includes('HTTP 405') && app.includes('public/config.js')]
+  ['405 gives actionable diagnostics', app.includes('HTTP 405') && app.includes('config.js')]
 ];
 let failed = 0;
 for (const [label, ok] of checks) {

@@ -10,8 +10,8 @@ const { promisify } = require('node:util');
 const { DatabaseSync } = require('node:sqlite');
 const scrypt = promisify(crypto.scrypt);
 
-const ROOT = path.resolve(__dirname, '..');
-const PUBLIC_DIR = path.join(ROOT, 'public');
+const ROOT = __dirname;
+const PUBLIC_DIR = __dirname;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const DB_FILE = process.env.DATABASE_FILE || path.join(DATA_DIR, 'solomon.sqlite');
@@ -249,7 +249,7 @@ async function handleApi(req, res, url) {
   const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
 
   if (method === 'GET' && pathname === '/api/health') {
-    return json(res, 200, { ok: true, service: 'Solomon', version: '4.4.0', auth: 'bearer-token', questionCount: questions.length, time: new Date().toISOString() });
+    return json(res, 200, { ok: true, service: 'Solomon', version: '4.5.0', auth: 'bearer-token', database: db.prepare('SELECT 1 AS ok').get()?.ok === 1 ? 'connected' : 'error', questionCount: questions.length, time: new Date().toISOString() });
   }
   if (method === 'GET' && pathname === '/api/leaderboard/stream') {
     res.writeHead(200, {

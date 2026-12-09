@@ -1,14 +1,15 @@
 {
   "name": "solomon-learning-focus-app",
-  "version": "4.4.0",
+  "version": "4.5.0",
   "private": true,
-  "description": "Solomon โซโลมอน — GitHub Pages frontend + cross-origin bearer-token API + Render SQLite backend",
-  "main": "server/index.js",
+  "description": "Solomon โซโลมอน — single-instance Node.js app with persistent SQLite, bearer auth and realtime leaderboard",
+  "main": "index.js",
   "scripts": {
-    "start": "node server/index.js",
-    "dev": "node --watch server/index.js",
+    "start": "node index.js",
+    "dev": "node --watch index.js",
     "test:auth": "node test-auth.cjs",
-    "test": "npm run test:auth && node test-frontend.cjs"
+    "test:frontend": "node test-frontend.cjs",
+    "test": "npm run test:auth && npm run test:frontend"
   },
   "engines": {
     "node": ">=22.13.0"

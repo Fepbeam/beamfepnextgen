@@ -1,0 +1,25 @@
+name: Solomon backend and frontend tests
+on:
+  push:
+    branches:
+      - main
+      - fix/solomon-auth-render-realtime
+  pull_request:
+    branches:
+      - main
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.16.0
+      - name: Check JavaScript syntax
+        run: |
+          node --check index.js
+          node --check app.js
+          node --check test-auth.cjs
+          node --check test-frontend.cjs
+      - name: Run end-to-end and frontend tests
+        run: npm test
