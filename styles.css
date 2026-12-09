@@ -629,7 +629,7 @@ html[data-theme="dark"] .quiz-banner h3 { color:#EAF1D2; }
 
 /* Solomon 5.4: blue + sunshine yellow identity and daily collectible shop */
 :root{--accent:#1677c8;--accent-soft:#e5f3ff;--line:#d6e8f5;--surface-soft:#eef7ff}
-body{background:linear-gradient(145deg,#eff8ff 0%,#fffdf2 52%,#f3f9ff 100%)}
+html:not([data-theme="dark"]) body{background:linear-gradient(145deg,#eff8ff 0%,#fffdf2 52%,#f3f9ff 100%)}
 .hero{background:linear-gradient(120deg,#0866b2 0%,#168bd5 58%,#f5c842 150%);color:#fff}
 .hero .eyebrow,.hero .lead{color:#eef8ff}
 .primary-btn{background:linear-gradient(110deg,#1479c7,#0863ad);color:#fff}
@@ -653,5 +653,5 @@ body{background:linear-gradient(145deg,#eff8ff 0%,#fffdf2 52%,#f3f9ff 100%)}
 .shop-owned{font-size:12px;font-weight:700;color:#1677c8}
 body[data-shop-decoration="sky"] .panel:not(#page-shop){box-shadow:0 14px 40px #62b9ed20,0 4px 12px #e8c84c18}
 body[data-shop-decoration="sunshine"] .panel:not(#page-shop){border-top:4px solid #f2c83d}
-body[data-shop-decoration="ocean"]{background:linear-gradient(145deg,#e0f4ff,#f8fcff 55%,#dcefff)}
+html:not([data-theme="dark"]) body[data-shop-decoration="ocean"]{background:linear-gradient(145deg,#e0f4ff,#f8fcff 55%,#dcefff)}
 @media(max-width:650px){.shop-grid{grid-template-columns:1fr}.shop-profile{gap:8px}}
