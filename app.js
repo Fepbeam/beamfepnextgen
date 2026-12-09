@@ -628,11 +628,6 @@
       } else {
         result=await apiRequest('/api/auth/login',{method:'POST',body});
       }
-      if (result.requiresEmailConfirmation) {
-        $('authMessage').textContent = result.message || 'สมัครบัญชีสำเร็จ กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ';
-        $('authPassword').value = '';
-        return;
-      }
       if (typeof result.token !== 'string' || result.token.length < 32) throw new Error('เซิร์ฟเวอร์ไม่ได้ส่งโทเคนเข้าสู่ระบบ กรุณาตรวจการตั้งค่า Supabase');
       sessionStorage.setItem(AUTH_TOKEN_KEY, result.token);
       currentUser={id:result.user.id,email:result.user.email,name:result.user.name};

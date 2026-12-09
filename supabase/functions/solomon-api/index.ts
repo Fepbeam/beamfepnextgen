@@ -26,7 +26,7 @@ Deno.serve(async req=>{
    if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8||password.length>128)return fail("กรุณาตรวจสอบอีเมลและรหัสผ่าน (อย่างน้อย 8 ตัวอักษร)");
    const {data,error}=await authClient.auth.signUp({email,password,options:{data:{display_name:String(b.name||email.split("@")[0]).slice(0,30)}}});
    if(error)return fail(error.message,400);
-   if(!data.session)return json({requiresEmailConfirmation:true,email,message:"สมัครบัญชีสำเร็จแล้ว กรุณาตรวจอีเมลและกดยืนยันก่อนเข้าสู่ระบบ" },201);
+   if(!data.session)return fail("ระบบยังไม่อนุญาตให้เข้าใช้งานทันที กรุณาตรวจว่า Supabase Authentication > Providers > Email ปิด Confirm email แล้ว จากนั้นลองสมัครอีกครั้ง",503);
    return json({token:data.session.access_token,user:{id:data.user.id,email:data.user.email,name:data.user.user_metadata.display_name,stats:{}}},201);
   }
   if(path==="/api/auth/login"&&req.method==="POST"){
