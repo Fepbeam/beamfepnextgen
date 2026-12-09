@@ -1,6 +1,6 @@
 {
   "name": "solomon-learning-focus-app",
-  "version": "4.5.0",
+  "version": "5.1.0",
   "private": true,
   "description": "Solomon — GitHub Pages frontend with Supabase Auth, PostgreSQL and server-side game scoring",
   "main": "index.js",
