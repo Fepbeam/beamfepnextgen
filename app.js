@@ -30,7 +30,7 @@
     catch { throw new Error('เชื่อมต่อ Supabase ไม่สำเร็จ กรุณาตรวจ Project URL และการตั้งค่า Edge Function'); }
     const raw=await response.text(); let payload={}; let isJson=false;
     try { payload=raw?JSON.parse(raw):{}; isJson=true; } catch {}
-    if(!response.ok) throw new Error(payload.error || `Supabase ตอบกลับ HTTP ${response.status}`);
+    if(!response.ok) { const error=new Error(payload.error || `Supabase ตอบกลับ HTTP ${response.status}`); error.status=response.status; error.code=payload.code||''; throw error; }
     if(!isJson) throw new Error('Supabase ไม่ได้ส่งข้อมูล JSON กลับมา');
     return payload;
   }
@@ -128,13 +128,15 @@
       $('claimDailyCheckin').disabled=!result.checkinAvailable;$('claimDailyCheckin').textContent=result.checkinAvailable?'รับของวันนี้':'รับแล้ว ✓';renderDailyQuests(result.quests||[]);
     }catch(error){
       const message=error.message||'โหลดข้อมูลรางวัลไม่ได้';
-      const missing=/ไม่พบ API|HTTP 404|404/i.test(message);
-      const unauthorized=/HTTP 401|401|انتهت|غير مصرح|جلسة/i.test(message);
-      $('dailyAccountHint').textContent=missing?'ระบบของขวัญประจำวันกำลังเตรียมเปิดใช้งาน':'ไม่สามารถโหลดข้อมูลรางวัลได้';
-      $('checkinStatus').textContent=missing?'ระบบของขวัญประจำวันยังไม่ได้เปิดใช้งานบนเซิร์ฟเวอร์ ยังไม่มีการรับหรือหักเหรียญ':'โหลดสถานะของขวัญวันนี้ไม่สำเร็จ กรุณาลองอีกครั้ง';
+      const status=Number(error.status||0);
+      const missing=status===404||/ไม่พบ API|HTTP 404|404/i.test(message);
+      const unauthorized=status===401||/HTTP 401|401|انتهت|غير مصرح|جلسة/i.test(message);
+      const serverError=status>=500;
+      $('dailyAccountHint').textContent=missing?'ไม่พบ API ของขวัญประจำวัน กรุณาตรวจสอบการ Deploy ฟังก์ชัน solomon-api':unauthorized?'เซสชันหมดอายุหรือยังไม่ได้เข้าสู่ระบบ':'ไม่สามารถโหลดข้อมูลรางวัลได้';
+      $('checkinStatus').textContent=missing?'เซิร์ฟเวอร์ไม่พบเส้นทาง API /api/daily':unauthorized?'กรุณาเข้าสู่ระบบใหม่ แล้วลองอีกครั้ง':serverError?'เซิร์ฟเวอร์หรือฐานข้อมูลขัดข้อง กรุณาตรวจสอบ Logs และ Migration 005':'โหลดสถานะของขวัญวันนี้ไม่สำเร็จ กรุณาลองอีกครั้ง';
       $('checkinStatus').classList.add('checkin-error');
       $('claimDailyCheckin').disabled=false;
-      $('claimDailyCheckin').textContent='إعادة المحاولة';
+      $('claimDailyCheckin').textContent='ลองโหลดอีกครั้ง';
       $('claimDailyCheckin').setAttribute('data-retry-daily','true');
     }
     finally{dailyRefreshBusy=false;}
