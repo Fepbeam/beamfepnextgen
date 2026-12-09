@@ -124,9 +124,19 @@
     if(dailyRefreshBusy)return;dailyRefreshBusy=true;
     try{
       const result=await apiRequest('/api/daily');dailyState=result;applyGamificationStats(result.profile||{});
-      $('dailyAccountHint').textContent='รางวัลและความคืบหน้าบันทึกในบัญชีออนไลน์';$('checkinStatus').textContent=result.checkinAvailable?'กดรับของขวัญประจำวันและนับ Streak':'รับของวันนี้แล้ว · กลับมาใหม่หลังเที่ยงคืน';
+      $('dailyAccountHint').textContent='รางวัลและความคืบหน้าบันทึกในบัญชีออนไลน์';$('checkinStatus').classList.remove('checkin-error');$('claimDailyCheckin').removeAttribute('data-retry-daily');$('checkinStatus').textContent=result.checkinAvailable?'กดรับของขวัญประจำวันและนับ Streak':'รับของวันนี้แล้ว · กลับมาใหม่หลังเที่ยงคืน';
       $('claimDailyCheckin').disabled=!result.checkinAvailable;$('claimDailyCheckin').textContent=result.checkinAvailable?'รับของวันนี้':'รับแล้ว ✓';renderDailyQuests(result.quests||[]);
-    }catch(error){$('dailyAccountHint').textContent=error.message||'โหลดข้อมูลรางวัลไม่ได้';}
+    }catch(error){
+      const message=error.message||'โหลดข้อมูลรางวัลไม่ได้';
+      const missing=/ไม่พบ API|HTTP 404|404/i.test(message);
+      const unauthorized=/HTTP 401|401|انتهت|غير مصرح|جلسة/i.test(message);
+      $('dailyAccountHint').textContent=missing?'نظام الجوائز اليومية قيد التجهيز':'تعذر تحديث بيانات المكافآت';
+      $('checkinStatus').textContent=missing?'خدمة المكافآت لم تُفعّل بعد على الخادم. لم يتم خصم أي عملات.':'تعذر تحميل حالة هدية اليوم. حاول مرة أخرى.';
+      $('checkinStatus').classList.add('checkin-error');
+      $('claimDailyCheckin').disabled=false;
+      $('claimDailyCheckin').textContent='إعادة المحاولة';
+      $('claimDailyCheckin').setAttribute('data-retry-daily','true');
+    }
     finally{dailyRefreshBusy=false;}
   }
   async function claimDailyQuest(key){
@@ -138,12 +148,18 @@
   $('dailyQuestList').addEventListener('click',e=>{const button=e.target.closest('[data-claim-quest]');if(button)claimDailyQuest(button.dataset.claimQuest);});
   $('claimDailyCheckin').addEventListener('click',async()=>{
     if(!currentUser){showAuthMode('login');$('authMessage').textContent='เข้าสู่ระบบก่อนเพื่อรับรางวัลรายวัน';$('authModal').showModal();return;}
+    if($('claimDailyCheckin').dataset.retryDaily==='true'){
+      $('claimDailyCheckin').disabled=true;
+      $('checkinStatus').classList.remove('checkin-error');
+      $('checkinStatus').textContent='กำลังตรวจสอบการเชื่อมต่อ...';
+      await refreshDailyPanel();return;
+    }
     $('claimDailyCheckin').disabled=true;
     try{const result=await apiRequest('/api/checkin',{method:'POST',body:{}});
       if(result.stats)applyGamificationStats(result.stats);
       showRewardToast({xp:result.xpEarned||0,coins:result.coinsEarned||0,message:result.applied?`🎁 รับของรายวันแล้ว · Streak ${result.streak} วัน`:'รับของวันนี้ไปแล้ว'});
       await refreshDailyPanel();renderLeaderboard();
-    }catch(error){$('checkinStatus').textContent=error.message||'รับของรายวันไม่สำเร็จ';$('claimDailyCheckin').disabled=false;}
+    }catch(error){$('checkinStatus').textContent=/ไม่พบ API|HTTP 404|404/i.test(error.message||'')?'ระบบของขวัญประจำวันยังไม่พร้อมใช้งาน กรุณาลองอีกครั้งภายหลัง':'รับของรายวันไม่สำเร็จ กรุณาลองอีกครั้ง';$('checkinStatus').classList.add('checkin-error');$('claimDailyCheckin').disabled=false;}
   });
   function renderMoodPhoto(){
     const photo=data.moodPhoto&&data.moodPhoto.date===todayKey()?data.moodPhoto.dataUrl:'';
