@@ -1,0 +1,14 @@
+services:
+  solomon:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATA_DIR: /data
+    volumes:
+      - solomon-data:/data
+    restart: unless-stopped
+volumes:
+  solomon-data:

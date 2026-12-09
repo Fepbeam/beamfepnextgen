@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F4F7F3">
+  <meta name="description" content="Solomon โซโลมอน พื้นที่โฟกัส เรียนรู้ พักใจ และเติบโตในจังหวะของตัวเอง">
+  <title>Solomon โซโลมอน — Focus, Learn & Grow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=4.4.0">
+</head>
+<body>
+  <header class="wrap">
+    <div class="topbar">
+      <button class="brand" id="brandButton" type="button" aria-label="เปิดบันทึกกิจกรรมวันนี้">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span><span class="brand-name">Solomon <span class="brand-thai">โซโลมอน</span></span><span class="brand-sub">พื้นที่เติบโต · โฟกัส · เรียนรู้ · พักใจ</span></span>
+      </button>
+      <div class="top-actions">
+        <button class="icon-btn" id="themeToggle" type="button">🌙 โหมดมืด</button>
+        <span class="online-badge" id="onlineBadge"><i></i> เชื่อมต่อเซิร์ฟเวอร์</span><button class="secondary-btn" id="authButton" type="button">เข้าสู่ระบบ</button>
+      </div>
+    </div>
+    <div class="hero">
+      <p class="eyebrow">SOLOMON · FOCUS · LEARN · GROW</p>
+      <h1>เติบโตในจังหวะของตัวเอง<br>โฟกัส เรียนรู้ และพักใจ</h1>
+      <p class="lead">พื้นที่เดียวสำหรับดูแลสมาธิ ฝึกทักษะ ท้าทายความคิด และบันทึกความก้าวหน้าในทุกวัน</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav class="nav" role="tablist" aria-label="เมนูหลัก">
+      <button role="tab" id="tab-home" aria-controls="page-home" aria-selected="true">🏡 วันนี้</button>
+      <button role="tab" id="tab-focus" aria-controls="page-focus" aria-selected="false">🎯 โฟกัส</button>
+      <button role="tab" id="tab-calm" aria-controls="page-calm" aria-selected="false">🌧️ โหมดสงบ</button>
+      <button role="tab" id="tab-game" aria-controls="page-game" aria-selected="false">⭐ เกมดาว</button>
+      <button role="tab" id="tab-quiz" aria-controls="page-quiz" aria-selected="false">📚 แบบทดสอบ</button>
+      <button role="tab" id="tab-tools" aria-controls="page-tools" aria-selected="false">🧰 เครื่องมือ</button>
+    </nav>
+
+    <!-- HOME / MOOD -->
+    <section class="panel" id="page-home" role="tabpanel" aria-labelledby="tab-home">
+      <div class="section-head"><div><p class="eyebrow">YOUR DAY, YOUR PACE</p><h2>วันนี้เป็นอย่างไรบ้าง?</h2><p class="section-desc">ไม่จำเป็นต้องรู้สึกดีตลอดเวลา แค่สังเกตความรู้สึกของตัวเองก็เพียงพอแล้ว</p></div><span class="pill" id="todayDate">วันนี้</span></div>
+      <div class="card white">
+        <div id="moodQuestion"><h3>ตอนนี้อารมณ์โดยรวมของคุณเป็นแบบไหน?</h3><p class="small muted" style="margin-top:5px">ลองหยุดสักครู่ แล้วเลือกความรู้สึกที่ใกล้เคียงที่สุดเพียงหนึ่งอย่าง</p>
+          <div class="mood-grid" id="moodGrid">
+            <button class="mood-choice" data-mood="สดใส" type="button"><span class="emoji">😊</span>สดใส</button>
+            <button class="mood-choice" data-mood="สงบ" type="button"><span class="emoji">😌</span>สงบ</button>
+            <button class="mood-choice" data-mood="มีพลัง" type="button"><span class="emoji">⚡</span>มีพลัง</button>
+            <button class="mood-choice" data-mood="เหนื่อย" type="button"><span class="emoji">😮‍💨</span>เหนื่อย</button>
+            <button class="mood-choice" data-mood="กังวล" type="button"><span class="emoji">😟</span>กังวล</button>
+            <button class="mood-choice" data-mood="เศร้า" type="button"><span class="emoji">🌧️</span>เศร้า</button>
+          </div>
+          <div class="notice hidden" id="moodConfirm" aria-live="polite"><strong>ขอเช็กกับตัวเองอีกครั้งนะ</strong><p id="moodConfirmText" style="margin:5px 0 12px">อารมณ์ที่เลือกตรงกับความรู้สึกจริง ๆ ของคุณใช่ไหม?</p><div class="form-row"><button class="primary-btn" id="confirmMood" type="button">ใช่ บันทึกอารมณ์วันนี้</button><button class="secondary-btn" id="changeMood" type="button">กลับไปเลือกใหม่</button></div></div>
+          <div class="notice hidden" id="moodSaved" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="section-head" style="margin-bottom:13px"><div><h3>ภาพรวมของวันนี้</h3><p class="small muted" style="margin-top:4px">ทุกกิจกรรมจะถูกบันทึกไว้ในอุปกรณ์นี้</p></div><button class="secondary-btn" id="openDiary" type="button">ดูบันทึกวันนี้ ↗</button></div>
+      <div class="grid4">
+        <div class="card"><span class="small muted">เวลาโฟกัส</span><div class="metric" id="todayFocus">0 <small style="font-size:13px;font-weight:500">นาที</small></div></div>
+        <div class="card"><span class="small muted">รอบที่เล่นเกม</span><div class="metric" id="todayGames">0</div></div>
+        <div class="card"><span class="small muted">แบบทดสอบ</span><div class="metric" id="todayQuizzes">0</div></div>
+        <div class="card"><span class="small muted">ดาวสะสม</span><div class="metric" id="totalStars">0 ⭐</div></div>
+      </div>
+      <div class="notice" style="margin-top:16px">🌿 <strong>เตือนใจ:</strong> ไม่จำเป็นต้องทำทุกอย่างให้เสร็จในวันเดียว เลือกสิ่งสำคัญเพียงหนึ่งอย่าง แล้วค่อยเริ่มก็ได้</div>
+    </section>
+
+    <!-- FOCUS -->
+    <section class="panel hidden" id="page-focus" role="tabpanel" aria-labelledby="tab-focus">
+      <div class="section-head"><div><p class="eyebrow">FOCUS WITH INTENTION</p><h2>ตั้งสติก่อน แล้วค่อยลงมือทำ</h2><p class="section-desc">เลือกช่วงเวลาที่เหมาะกับพลังของคุณได้ ทั้งแบบโฟกัสทันที แบบเตรียมสมองก่อนเริ่มงาน และโพโมโดโร่</p></div><span class="pill">ไม่ต้องแข่งกับเวลา</span></div>
+      <div class="grid2">
+        <div>
+          <label class="field-label" for="focusMode">เลือกรูปแบบการโฟกัส</label>
+          <select class="field" id="focusMode">
+            <option value="direct">โฟกัสงานทันที</option>
+            <option value="warmup">ตั้งสติก่อนทำงาน → โฟกัสงาน</option>
+            <option value="pomodoro">โพโมโดโร่</option>
+          </select>
+          <div class="card" style="margin-top:14px" id="directSettings">
+            <label class="field-label" for="directMinutes">เวลาโฟกัสงาน</label>
+            <div class="segmented preset-group" data-target="directMinutes" data-custom="directCustom">
+              <button type="button" data-value="10">10 นาที</button><button type="button" data-value="15">15</button><button type="button" data-value="20">20</button><button type="button" data-value="25" class="active">25</button><button type="button" data-value="30">30</button><button type="button" data-value="45">45</button><button type="button" data-value="60">60</button><button type="button" data-value="90">90</button>
+            </div>
+            <div class="form-row" style="margin-top:12px"><input class="field" type="number" id="directCustom" min="1" max="180" placeholder="กำหนดเอง 1–180 นาที"><span class="small muted">หรือเลือกเวลาเอง</span></div>
+            <input id="directMinutes" type="hidden" value="25">
+          </div>
+          <div class="card hidden" style="margin-top:14px" id="warmupSettings">
+            <label class="field-label" for="warmupMinutes">เวลาตั้งสติก่อนเริ่มงาน (ไม่เกิน 30 นาที)</label>
+            <div class="segmented preset-group" data-target="warmupMinutes" data-custom="warmupCustom">
+              <button type="button" data-value="2">2</button><button type="button" data-value="3">3</button><button type="button" data-value="5" class="active">5</button><button type="button" data-value="10">10</button><button type="button" data-value="15">15</button><button type="button" data-value="20">20</button><button type="button" data-value="30">30</button>
+            </div>
+            <div class="form-row" style="margin-top:12px"><input class="field" id="warmupCustom" type="number" min="1" max="30" placeholder="กำหนดเอง 1–30 นาที"></div>
+            <input id="warmupMinutes" type="hidden" value="5">
+            <div class="divider"></div>
+            <label class="field-label" for="afterWarmupMinutes">หลังจากนั้น โฟกัสงานต่ออีก</label>
+            <div class="segmented preset-group" data-target="afterWarmupMinutes" data-custom="afterWarmupCustom">
+              <button type="button" data-value="15">15</button><button type="button" data-value="20">20</button><button type="button" data-value="25" class="active">25</button><button type="button" data-value="30">30</button><button type="button" data-value="45">45</button><button type="button" data-value="60">60</button><button type="button" data-value="90">90</button>
+            </div>
+            <div class="form-row" style="margin-top:12px"><input class="field" id="afterWarmupCustom" type="number" min="1" max="180" placeholder="กำหนดเอง 1–180 นาที"></div>
+            <input id="afterWarmupMinutes" type="hidden" value="25">
+            <p class="small muted" style="margin-top:9px">เมื่อช่วงตั้งสติจบ ตัวจับเวลางานจะเริ่มต่อให้อัตโนมัติ ไม่ต้องกดเริ่มซ้ำ</p>
+          </div>
+          <div class="card hidden" style="margin-top:14px" id="pomoSettings">
+            <label class="field-label" for="pomoFocus">เวลาโฟกัสต่อรอบ</label>
+            <select class="field" id="pomoFocus"><option>15</option><option>20</option><option selected>25</option><option>30</option><option>40</option><option>45</option><option>50</option><option>60</option></select>
+            <div class="form-row" style="margin-top:12px"><div><label class="field-label" for="pomoShort">พักสั้น (นาที)</label><select class="field" id="pomoShort"><option>3</option><option selected>5</option><option>7</option><option>10</option></select></div><div><label class="field-label" for="pomoLong">พักยาว (นาที)</label><select class="field" id="pomoLong"><option>10</option><option selected>15</option><option>20</option><option>30</option></select></div></div>
+            <div class="form-row" style="margin-top:12px"><div><label class="field-label" for="pomoRounds">จำนวนรอบก่อนพักยาว</label><select class="field" id="pomoRounds"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div><div><label class="field-label" for="pomoCustom">หมายเหตุงาน (ไม่บังคับ)</label><input class="field" id="pomoCustom" placeholder="เช่น อ่านบทที่ 3"></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="timer-face">
+            <div class="timer-phase" id="focusPhase">พร้อมเริ่มโฟกัส</div>
+            <div class="timer-number" id="focusClock">25:00</div>
+            <p class="small muted" id="focusHint" style="margin-top:8px">จัดโต๊ะ ปิดสิ่งรบกวน แล้วเริ่มทีละก้าว</p>
+            <div class="progress" style="margin-top:18px"><div id="focusProgress"></div></div>
+            <div class="actions"><button class="primary-btn" id="focusStart" type="button">เริ่มโฟกัส</button><button class="secondary-btn" id="focusPause" type="button" disabled>พักชั่วคราว</button><button class="secondary-btn" id="focusReset" type="button">รีเซ็ต</button></div>
+          </div>
+          <div class="notice" style="margin-top:14px" id="focusNext">💡 ช่วงตั้งสติไม่ใช่เวลาทำงาน ลองหายใจช้า ๆ จัดลำดับสิ่งที่จะทำ แล้วค่อยเริ่ม</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CALM -->
+    <section class="panel hidden" id="page-calm" role="tabpanel" aria-labelledby="tab-calm">
+      <div class="section-head"><div><p class="eyebrow">PAUSE & RESET</p><h2>พื้นที่พักใจของคุณ</h2><p class="section-desc">เลือกเสียงบรรยากาศที่ชอบ กำหนดเวลาเอง แล้วปล่อยให้ตัวเองได้พักโดยไม่ต้องทำอะไรให้สำเร็จ</p></div><span class="pill">เสียงเริ่มเมื่อคุณกดเท่านั้น</span></div>
+      <div class="grid2">
+        <div>
+          <label class="field-label" for="calmSound">เลือกเสียงบรรยากาศ</label>
+          <select class="field" id="calmSound">
+            <option value="rain">🌧️ ฝนตกเบา ๆ</option><option value="ocean">🌊 คลื่นทะเล</option><option value="forest">🌲 ป่าและเสียงธรรมชาติ</option><option value="night">🌙 ค่ำคืนเงียบสงบ</option><option value="instrument">🎹 ดนตรีบรรเลงไร้เนื้อร้อง</option><option value="brown">🤎 เสียง Brown noise</option>
+          </select>
+          <div class="card" style="margin-top:14px">
+            <label class="field-label" for="calmMinutes">ระยะเวลาพัก</label>
+            <div class="segmented preset-group" data-target="calmMinutes" data-custom="calmCustom">
+              <button type="button" data-value="3">3</button><button type="button" data-value="5" class="active">5</button><button type="button" data-value="10">10</button><button type="button" data-value="15">15</button><button type="button" data-value="20">20</button><button type="button" data-value="30">30</button><button type="button" data-value="45">45</button><button type="button" data-value="60">60</button>
+            </div>
+            <div class="form-row" style="margin-top:12px"><input class="field" type="number" id="calmCustom" min="1" max="180" placeholder="กำหนดเอง 1–180 นาที"></div>
+            <input id="calmMinutes" type="hidden" value="5">
+            <div class="volume-head"><label class="field-label" for="calmVolume" style="margin:0">ระดับเสียง</label><strong id="volumeLabel" class="volume-value">60%</strong></div>
+            <input id="calmVolume" type="range" min="0" max="100" value="60" step="1" style="width:100%" aria-label="ปรับระดับเสียงโหมดสงบ">
+            <div class="volume-scale"><span>เงียบ</span><span>ดังขึ้น</span><span>100%</span></div>
+            <p class="small muted" style="margin-top:8px">เริ่มที่ระดับพอดีและค่อย ๆ ปรับ อย่าเปิดดังจนรบกวนหรือทำให้หูอื้อ</p>
+          </div>
+        </div>
+        <div class="timer-face">
+          <div class="timer-phase" id="calmStatus">พร้อมพัก</div><div class="timer-number" id="calmClock">05:00</div>
+          <p class="small muted" id="calmHint" style="margin-top:8px">ปรับเสียงให้ชัดเจนในระดับที่สบายต่อการฟัง</p>
+          <div class="progress" style="margin-top:18px"><div id="calmProgress"></div></div>
+          <div class="actions"><button class="primary-btn" id="calmStart" type="button">เริ่มพักและเปิดเสียง</button><button class="secondary-btn" id="calmStop" type="button">หยุด</button></div>
+        </div>
+      </div>
+      <p class="small muted" style="margin-top:15px">เสียงสร้างขึ้นในเบราว์เซอร์ด้วย Web Audio API ไม่มีเพลงมีเนื้อร้อง ไม่มีการเล่นอัตโนมัติ และจะหยุดเมื่อหมดเวลาหรือคุณกดหยุด</p>
+    </section>
+
+    <!-- STAR GAME -->
+    <section class="panel hidden" id="page-game" role="tabpanel" aria-labelledby="tab-game">
+      <div class="section-head"><div><p class="eyebrow">PLAY, LEARN, EARN STARS</p><h2>เกมดาวสะสมความสำเร็จ ⭐</h2><p class="section-desc">ตอบโจทย์ให้ถูกต่อเนื่องเพื่อรับโบนัส หากตอบพลาด สตรีกโบนัสจะเริ่มนับใหม่ แต่ดาวที่สะสมไว้ยังอยู่</p></div><span class="pill">เล่นอย่างพอดี</span></div>
+      <div class="grid3" style="margin-bottom:16px">
+        <div class="card"><p class="small muted">ดาวทั้งหมด</p><div class="metric" id="gameStars">0 ⭐</div></div>
+        <div class="card"><p class="small muted">ชนะติดต่อกันสูงสุด</p><div class="metric" id="gameBestStreak">0</div></div>
+        <div class="card"><p class="small muted">เล่นไปแล้ว</p><div class="metric" id="gameTotal">0 <small style="font-size:12px">ตา</small></div></div>
+      </div>
+      <div class="game-layout">
+        <div class="game-setup card white">
+          <div class="game-card-title"><span class="game-card-icon">🎮</span><div><h3>ตั้งค่าเกมของคุณ</h3><p class="small muted">เลือกช่วงชั้น วิชา และความท้าทาย</p></div></div>
+          <div class="game-field-set">
+            <label class="field-label" for="gameLevel">1 · ระดับการเรียน</label>
+            <select class="field" id="gameLevel">
+              <option value="primary">ประถมศึกษา · ป.1–ป.6</option>
+              <option value="secondary" selected>มัธยมศึกษา · ม.1–ม.6</option>
+              <option value="university">มหาวิทยาลัย · อุดมศึกษา</option>
+            </select>
+          </div>
+          <div class="game-field-set">
+            <label class="field-label" for="gameSubject">2 · เลือกหมวดโจทย์</label>
+            <select class="field" id="gameSubject">
+              <option value="all">🌈 คละทุกหมวด</option>
+              <option value="math">➗ คณิตศาสตร์</option>
+              <option value="science">🔬 วิทยาศาสตร์</option>
+              <option value="english">🔤 ภาษาอังกฤษ</option>
+              <option value="thai">📖 ภาษาไทย</option>
+              <option value="social">🌏 สังคมศึกษา</option>
+              <option value="iq">🧩 เชาวน์ปัญญา (IQ)</option>
+            </select>
+          </div>
+          <div class="game-field-set">
+            <label class="field-label" for="gameDifficulty">3 · ระดับความท้าทาย</label>
+            <select class="field" id="gameDifficulty">
+              <option value="all" selected>คละระดับ · ปรับตามโจทย์</option>
+              <option value="easy">พื้นฐาน · 1 ดาว/ข้อ</option>
+              <option value="medium">ปานกลาง · 2 ดาว/ข้อ</option>
+              <option value="hard">ท้าทาย · 3 ดาว/ข้อ</option>
+            </select>
+          </div>
+          <div class="game-field-set">
+            <label class="field-label" for="gameRoundLength">4 · จำนวนข้อในหนึ่งตา</label>
+            <select class="field" id="gameRoundLength"><option value="5" selected>5 ข้อ</option><option value="10">10 ข้อ</option><option value="15">15 ข้อ</option></select>
+          </div>
+          <div id="gamePoolSummary" class="game-pool-summary" aria-live="polite">กำลังเตรียมคลังโจทย์…</div>
+          <div class="game-bonus-card"><strong>🔥 โบนัสสตรีก</strong><p>ตอบถูกต่อเนื่องครบ 3 ข้อ รับเพิ่ม 2 ดาว · ครบ 5 ข้อ รับเพิ่มอีก 3 ดาว · เมื่อตอบผิด สตรีกจะเริ่มนับใหม่ แต่ดาวที่มีอยู่ยังไม่หาย</p><span>สตรีกปัจจุบัน <b id="gameCurrentStreak">0</b></span></div>
+          <label class="checkbox-label game-music-option"><input type="checkbox" id="gameMusicToggle"> เปิดดนตรีบรรเลงระหว่างเล่น</label>
+          <button class="primary-btn game-start-btn" id="gameBegin" type="button" style="margin-top:14px">เริ่มเล่นเกมดาว <span aria-hidden="true">→</span></button>
+          <p class="tiny-note">การให้ดาวจะตรวจสอบที่เซิร์ฟเวอร์ และบันทึกเมื่อเล่นครบหนึ่งรอบ</p>
+        </div>
+        <div class="game-stage card white" id="gamePlayArea">
+          <div class="game-stage-top"><span class="pill" id="gameProgressLabel">พร้อมเริ่ม</span><span class="small muted" id="gameQuestionCount">5 ข้อต่อรอบ</span></div>
+          <div class="game-stage-art" aria-hidden="true">⭐</div>
+          <div class="game-stage-content">
+            <p class="eyebrow">YOUR CHALLENGE</p>
+            <h3 id="gameQuestion">พร้อมออกเดินทางตามหาดาวหรือยัง?</h3>
+            <div id="gameAnswers" class="game-answer-grid"></div>
+            <p id="gameFeedback" class="status-text" aria-live="polite">เลือกระดับและหมวดโจทย์ จากนั้นกดเริ่มเล่นได้เลย</p>
+            <button class="primary-btn hidden" id="gameNext" type="button" style="margin-top:12px;width:100%">ตรวจคำตอบ</button>
+          </div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="game-collections grid2">
+        <div><h3>🏅 ตราสะสม</h3><p class="small muted" style="margin:4px 0 12px">ปลดล็อกเมื่อทำภารกิจสำเร็จ</p><div class="badge-grid" id="badgeGrid"></div></div>
+        <div class="online-rank-panel">
+          <div class="leaderboard-heading"><div><h3>🏆 อันดับผู้เล่นออนไลน์</h3><p class="small muted" style="margin-top:4px">คะแนนร่วมจากทุกคนบนเซิร์ฟเวอร์เดียวกัน</p></div><span class="live-pill"><i></i> LIVE</span></div>
+          <div class="rank-period" role="group" aria-label="เลือกช่วงเวลาอันดับ">
+            <button type="button" data-rank-period="weekly" class="active" aria-pressed="true">7 วันที่ผ่านมา</button>
+            <button type="button" data-rank-period="alltime" aria-pressed="false">ตลอดกาล</button>
+          </div>
+          <div class="my-rank-card" id="myRank"><span class="small muted">อันดับของคุณ</span><strong>เข้าสู่ระบบเพื่อดูอันดับ</strong></div>
+          <div class="rank-notice hidden" id="rankNotice" role="status" aria-live="polite"></div>
+          <div class="card white online-leaderboard" id="leaderboard"><p class="small muted">กำลังโหลดอันดับออนไลน์…</p></div>
+          <p class="small muted" id="leaderboardStatus" style="margin-top:8px">อันดับจะอัปเดตแบบเรียลไทม์เมื่อมีผู้เล่นจบรอบเกม</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEARNING / QUIZ -->
+    <section class="panel hidden" id="page-quiz" role="tabpanel" aria-labelledby="tab-quiz">
+      <div class="section-head"><div><p class="eyebrow">LEARN AT YOUR OWN PACE</p><h2>พื้นที่เรียนรู้ของคุณ</h2><p class="section-desc">เลือกช่วงชั้น วิชา และระดับความท้าทาย แล้วเริ่มฝึกทีละข้อได้เลย</p></div><span class="pill">เรียนรู้ได้ทุกวัน</span></div>
+      <div class="quiz-banner">
+        <div><h3>เก่งขึ้นทีละนิด ในแบบของคุณ ✨</h3><p>เลือกสิ่งที่อยากฝึก ไม่ต้องทำทุกวิชาพร้อมกัน<br>มีเฉลยและคำอธิบายหลังตอบทุกข้อ</p></div>
+        <div class="quiz-banner-icon" aria-hidden="true">📚</div>
+      </div>
+      <div class="quiz-layout">
+        <div class="quiz-config">
+          <div class="quiz-step">
+            <div class="quiz-step-title"><span class="quiz-step-no">1</span> เลือกระดับการเรียน</div>
+            <div class="quiz-level-grid" id="quizLevelOptions">
+              <button type="button" class="quiz-level-btn active" data-level="primary" aria-pressed="true">ประถมศึกษา<span>ป.1 – ป.6</span></button>
+              <button type="button" class="quiz-level-btn" data-level="secondary" aria-pressed="false">มัธยมศึกษา<span>ม.1 – ม.6</span></button>
+              <button type="button" class="quiz-level-btn" data-level="university" aria-pressed="false">มหาวิทยาลัย<span>พื้นฐานอุดมศึกษา</span></button>
+            </div>
+            <select class="field hidden" id="quizLevel" aria-hidden="true" tabindex="-1"><option value="primary">ประถมศึกษา</option><option value="secondary">มัธยมศึกษา</option><option value="university">มหาวิทยาลัย</option></select>
+          </div>
+          <div class="quiz-step">
+            <div class="quiz-step-title"><span class="quiz-step-no">2</span> อยากฝึกวิชาอะไร?</div>
+            <div class="quiz-subject-grid" id="quizSubjectCards">
+              <button type="button" class="quiz-subject-card" data-subject="all" aria-pressed="false"><span class="quiz-subject-icon">🧠</span><strong>รวมวิชา</strong><small>หลากหลายหัวข้อ</small></button>
+              <button type="button" class="quiz-subject-card active" data-subject="math" aria-pressed="true"><span class="quiz-subject-icon">➗</span><strong>คณิตศาสตร์</strong><small>ตัวเลขและตรรกะ</small></button>
+              <button type="button" class="quiz-subject-card" data-subject="science" aria-pressed="false"><span class="quiz-subject-icon">🔬</span><strong>วิทยาศาสตร์</strong><small>ธรรมชาติและการทดลอง</small></button>
+              <button type="button" class="quiz-subject-card" data-subject="english" aria-pressed="false"><span class="quiz-subject-icon">🔤</span><strong>ภาษาอังกฤษ</strong><small>คำศัพท์และไวยากรณ์</small></button>
+              <button type="button" class="quiz-subject-card" data-subject="thai" aria-pressed="false"><span class="quiz-subject-icon">📖</span><strong>ภาษาไทย</strong><small>ภาษาและการอ่าน</small></button>
+              <button type="button" class="quiz-subject-card" data-subject="social" aria-pressed="false"><span class="quiz-subject-icon">🌏</span><strong>สังคมศึกษา</strong><small>สังคมและรอบตัว</small></button>
+              <button type="button" class="quiz-subject-card" data-subject="iq" aria-pressed="false"><span class="quiz-subject-icon">🧩</span><strong>เชาวน์ปัญญา (IQ)</strong><small>รูปแบบและเหตุผล</small></button>
+            </div>
+            <select class="field hidden" id="quizSubject" aria-hidden="true" tabindex="-1"><option value="all">รวมทุกวิชา</option><option value="math" selected>คณิตศาสตร์</option><option value="science">วิทยาศาสตร์</option><option value="english">ภาษาอังกฤษ</option><option value="thai">ภาษาไทย</option><option value="social">สังคมศึกษา</option><option value="iq">เชาวน์ปัญญา (IQ)</option></select>
+          </div>
+          <div class="quiz-step">
+            <div class="quiz-step-title"><span class="quiz-step-no">3</span> เลือกระดับความยาก</div>
+            <div class="quiz-difficulty-grid" id="quizDifficultyOptions">
+              <button type="button" class="quiz-difficulty-btn active" data-difficulty="all" aria-pressed="true">ทุกระดับ</button>
+              <button type="button" class="quiz-difficulty-btn" data-difficulty="easy" aria-pressed="false">พื้นฐาน</button>
+              <button type="button" class="quiz-difficulty-btn" data-difficulty="medium" aria-pressed="false">ปานกลาง</button>
+              <button type="button" class="quiz-difficulty-btn" data-difficulty="hard" aria-pressed="false">ท้าทาย</button>
+            </div>
+            <select class="field hidden" id="quizDifficulty" aria-hidden="true" tabindex="-1"><option value="all">ทุกระดับ</option><option value="easy">พื้นฐาน</option><option value="medium">ปานกลาง</option><option value="hard">ท้าทาย</option></select>
+            <div class="quiz-start-row">
+              <div><label class="field-label" for="quizCount">จำนวนข้อ</label><select class="field" id="quizCount"><option value="5">5 ข้อ</option><option value="10" selected>10 ข้อ</option><option value="15">15 ข้อ</option></select></div>
+              <div><label class="field-label">พร้อมฝึก</label><div class="quiz-summary" style="margin-top:0"><span class="small muted">มีโจทย์ให้เลือก</span><strong id="quizAvailable">— ข้อ</strong></div></div>
+            </div>
+            <button class="primary-btn" id="quizStart" type="button" style="margin-top:13px;width:100%">เริ่มฝึกทำข้อสอบ <span aria-hidden="true">→</span></button>
+            <p class="small muted" id="quizAvailabilityNote" style="margin-top:9px">เลือกวิชาและระดับเพื่อดูจำนวนโจทย์ที่มี</p>
+          </div>
+        </div>
+        <div class="quiz-paper" id="quizArea">
+          <div class="quiz-paper-head"><span class="pill" id="quizProgress">พร้อมเริ่ม</span><span class="small muted" id="quizSubjectLabel">พื้นที่ทำแบบทดสอบ</span></div>
+          <div class="quiz-progress-track"><div id="quizProgressFill"></div></div>
+          <div id="quizQuestionArea" class="quiz-placeholder"><div class="quiz-placeholder-icon">✏️</div><h3>พร้อมเริ่มเรียนรู้หรือยัง?</h3><p>เลือกระดับการเรียน วิชา และความยากทางด้านซ้าย เมื่อกดเริ่ม โจทย์จะแสดงทีละข้อ พร้อมคำอธิบายที่เข้าใจง่าย</p></div>
+          <div id="quizFeedback" class="status-text" aria-live="polite"></div>
+          <button class="primary-btn hidden" id="quizNext" type="button" style="margin-top:12px;width:100%">ส่งคำตอบ</button>
+        </div>
+      </div>
+      <div class="notice" style="margin-top:16px">💡 <strong>หมายเหตุ:</strong> แบบทดสอบ IQ ในหน้านี้เป็นโจทย์ฝึกคิดเชิงตรรกะและรูปแบบ ไม่ใช่แบบทดสอบ IQ มาตรฐาน และไม่สามารถใช้วัดระดับสติปัญญาทางคลินิกได้ ส่วนข้อสอบวิชาต่าง ๆ เป็นโจทย์ฝึกที่จัดทำขึ้น ไม่ใช่ข้อสอบทางการ</div>
+    </section>
+
+        <!-- TOOLS: original four tools kept -->
+    <section class="panel hidden" id="page-tools" role="tabpanel" aria-labelledby="tab-tools">
+      <div class="section-head"><div><p class="eyebrow">SOLOMON DIGITAL TOOLKIT</p><h2>เครื่องมือดิจิทัลอย่างรู้เท่าทัน</h2><p class="section-desc">เครื่องมือเดิมทั้ง 4 ส่วนยังอยู่ครบ เปิดหัวข้อที่ต้องการใช้งานได้เลย</p></div><span class="pill">ประมวลผลในเบราว์เซอร์</span></div>
+      <details class="card white" open><summary class="card-title" style="cursor:pointer">🌿 หยุดไถฟีด — คำนวณเวลาที่อาจได้คืนมา</summary><div style="padding-top:14px"><label class="field-label" for="scrollHours">ใช้เวลาไถโซเชียลวันละกี่ชั่วโมง?</label><input class="field" type="number" id="scrollHours" min="0" max="24" step="0.5" value="2"><div class="grid3" style="margin-top:12px"><div class="card"><span class="small muted">ชั่วโมงต่อปี</span><div class="metric" id="yearHours">730</div></div><div class="card"><span class="small muted">หนังสือ (20 ชม./เล่ม)</span><div class="metric" id="books">36</div></div><div class="card"><span class="small muted">วันเต็มที่ได้คืน</span><div class="metric" id="yearDays">30.4</div></div></div></div></details>
+      <details class="card white" style="margin-top:12px"><summary class="card-title" style="cursor:pointer">🔎 กรองข่าวปลอม & AI — วิเคราะห์คำเร้าอารมณ์</summary><div style="padding-top:14px"><textarea class="field" id="newsText" rows="4" maxlength="12000" placeholder="วางพาดหัวหรือข้อความที่สงสัย"></textarea><button class="primary-btn" id="analyzeNews" type="button" style="margin-top:9px">วิเคราะห์ข้อความ</button><div class="notice hidden" id="newsResult" style="margin-top:12px"><strong>คะแนนความสงบและความน่าเชื่อถือ: <span id="newsScore"></span>/100</strong><p id="newsFindings" class="small" style="margin-top:6px"></p></div><p class="small muted" style="margin-top:8px">คะแนนเป็นเพียงตัวบ่งชี้ตามคำที่พบ ไม่ได้ยืนยันว่าข่าวจริงหรือปลอม</p></div></details>
+      <details class="card white" style="margin-top:12px"><summary class="card-title" style="cursor:pointer">🖼️ เช็กดีปเฟก — เช็กลิสต์และข้อมูลไฟล์</summary><div style="padding-top:14px"><div class="grid2" id="deepfakeChecks"><label class="checkbox-label"><input type="checkbox"> ดวงตาหรือการกะพริบผิดธรรมชาติ</label><label class="checkbox-label"><input type="checkbox"> แสงเงาบนใบหน้าไม่สัมพันธ์กับฉาก</label><label class="checkbox-label"><input type="checkbox"> ขอบผมหรือหูพร่ามัว</label><label class="checkbox-label"><input type="checkbox"> ฟัน นิ้ว หรือเครื่องประดับผิดรูป</label><label class="checkbox-label"><input type="checkbox"> ปากกับเสียงไม่ตรงกัน</label><label class="checkbox-label"><input type="checkbox"> พื้นหลังบิดเบี้ยว</label></div><label class="field-label" for="imageFile" style="margin-top:15px">เลือกไฟล์ภาพ (อ่านในเครื่องเท่านั้น)</label><input class="field" type="file" id="imageFile" accept="image/*"><p class="small muted" id="fileInfo" style="margin-top:9px">ยังไม่ได้เลือกไฟล์</p></div></details>
+      <details class="card white" style="margin-top:12px"><summary class="card-title" style="cursor:pointer">🌍 AI รักษ์โลก — ปรับพรอมป์ให้กระชับ</summary><div style="padding-top:14px"><textarea class="field" id="promptInput" rows="4" maxlength="12000" placeholder="วางพรอมป์ที่ต้องการปรับให้กระชับ"></textarea><button class="primary-btn" id="optimizePrompt" type="button" style="margin-top:9px">ปรับพรอมป์</button><div class="notice hidden" id="ecoResult" style="margin-top:12px"><p class="small">ลดจำนวนคำโดยประมาณ <strong id="savedPercent"></strong> · ประหยัดโทเคนประมาณ <strong id="savedTokens"></strong></p><p class="small muted" style="margin-top:5px">แบบจำลองทรัพยากรที่อาจลดลง: <strong id="savedResourceEstimate"></strong></p><p id="optimizedText" style="white-space:pre-wrap;margin-top:8px;font-size:13px"></p><button class="secondary-btn" id="copyPrompt" type="button" style="margin-top:9px">คัดลอกข้อความ</button><p class="small muted" style="margin-top:8px">ค่าพลังงาน/น้ำจริงขึ้นกับโมเดลและศูนย์ข้อมูล ไม่สามารถสรุปจากข้อความอย่างเดียวได้</p></div></div></details>
+    </section>
+
+    <footer class="footer"><p style="font-weight:700">✦ Solomon · โซโลมอน</p><p class="small muted" style="margin-top:4px">เติบโตทีละก้าวในแบบของคุณ</p><p style="font-weight:700;margin-top:10px">🌱 ใช้พอดี แล้วให้เวลากับชีวิตจริง</p><p class="small muted" style="margin-top:5px">Daily Limit Reached · คุณใช้เครื่องมือเท่าที่จำเป็นแล้ว ลองปิดแท็บนี้และพักสายตาสักครู่</p></footer>
+    <p class="small muted" style="text-align:center;margin:-12px 0 26px">Solomon โซโลมอน · คะแนนเกมจัดเก็บบนเซิร์ฟเวอร์ร่วมกัน · บันทึกส่วนตัวอยู่ในอุปกรณ์นี้</p>
+  </main>
+
+  <!-- DAILY LOG MODAL -->
+  <dialog class="modal" id="diaryModal"><div class="modal-inner"><div class="modal-head"><div><p class="eyebrow">YOUR DAILY JOURNAL</p><h2>วันนี้คุณทำอะไรไปบ้าง?</h2></div><button class="close-btn" data-close="diaryModal" type="button">ปิด ✕</button></div><div class="notice" id="diarySummary"></div><div id="diaryEntries" style="margin-top:13px"></div></div></dialog>
+
+  <!-- AUTH MODAL -->
+  <dialog class="modal" id="authModal"><div class="modal-inner"><div class="modal-head"><div><p class="eyebrow">SOLOMON ACCOUNT · V4.4</p><h2 id="authTitle">เข้าสู่ระบบ</h2></div><button class="close-btn" data-close="authModal" type="button">ปิด ✕</button></div><div class="segmented" style="margin-bottom:15px"><button class="active" id="loginTab" type="button">เข้าสู่ระบบ</button><button id="registerTab" type="button">สร้างบัญชี</button></div><div class="notice hidden" id="accountSummary" style="margin-bottom:12px"></div><form id="authForm"><div id="nameField" class="hidden" style="margin-bottom:12px"><label class="field-label" for="authName">ชื่อที่ใช้แสดง</label><input class="field" id="authName" maxlength="30" autocomplete="nickname" placeholder="ชื่อเล่น"></div><div style="margin-bottom:12px"><label class="field-label" for="authEmail">อีเมล</label><input class="field" id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com"></div><div style="margin-bottom:12px"><label class="field-label" for="authPassword">รหัสผ่าน</label><input class="field" id="authPassword" type="password" minlength="8" maxlength="128" autocomplete="current-password" required placeholder="อย่างน้อย 8 ตัวอักษร"><div id="confirmPasswordField" class="hidden" style="margin-top:12px"><label class="field-label" for="authPasswordConfirm">ยืนยันรหัสผ่านอีกครั้ง</label><input class="field" id="authPasswordConfirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="พิมพ์รหัสผ่านให้ตรงกัน"></div></div><button class="primary-btn" id="authSubmit" type="submit" style="width:100%">เข้าสู่ระบบ</button><p id="authMessage" class="status-text" role="status"></p></form><div class="notice small" style="margin-top:12px">บัญชี Solomon ใช้ฐานข้อมูลร่วมกันบนเซิร์ฟเวอร์ออนไลน์ รหัสผ่านถูกแฮชก่อนจัดเก็บ และใช้โทเคนแบบ Bearer สำหรับเชื่อมต่อข้ามโดเมนกับ GitHub Pages อันดับอัปเดตแบบเรียลไทม์ ข้อมูลบันทึกอารมณ์และกิจกรรมส่วนตัวอยู่ในอุปกรณ์นี้</div><button class="secondary-btn hidden" id="logoutButton" type="button" style="width:100%;margin-top:13px">ออกจากระบบ</button></div></dialog>
+
+  <script src="config.js?v=4.4.0" defer></script>
+  <script src="app.js?v=4.4.0" defer></script>
+</body>
+</html>

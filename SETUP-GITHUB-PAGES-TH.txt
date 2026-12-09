@@ -1,0 +1,23 @@
+ติดตั้ง Solomon กับ GitHub Pages + Render
+
+ข้อแนะนำ: ถ้าต้องการเปิดสมัครสมาชิกจริงต่อสาธารณะ ให้ใช้ Render เป็นที่โฮสต์ทั้งหน้าเว็บและ API เพราะ GitHub Pages ไม่แนะนำให้ใช้ส่งรหัสผ่านหรือรับข้อมูลผู้ใช้
+
+A) Deploy production app (แนะนำ)
+1. Push project ทั้งหมดขึ้น GitHub
+2. Render Dashboard > New > Blueprint > เลือก repo
+3. รอ deploy service solomon-app
+4. URL เว็บและ API จะอยู่โดเมนเดียวกัน: https://<service>.onrender.com
+5. ทดสอบ https://<service>.onrender.com/api/health
+6. ใช้ URL นี้เป็นแอป Solomon
+
+B) GitHub Pages frontend แยก API (เพื่อ preview/test)
+1. docs/config.js: ตั้ง apiBase เป็น URL Render จริง เช่น https://solomon-app.onrender.com
+2. GitHub repo > Settings > Pages > Deploy from a branch > main > /docs
+3. Render > Service > Environment > CORS_ORIGINS ใส่ https://OWNER.github.io
+   สำหรับ project page URL https://OWNER.github.io/REPO/ ให้ใช้ Origin เป็น https://OWNER.github.io (ไม่ใส่ /REPO)
+4. Save และ deploy ใหม่
+5. เปิดหน้า Pages แล้วทดสอบด้วยบัญชีทดสอบเท่านั้น
+
+ตรวจ API:
+GET https://<service>.onrender.com/api/health
+ต้องตอบ ok:true, version:4.4.0, auth:bearer-token

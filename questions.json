@@ -1,0 +1,1382 @@
+[
+  {
+    "level": "primary",
+    "subject": "math",
+    "q": "48 ÷ 6 มีค่าเท่าใด?",
+    "opts": [
+      "6",
+      "7",
+      "8",
+      "9"
+    ],
+    "answer": 2,
+    "why": "เพราะ 6 × 8 = 48 ดังนั้น 48 ÷ 6 = 8",
+    "difficulty": "easy",
+    "id": "primary-math-001"
+  },
+  {
+    "level": "primary",
+    "subject": "math",
+    "q": "แม่ค้ามีส้ม 5 ถุง ถุงละ 4 ผล มีส้มทั้งหมดกี่ผล?",
+    "opts": [
+      "9",
+      "15",
+      "20",
+      "25"
+    ],
+    "answer": 2,
+    "why": "นำจำนวนถุงคูณจำนวนส้มต่อถุง คือ 5 × 4 = 20",
+    "difficulty": "easy",
+    "id": "primary-math-002"
+  },
+  {
+    "level": "primary",
+    "subject": "math",
+    "q": "เศษส่วนใดมีค่าเท่ากับ 1/2?",
+    "opts": [
+      "2/3",
+      "2/4",
+      "3/5",
+      "1/3"
+    ],
+    "answer": 1,
+    "why": "2/4 ย่อส่วนโดยหารทั้งเศษและส่วนด้วย 2 ได้ 1/2",
+    "difficulty": "easy",
+    "id": "primary-math-003"
+  },
+  {
+    "level": "primary",
+    "subject": "math",
+    "q": "รูปสี่เหลี่ยมผืนผ้ากว้าง 4 ซม. ยาว 7 ซม. มีพื้นที่เท่าใด?",
+    "opts": [
+      "11 ตร.ซม.",
+      "22 ตร.ซม.",
+      "28 ตร.ซม.",
+      "32 ตร.ซม."
+    ],
+    "answer": 2,
+    "why": "พื้นที่สี่เหลี่ยมผืนผ้า = กว้าง × ยาว = 4 × 7 = 28",
+    "difficulty": "easy",
+    "id": "primary-math-004"
+  },
+  {
+    "level": "primary",
+    "subject": "science",
+    "q": "พืชใช้ส่วนใดดูดน้ำและแร่ธาตุจากดินเป็นหลัก?",
+    "opts": [
+      "ใบ",
+      "ดอก",
+      "ราก",
+      "ผล"
+    ],
+    "answer": 2,
+    "why": "รากช่วยดูดน้ำและแร่ธาตุจากดินและยึดพืชไว้กับพื้น",
+    "difficulty": "easy",
+    "id": "primary-science-005"
+  },
+  {
+    "level": "primary",
+    "subject": "science",
+    "q": "น้ำเปลี่ยนจากของเหลวเป็นไอเรียกว่าอะไร?",
+    "opts": [
+      "การควบแน่น",
+      "การระเหย",
+      "การแข็งตัว",
+      "การหลอมเหลว"
+    ],
+    "answer": 1,
+    "why": "การระเหยคือการเปลี่ยนสถานะจากของเหลวเป็นแก๊ส",
+    "difficulty": "easy",
+    "id": "primary-science-006"
+  },
+  {
+    "level": "primary",
+    "subject": "science",
+    "q": "สัตว์ชนิดใดจัดเป็นสัตว์มีกระดูกสันหลัง?",
+    "opts": [
+      "ไส้เดือน",
+      "แมงกะพรุน",
+      "ปลา",
+      "หอยทาก"
+    ],
+    "answer": 2,
+    "why": "ปลามีกระดูกสันหลัง ส่วนตัวเลือกอื่นไม่มีกระดูกสันหลัง",
+    "difficulty": "easy",
+    "id": "primary-science-007"
+  },
+  {
+    "level": "primary",
+    "subject": "science",
+    "q": "แหล่งพลังงานหลักที่ทำให้โลกได้รับความร้อนและแสงคืออะไร?",
+    "opts": [
+      "ดวงจันทร์",
+      "ดวงอาทิตย์",
+      "ดาวอังคาร",
+      "เมฆ"
+    ],
+    "answer": 1,
+    "why": "ดวงอาทิตย์เป็นแหล่งพลังงานสำคัญของโลก",
+    "difficulty": "easy",
+    "id": "primary-science-008"
+  },
+  {
+    "level": "primary",
+    "subject": "thai",
+    "q": "ข้อใดเป็นคำควบกล้ำแท้?",
+    "opts": [
+      "จริง",
+      "ทราย",
+      "กล้วย",
+      "สร้าง"
+    ],
+    "answer": 2,
+    "why": "กล้วย มีพยัญชนะต้นควบกล้ำ ก และ ล ออกเสียงควบกัน",
+    "difficulty": "easy",
+    "id": "primary-thai-009"
+  },
+  {
+    "level": "primary",
+    "subject": "thai",
+    "q": "คำว่า “รวดเร็ว” มีความหมายใกล้เคียงกับข้อใด?",
+    "opts": [
+      "เชื่องช้า",
+      "ว่องไว",
+      "เงียบสงบ",
+      "หนักแน่น"
+    ],
+    "answer": 1,
+    "why": "รวดเร็วหมายถึงเร็วหรือว่องไว",
+    "difficulty": "easy",
+    "id": "primary-thai-010"
+  },
+  {
+    "level": "primary",
+    "subject": "thai",
+    "q": "ประโยคใดเป็นประโยคคำถาม?",
+    "opts": [
+      "วันนี้อากาศดี",
+      "โปรดปิดประตู",
+      "เธอชื่ออะไร",
+      "ฉันอ่านหนังสือ"
+    ],
+    "answer": 2,
+    "why": "ประโยค “เธอชื่ออะไร” ใช้ถามเพื่อขอข้อมูล",
+    "difficulty": "easy",
+    "id": "primary-thai-011"
+  },
+  {
+    "level": "primary",
+    "subject": "thai",
+    "q": "ข้อใดสะกดถูกต้อง?",
+    "opts": [
+      "อนุญาติ",
+      "อนุญาต",
+      "อนุญาติ์",
+      "อนุญาด"
+    ],
+    "answer": 1,
+    "why": "คำที่ถูกต้องคือ “อนุญาต” ไม่มีสระอิท้ายคำ",
+    "difficulty": "easy",
+    "id": "primary-thai-012"
+  },
+  {
+    "level": "primary",
+    "subject": "english",
+    "q": "What is the plural of “child”?",
+    "opts": [
+      "childs",
+      "childes",
+      "children",
+      "childrens"
+    ],
+    "answer": 2,
+    "why": "Child เป็นคำนามไม่ปกติ รูปพหูพจน์คือ children",
+    "difficulty": "easy",
+    "id": "primary-english-013"
+  },
+  {
+    "level": "primary",
+    "subject": "english",
+    "q": "Choose the correct sentence.",
+    "opts": [
+      "She go to school.",
+      "She goes to school.",
+      "She going school.",
+      "She gone to school."
+    ],
+    "answer": 1,
+    "why": "ประธานเอกพจน์บุรุษที่ 3 ใช้ goes ใน Present Simple",
+    "difficulty": "easy",
+    "id": "primary-english-014"
+  },
+  {
+    "level": "primary",
+    "subject": "english",
+    "q": "What is the opposite of “hot”?",
+    "opts": [
+      "warm",
+      "cold",
+      "tall",
+      "fast"
+    ],
+    "answer": 1,
+    "why": "คำตรงข้ามของ hot คือ cold",
+    "difficulty": "easy",
+    "id": "primary-english-015"
+  },
+  {
+    "level": "primary",
+    "subject": "english",
+    "q": "“ฉันกำลังอ่านหนังสือ” ตรงกับข้อใด?",
+    "opts": [
+      "I read a book yesterday.",
+      "I am reading a book.",
+      "I will read a book.",
+      "I reads a book."
+    ],
+    "answer": 1,
+    "why": "กำลังทำอยู่ใช้ Present Continuous: am reading",
+    "difficulty": "easy",
+    "id": "primary-english-016"
+  },
+  {
+    "level": "primary",
+    "subject": "social",
+    "q": "วันสำคัญที่ระลึกถึงการก่อตั้งอาเซียนคือวันที่เท่าใด?",
+    "opts": [
+      "8 สิงหาคม",
+      "5 ธันวาคม",
+      "12 สิงหาคม",
+      "1 มกราคม"
+    ],
+    "answer": 0,
+    "why": "อาเซียนก่อตั้งเมื่อวันที่ 8 สิงหาคม ค.ศ. 1967",
+    "difficulty": "easy",
+    "id": "primary-social-017"
+  },
+  {
+    "level": "primary",
+    "subject": "social",
+    "q": "ข้อใดเป็นการใช้ทรัพยากรอย่างคุ้มค่า?",
+    "opts": [
+      "เปิดไฟทิ้งไว้",
+      "ใช้กระดาษสองหน้า",
+      "เปิดน้ำทิ้งไว้",
+      "ทิ้งขยะลงแม่น้ำ"
+    ],
+    "answer": 1,
+    "why": "ใช้กระดาษทั้งสองหน้าช่วยลดการใช้ทรัพยากร",
+    "difficulty": "easy",
+    "id": "primary-social-018"
+  },
+  {
+    "level": "primary",
+    "subject": "social",
+    "q": "ทิศที่ดวงอาทิตย์ขึ้นโดยทั่วไปคือทิศใด?",
+    "opts": [
+      "เหนือ",
+      "ใต้",
+      "ตะวันออก",
+      "ตะวันตก"
+    ],
+    "answer": 2,
+    "why": "โลกหมุนจากตะวันตกไปตะวันออก ทำให้เห็นดวงอาทิตย์ขึ้นทางทิศตะวันออก",
+    "difficulty": "easy",
+    "id": "primary-social-019"
+  },
+  {
+    "level": "primary",
+    "subject": "social",
+    "q": "ถ้าพบเห็นอุบัติเหตุบนถนน ควรทำอย่างไรเป็นอันดับแรก?",
+    "opts": [
+      "ถ่ายภาพลงสื่อ",
+      "ช่วยในสิ่งที่ปลอดภัยและแจ้งผู้ใหญ่หรือหน่วยฉุกเฉิน",
+      "ยืนขวางถนน",
+      "เดินจากไปโดยไม่บอกใคร"
+    ],
+    "answer": 1,
+    "why": "ควรคำนึงถึงความปลอดภัยและแจ้งผู้ที่สามารถช่วยเหลือได้",
+    "difficulty": "easy",
+    "id": "primary-social-020"
+  },
+  {
+    "level": "secondary",
+    "subject": "math",
+    "q": "แก้สมการ 3x − 7 = 11 ค่า x เท่ากับเท่าใด?",
+    "opts": [
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "answer": 2,
+    "why": "บวก 7 ทั้งสองข้างได้ 3x = 18 แล้วหาร 3 ได้ x = 6",
+    "difficulty": "medium",
+    "id": "secondary-math-021"
+  },
+  {
+    "level": "secondary",
+    "subject": "math",
+    "q": "ถ้า f(x)=2x²−3 เมื่อ x=−2 จะได้เท่าใด?",
+    "opts": [
+      "1",
+      "5",
+      "8",
+      "11"
+    ],
+    "answer": 1,
+    "why": "แทนค่าได้ 2(−2)²−3 = 8−3 = 5",
+    "difficulty": "medium",
+    "id": "secondary-math-022"
+  },
+  {
+    "level": "secondary",
+    "subject": "math",
+    "q": "สามเหลี่ยมมุมฉากมีด้านประกอบมุมฉากยาว 6 และ 8 หน่วย ด้านตรงข้ามมุมฉากยาวเท่าใด?",
+    "opts": [
+      "9",
+      "10",
+      "12",
+      "14"
+    ],
+    "answer": 1,
+    "why": "ทฤษฎีพีทาโกรัส c²=6²+8²=100 ดังนั้น c=10",
+    "difficulty": "medium",
+    "id": "secondary-math-023"
+  },
+  {
+    "level": "secondary",
+    "subject": "math",
+    "q": "ค่าเฉลี่ยของ 4, 7, 9 และ 12 เท่ากับเท่าใด?",
+    "opts": [
+      "7",
+      "8",
+      "9",
+      "10"
+    ],
+    "answer": 1,
+    "why": "ผลรวม 32 หารด้วยข้อมูล 4 จำนวน ได้ 8",
+    "difficulty": "medium",
+    "id": "secondary-math-024"
+  },
+  {
+    "level": "secondary",
+    "subject": "science",
+    "q": "ออร์แกเนลล์ใดเป็นแหล่งสร้างพลังงาน ATP ในเซลล์เป็นหลัก?",
+    "opts": [
+      "ไรโบโซม",
+      "ไมโทคอนเดรีย",
+      "กอลจิบอดี",
+      "นิวเคลียส"
+    ],
+    "answer": 1,
+    "why": "ไมโทคอนเดรียเป็นบริเวณสำคัญของกระบวนการหายใจระดับเซลล์",
+    "difficulty": "medium",
+    "id": "secondary-science-025"
+  },
+  {
+    "level": "secondary",
+    "subject": "science",
+    "q": "สารละลายที่มีค่า pH = 3 มีสมบัติอย่างไร?",
+    "opts": [
+      "เป็นกรด",
+      "เป็นกลาง",
+      "เป็นเบส",
+      "ระบุไม่ได้"
+    ],
+    "answer": 0,
+    "why": "ค่า pH ต่ำกว่า 7 จัดเป็นกรด",
+    "difficulty": "medium",
+    "id": "secondary-science-026"
+  },
+  {
+    "level": "secondary",
+    "subject": "science",
+    "q": "กฎการเคลื่อนที่ข้อที่ 3 ของนิวตันกล่าวถึงสิ่งใด?",
+    "opts": [
+      "ความเฉื่อย",
+      "แรงลัพธ์เท่ากับมวลคูณความเร่ง",
+      "แรงกิริยาและแรงปฏิกิริยา",
+      "พลังงานคงที่"
+    ],
+    "answer": 2,
+    "why": "แรงกิริยาและแรงปฏิกิริยามีขนาดเท่ากันแต่ทิศตรงข้ามและกระทำต่อคนละวัตถุ",
+    "difficulty": "medium",
+    "id": "secondary-science-027"
+  },
+  {
+    "level": "secondary",
+    "subject": "science",
+    "q": "กระบวนการใดเปลี่ยนพลังงานแสงเป็นพลังงานเคมีในพืช?",
+    "opts": [
+      "การหายใจ",
+      "การสังเคราะห์ด้วยแสง",
+      "การคายน้ำ",
+      "การย่อยอาหาร"
+    ],
+    "answer": 1,
+    "why": "การสังเคราะห์ด้วยแสงใช้พลังงานแสงสร้างสารอินทรีย์",
+    "difficulty": "medium",
+    "id": "secondary-science-028"
+  },
+  {
+    "level": "secondary",
+    "subject": "thai",
+    "q": "ข้อใดเป็นประโยคความซ้อน?",
+    "opts": [
+      "ฝนตกและลมแรง",
+      "ฉันอ่านหนังสือ",
+      "คนที่ขยันย่อมมีโอกาสสำเร็จ",
+      "เขามาแล้วกลับบ้าน"
+    ],
+    "answer": 2,
+    "why": "มีอนุประโยค “ที่ขยัน” ขยายคำนาม “คน”",
+    "difficulty": "medium",
+    "id": "secondary-thai-029"
+  },
+  {
+    "level": "secondary",
+    "subject": "thai",
+    "q": "คำว่า “วิจารณญาณ” หมายถึงข้อใด?",
+    "opts": [
+      "การคาดเดาโดยไม่มีเหตุผล",
+      "การคิดไตร่ตรองอย่างมีเหตุผล",
+      "การจดจำข้อมูลทั้งหมด",
+      "การตัดสินตามผู้อื่น"
+    ],
+    "answer": 1,
+    "why": "วิจารณญาณคือการพิจารณาไตร่ตรองก่อนตัดสินใจ",
+    "difficulty": "medium",
+    "id": "secondary-thai-030"
+  },
+  {
+    "level": "secondary",
+    "subject": "thai",
+    "q": "ข้อใดใช้ภาษาระดับทางการได้เหมาะสมที่สุด?",
+    "opts": [
+      "งานนี้เจ๋งมาก",
+      "ขอแจ้งให้ทราบว่าได้ดำเนินการเรียบร้อยแล้ว",
+      "เรื่องนี้โอเคเลย",
+      "เดี๋ยวจัดให้"
+    ],
+    "answer": 1,
+    "why": "เป็นถ้อยคำสุภาพ ชัดเจน และเหมาะกับการสื่อสารทางการ",
+    "difficulty": "medium",
+    "id": "secondary-thai-031"
+  },
+  {
+    "level": "secondary",
+    "subject": "thai",
+    "q": "การอ่านจับใจความควรพิจารณาสิ่งใดเป็นสำคัญ?",
+    "opts": [
+      "จำนวนคำในเรื่อง",
+      "ใจความหลักและรายละเอียดสนับสนุน",
+      "คำยากทุกคำ",
+      "ชื่อผู้แต่งเท่านั้น"
+    ],
+    "answer": 1,
+    "why": "ใจความหลักบอกสาระสำคัญ ส่วนรายละเอียดช่วยสนับสนุน",
+    "difficulty": "medium",
+    "id": "secondary-thai-032"
+  },
+  {
+    "level": "secondary",
+    "subject": "english",
+    "q": "Choose the correct passive voice: “The team completed the project.”",
+    "opts": [
+      "The project completes the team.",
+      "The project was completed by the team.",
+      "The project is completing.",
+      "The team was completed by the project."
+    ],
+    "answer": 1,
+    "why": "Past Simple Passive ใช้ was/were + past participle",
+    "difficulty": "medium",
+    "id": "secondary-english-033"
+  },
+  {
+    "level": "secondary",
+    "subject": "english",
+    "q": "Choose the best connector: “It was raining, ___ we stayed indoors.”",
+    "opts": [
+      "because",
+      "although",
+      "so",
+      "unless"
+    ],
+    "answer": 2,
+    "why": "so ใช้เชื่อมเหตุและผล: ฝนตก ดังนั้นเราจึงอยู่ในบ้าน",
+    "difficulty": "medium",
+    "id": "secondary-english-034"
+  },
+  {
+    "level": "secondary",
+    "subject": "english",
+    "q": "Which word is closest in meaning to “reluctant”?",
+    "opts": [
+      "unwilling",
+      "excited",
+      "certain",
+      "careless"
+    ],
+    "answer": 0,
+    "why": "Reluctant หมายถึงไม่เต็มใจหรือลังเล",
+    "difficulty": "medium",
+    "id": "secondary-english-035"
+  },
+  {
+    "level": "secondary",
+    "subject": "english",
+    "q": "Choose the correct reported speech: He said, “I am tired.”",
+    "opts": [
+      "He said he is tired.",
+      "He said that he was tired.",
+      "He says that I was tired.",
+      "He said that I am tired."
+    ],
+    "answer": 1,
+    "why": "เมื่อรายงานคำพูดในอดีต มักเปลี่ยน am เป็น was",
+    "difficulty": "medium",
+    "id": "secondary-english-036"
+  },
+  {
+    "level": "secondary",
+    "subject": "social",
+    "q": "หลักนิติธรรมมีสาระสำคัญตรงกับข้อใด?",
+    "opts": [
+      "ผู้มีอำนาจอยู่เหนือกฎหมาย",
+      "ทุกคนอยู่ภายใต้กฎหมายที่เป็นธรรม",
+      "ใช้กฎหมายเฉพาะกับประชาชน",
+      "ตัดสินคดีตามความรู้สึก"
+    ],
+    "answer": 1,
+    "why": "หลักนิติธรรมกำหนดให้กฎหมายใช้กับทุกคนอย่างเสมอภาคและเป็นธรรม",
+    "difficulty": "medium",
+    "id": "secondary-social-037"
+  },
+  {
+    "level": "secondary",
+    "subject": "social",
+    "q": "อุปสงค์โดยทั่วไปหมายถึงอะไร?",
+    "opts": [
+      "ปริมาณสินค้าที่ผู้ผลิตเสนอขาย",
+      "ความต้องการซื้อที่มีอำนาจซื้อรองรับ",
+      "จำนวนสินค้าที่เหลือในคลัง",
+      "ต้นทุนการผลิตสินค้า"
+    ],
+    "answer": 1,
+    "why": "อุปสงค์คือความต้องการซื้อสินค้าหรือบริการ ณ ระดับราคาต่าง ๆ",
+    "difficulty": "medium",
+    "id": "secondary-social-038"
+  },
+  {
+    "level": "secondary",
+    "subject": "social",
+    "q": "การเปลี่ยนแปลงสภาพภูมิอากาศในปัจจุบันเกี่ยวข้องกับสาเหตุใดมากที่สุด?",
+    "opts": [
+      "การเพิ่มขึ้นของก๊าซเรือนกระจกจากกิจกรรมมนุษย์",
+      "การเปลี่ยนแปลงข้างขึ้นข้างแรม",
+      "การเกิดสุริยุปราคา",
+      "การหมุนรอบตัวเองของโลก"
+    ],
+    "answer": 0,
+    "why": "การปล่อยก๊าซเรือนกระจกจากเชื้อเพลิงฟอสซิลและการเปลี่ยนแปลงการใช้ที่ดินเป็นปัจจัยสำคัญ",
+    "difficulty": "medium",
+    "id": "secondary-social-039"
+  },
+  {
+    "level": "secondary",
+    "subject": "social",
+    "q": "ข้อใดเป็นตัวอย่างของการมีส่วนร่วมทางประชาธิปไตย?",
+    "opts": [
+      "เผยแพร่ข้อมูลเท็จ",
+      "รับฟังเหตุผลและใช้สิทธิเลือกตั้ง",
+      "บังคับให้ผู้อื่นเห็นด้วย",
+      "ละเมิดสิทธิของคนเห็นต่าง"
+    ],
+    "answer": 1,
+    "why": "การเลือกตั้งและการรับฟังความเห็นต่างเป็นส่วนหนึ่งของการมีส่วนร่วมอย่างประชาธิปไตย",
+    "difficulty": "medium",
+    "id": "secondary-social-040"
+  },
+  {
+    "level": "primary",
+    "subject": "math",
+    "q": "มีลูกอม 36 เม็ด แบ่งให้เด็ก 4 คนเท่า ๆ กัน แต่ละคนได้กี่เม็ด?",
+    "opts": [
+      "8",
+      "9",
+      "10",
+      "12"
+    ],
+    "answer": 1,
+    "why": "นำ 36 ÷ 4 ได้ 9 เม็ด",
+    "difficulty": "medium",
+    "id": "primary-math-041"
+  },
+  {
+    "level": "primary",
+    "subject": "math",
+    "q": "รูปแบบ 3, 6, 12, 24, … จำนวนถัดไปคือเท่าใด?",
+    "opts": [
+      "30",
+      "36",
+      "42",
+      "48"
+    ],
+    "answer": 3,
+    "why": "แต่ละจำนวนคูณ 2 ดังนั้น 24 × 2 = 48",
+    "difficulty": "hard",
+    "id": "primary-math-042"
+  },
+  {
+    "level": "primary",
+    "subject": "science",
+    "q": "ถ้านำน้ำแข็งวางไว้ในห้องที่อุ่น น้ำแข็งจะเปลี่ยนเป็นอะไร?",
+    "opts": [
+      "ไอน้ำทันที",
+      "น้ำเหลว",
+      "ดิน",
+      "อากาศ"
+    ],
+    "answer": 1,
+    "why": "น้ำแข็งได้รับความร้อนและหลอมเหลวเป็นน้ำ",
+    "difficulty": "medium",
+    "id": "primary-science-043"
+  },
+  {
+    "level": "primary",
+    "subject": "science",
+    "q": "ถ้าพืชได้รับแสงน้อยมากเป็นเวลานาน สิ่งใดมีแนวโน้มเกิดขึ้น?",
+    "opts": [
+      "สร้างอาหารได้ลดลง",
+      "รากเปลี่ยนเป็นดอก",
+      "ไม่ต้องใช้น้ำอีก",
+      "ใบกลายเป็นหิน"
+    ],
+    "answer": 0,
+    "why": "แสงเป็นพลังงานที่พืชใช้ในการสังเคราะห์ด้วยแสง",
+    "difficulty": "hard",
+    "id": "primary-science-044"
+  },
+  {
+    "level": "primary",
+    "subject": "english",
+    "q": "Choose the correct word: “There ___ three apples on the table.”",
+    "opts": [
+      "is",
+      "are",
+      "am",
+      "be"
+    ],
+    "answer": 1,
+    "why": "ใช้ are กับคำนามพหูพจน์ three apples",
+    "difficulty": "medium",
+    "id": "primary-english-045"
+  },
+  {
+    "level": "primary",
+    "subject": "english",
+    "q": "Choose the correct sentence for a habit.",
+    "opts": [
+      "He play football every day.",
+      "He plays football every day.",
+      "He playing football every day.",
+      "He played football every day tomorrow."
+    ],
+    "answer": 1,
+    "why": "ประธาน He ใน Present Simple ใช้กริยาเติม -s",
+    "difficulty": "hard",
+    "id": "primary-english-046"
+  },
+  {
+    "level": "secondary",
+    "subject": "math",
+    "q": "ร้อยละ 25 ของ 80 มีค่าเท่าใด?",
+    "opts": [
+      "10",
+      "15",
+      "20",
+      "25"
+    ],
+    "answer": 2,
+    "why": "25% เท่ากับหนึ่งในสี่ และ 80 ÷ 4 = 20",
+    "difficulty": "easy",
+    "id": "secondary-math-047"
+  },
+  {
+    "level": "secondary",
+    "subject": "math",
+    "q": "ถ้า x + y = 10 และ x − y = 2 แล้ว x มีค่าเท่าใด?",
+    "opts": [
+      "4",
+      "5",
+      "6",
+      "8"
+    ],
+    "answer": 2,
+    "why": "บวกสมการได้ 2x = 12 จึงได้ x = 6",
+    "difficulty": "hard",
+    "id": "secondary-math-048"
+  },
+  {
+    "level": "secondary",
+    "subject": "science",
+    "q": "หน่วยพื้นฐานของสิ่งมีชีวิตคืออะไร?",
+    "opts": [
+      "อวัยวะ",
+      "เนื้อเยื่อ",
+      "เซลล์",
+      "ระบบอวัยวะ"
+    ],
+    "answer": 2,
+    "why": "เซลล์เป็นหน่วยพื้นฐานด้านโครงสร้างและการทำงานของสิ่งมีชีวิต",
+    "difficulty": "easy",
+    "id": "secondary-science-049"
+  },
+  {
+    "level": "secondary",
+    "subject": "science",
+    "q": "วัตถุมีมวล 2 กิโลกรัม เคลื่อนที่ด้วยความเร่ง 3 เมตรต่อวินาทีกำลังสอง แรงลัพธ์เท่าใด?",
+    "opts": [
+      "1 นิวตัน",
+      "5 นิวตัน",
+      "6 นิวตัน",
+      "9 นิวตัน"
+    ],
+    "answer": 2,
+    "why": "ใช้ F = ma = 2 × 3 = 6 นิวตัน",
+    "difficulty": "hard",
+    "id": "secondary-science-050"
+  },
+  {
+    "level": "secondary",
+    "subject": "english",
+    "q": "Choose the correct form: “I have lived here ___ 2020.”",
+    "opts": [
+      "for",
+      "since",
+      "during",
+      "from"
+    ],
+    "answer": 1,
+    "why": "ใช้ since กับจุดเริ่มต้นของเวลา เช่น since 2020",
+    "difficulty": "easy",
+    "id": "secondary-english-051"
+  },
+  {
+    "level": "secondary",
+    "subject": "english",
+    "q": "Choose the correct reported speech: “She said, ‘I can swim.’”",
+    "opts": [
+      "She said she can swim.",
+      "She said she could swim.",
+      "She says she could swim.",
+      "She said I could swim."
+    ],
+    "answer": 1,
+    "why": "เมื่อเปลี่ยนคำพูดเป็น reported speech ในอดีต can มักเปลี่ยนเป็น could",
+    "difficulty": "hard",
+    "id": "secondary-english-052"
+  },
+  {
+    "level": "university",
+    "subject": "math",
+    "q": "เมทริกซ์ 2×2 มีสมาชิกแถวแรกเป็น 1, 2 และแถวที่สองเป็น 0, 3 ดีเทอร์มิแนนต์มีค่าเท่าใด?",
+    "opts": [
+      "1",
+      "2",
+      "3",
+      "5"
+    ],
+    "answer": 2,
+    "why": "ดีเทอร์มิแนนต์คำนวณจาก (1×3) − (2×0) = 3",
+    "difficulty": "easy",
+    "id": "university-math-053"
+  },
+  {
+    "level": "university",
+    "subject": "math",
+    "q": "อนุพันธ์ของ f(x) = x³ − 4x ที่ x = 2 มีค่าเท่าใด?",
+    "opts": [
+      "4",
+      "6",
+      "8",
+      "10"
+    ],
+    "answer": 2,
+    "why": "f'(x) = 3x² − 4 ดังนั้น f'(2) = 12 − 4 = 8",
+    "difficulty": "hard",
+    "id": "university-math-054"
+  },
+  {
+    "level": "university",
+    "subject": "math",
+    "q": "ถ้าค่าเฉลี่ยของข้อมูล 2, 4, 6, 8 และ x เท่ากับ 6 แล้ว x เท่ากับเท่าใด?",
+    "opts": [
+      "8",
+      "9",
+      "10",
+      "12"
+    ],
+    "answer": 2,
+    "why": "ผลรวมที่ต้องมีคือ 5 × 6 = 30; ผลรวมสี่จำนวนแรกคือ 20 จึงได้ x = 10",
+    "difficulty": "medium",
+    "id": "university-math-055"
+  },
+  {
+    "level": "university",
+    "subject": "math",
+    "q": "ลิมิตของ (x² − 1)/(x − 1) เมื่อ x เข้าใกล้ 1 มีค่าเท่าใด?",
+    "opts": [
+      "0",
+      "1",
+      "2",
+      "ไม่มีลิมิต"
+    ],
+    "answer": 2,
+    "why": "แยกตัวประกอบเป็น (x−1)(x+1) แล้วพิจารณา x+1 เมื่อ x เข้าใกล้ 1 ได้ 2",
+    "difficulty": "hard",
+    "id": "university-math-056"
+  },
+  {
+    "level": "university",
+    "subject": "science",
+    "q": "ในระบบ SI หน่วยของความจุไฟฟ้าคือข้อใด?",
+    "opts": [
+      "โอห์ม",
+      "ฟารัด",
+      "เวเบอร์",
+      "เทสลา"
+    ],
+    "answer": 1,
+    "why": "ความจุไฟฟ้ามีหน่วย SI เป็นฟารัด (farad)",
+    "difficulty": "easy",
+    "id": "university-science-057"
+  },
+  {
+    "level": "university",
+    "subject": "science",
+    "q": "กระบวนการใดทำให้ DNA หนึ่งโมเลกุลสร้างสำเนา DNA ได้สองโมเลกุลก่อนการแบ่งเซลล์?",
+    "opts": [
+      "การถอดรหัส",
+      "การแปลรหัส",
+      "การจำลองแบบ DNA",
+      "การสังเคราะห์โปรตีน"
+    ],
+    "answer": 2,
+    "why": "DNA replication คือการจำลองสารพันธุกรรมก่อนการแบ่งเซลล์",
+    "difficulty": "medium",
+    "id": "university-science-058"
+  },
+  {
+    "level": "university",
+    "subject": "science",
+    "q": "ก๊าซอุดมคติ 1 โมล ที่อุณหภูมิคงที่ หากลดปริมาตรเหลือครึ่งหนึ่ง ความดันจะเปลี่ยนอย่างไร?",
+    "opts": [
+      "ลดลงครึ่งหนึ่ง",
+      "เพิ่มเป็นสองเท่า",
+      "คงเดิม",
+      "เพิ่มเป็นสี่เท่า"
+    ],
+    "answer": 1,
+    "why": "ตามกฎของบอยล์ เมื่ออุณหภูมิคงที่ ความดันแปรผกผันกับปริมาตร",
+    "difficulty": "hard",
+    "id": "university-science-059"
+  },
+  {
+    "level": "university",
+    "subject": "english",
+    "q": "Choose the correct sentence.",
+    "opts": [
+      "The students is ready.",
+      "The students are ready.",
+      "The students am ready.",
+      "The students be ready."
+    ],
+    "answer": 1,
+    "why": "The students เป็นประธานพหูพจน์ จึงใช้ are",
+    "difficulty": "easy",
+    "id": "university-english-060"
+  },
+  {
+    "level": "university",
+    "subject": "english",
+    "q": "Choose the correct completion: “Had I known about the delay, I ___ earlier.”",
+    "opts": [
+      "will leave",
+      "would leave",
+      "would have left",
+      "had left"
+    ],
+    "answer": 2,
+    "why": "โครงสร้าง Third Conditional ใช้ Had + past participle และ would have + past participle",
+    "difficulty": "hard",
+    "id": "university-english-061"
+  },
+  {
+    "level": "university",
+    "subject": "english",
+    "q": "Which word is closest in meaning to “ubiquitous”?",
+    "opts": [
+      "rare",
+      "present everywhere",
+      "temporary",
+      "uncertain"
+    ],
+    "answer": 1,
+    "why": "Ubiquitous หมายถึงมีอยู่ทั่วไปหรือพบได้แทบทุกแห่ง",
+    "difficulty": "medium",
+    "id": "university-english-062"
+  },
+  {
+    "level": "university",
+    "subject": "english",
+    "q": "Choose the grammatically correct sentence.",
+    "opts": [
+      "Neither of the answers are correct.",
+      "Neither of the answers is correct.",
+      "Neither answers is correct.",
+      "Neither of answer are correct."
+    ],
+    "answer": 1,
+    "why": "Neither ทำหน้าที่เป็นประธานเอกพจน์ในโครงสร้างนี้ จึงใช้ is",
+    "difficulty": "hard",
+    "id": "university-english-063"
+  },
+  {
+    "level": "primary",
+    "subject": "iq",
+    "q": "ลำดับ 2, 4, 6, 8, … จำนวนถัดไปคือเท่าใด?",
+    "opts": [
+      "9",
+      "10",
+      "11",
+      "12"
+    ],
+    "answer": 1,
+    "why": "เพิ่มขึ้นครั้งละ 2 จึงได้ 10",
+    "difficulty": "easy",
+    "id": "primary-iq-064"
+  },
+  {
+    "level": "primary",
+    "subject": "iq",
+    "q": "ถ้าทุกกล่องมีดินสอ 3 แท่ง กล่อง 4 ใบมีดินสอทั้งหมดกี่แท่ง?",
+    "opts": [
+      "7",
+      "9",
+      "12",
+      "16"
+    ],
+    "answer": 2,
+    "why": "คูณจำนวนกล่องกับดินสอต่อกล่อง 4 × 3 = 12",
+    "difficulty": "medium",
+    "id": "primary-iq-065"
+  },
+  {
+    "level": "primary",
+    "subject": "iq",
+    "q": "มะลิสูงกว่าบี และบีสูงกว่าต้น ใครเตี้ยที่สุด?",
+    "opts": [
+      "มะลิ",
+      "บี",
+      "ต้น",
+      "สูงเท่ากัน"
+    ],
+    "answer": 2,
+    "why": "เมื่อลำดับความสูงเป็น มะลิ > บี > ต้น ต้นจึงเตี้ยที่สุด",
+    "difficulty": "hard",
+    "id": "primary-iq-066"
+  },
+  {
+    "level": "secondary",
+    "subject": "iq",
+    "q": "ลำดับ 3, 6, 12, 24, … จำนวนถัดไปคือเท่าใด?",
+    "opts": [
+      "30",
+      "36",
+      "42",
+      "48"
+    ],
+    "answer": 3,
+    "why": "แต่ละพจน์คูณ 2 จึงได้ 48",
+    "difficulty": "easy",
+    "id": "secondary-iq-067"
+  },
+  {
+    "level": "secondary",
+    "subject": "iq",
+    "q": "ถ้า A มาก่อน B, B มาก่อน C และ D มาหลัง C ใครอยู่ลำดับที่สาม?",
+    "opts": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "answer": 2,
+    "why": "ลำดับคือ A, B, C, D ดังนั้นลำดับที่สามคือ C",
+    "difficulty": "medium",
+    "id": "secondary-iq-068"
+  },
+  {
+    "level": "secondary",
+    "subject": "iq",
+    "q": "หนังสือสัมพันธ์กับการอ่าน เช่น ส้อมสัมพันธ์กับสิ่งใด?",
+    "opts": [
+      "เขียน",
+      "รับประทาน",
+      "เดิน",
+      "ฟัง"
+    ],
+    "answer": 1,
+    "why": "หนังสือเป็นเครื่องมือสำหรับอ่าน ส่วนส้อมเป็นเครื่องมือสำหรับรับประทาน",
+    "difficulty": "hard",
+    "id": "secondary-iq-069"
+  },
+  {
+    "level": "university",
+    "subject": "iq",
+    "q": "ลำดับ 1, 1, 2, 3, 5, 8, … จำนวนถัดไปคือเท่าใด?",
+    "opts": [
+      "11",
+      "12",
+      "13",
+      "15"
+    ],
+    "answer": 2,
+    "why": "แต่ละพจน์เป็นผลบวกของสองพจน์ก่อนหน้า 5 + 8 = 13",
+    "difficulty": "easy",
+    "id": "university-iq-070"
+  },
+  {
+    "level": "university",
+    "subject": "iq",
+    "q": "ถ้าข้อสรุป “ทุก A เป็น B” และ “ไม่มี B เป็น C” เป็นจริง ข้อใดต้องเป็นจริง?",
+    "opts": [
+      "บาง A เป็น C",
+      "ไม่มี A เป็น C",
+      "ทุก C เป็น A",
+      "บาง B เป็น A"
+    ],
+    "answer": 1,
+    "why": "เมื่อ A ทั้งหมดอยู่ในกลุ่ม B และ B ไม่มีสมาชิกที่เป็น C จึงไม่มี A ที่เป็น C",
+    "difficulty": "medium",
+    "id": "university-iq-071"
+  },
+  {
+    "level": "university",
+    "subject": "iq",
+    "q": "ตัวเลขสองจำนวนมีผลรวม 14 และผลคูณ 45 ค่าผลต่างสัมบูรณ์ของสองจำนวนคือเท่าใด?",
+    "opts": [
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "answer": 2,
+    "why": "จำนวนคือ 5 และ 9 เพราะ 5+9=14 และ 5×9=45 ผลต่างคือ 4",
+    "difficulty": "hard",
+    "id": "university-iq-072"
+  },
+  {
+    "level": "primary",
+    "subject": "iq",
+    "q": "ถ้าวันนี้เป็นวันพุธ อีก 2 วันจะเป็นวันอะไร?",
+    "opts": [
+      "วันพฤหัสบดี",
+      "วันศุกร์",
+      "วันเสาร์",
+      "วันอาทิตย์"
+    ],
+    "answer": 1,
+    "why": "นับถัดจากวันพุธไปสองวัน คือวันพฤหัสบดีและวันศุกร์",
+    "difficulty": "medium",
+    "id": "primary-iq-073"
+  },
+  {
+    "level": "primary",
+    "subject": "iq",
+    "q": "สิ่งใดแตกต่างจากพวกมากที่สุด?",
+    "opts": [
+      "มะม่วง",
+      "กล้วย",
+      "แครอต",
+      "ส้ม"
+    ],
+    "answer": 2,
+    "why": "แครอตเป็นผัก ส่วนตัวเลือกอื่นเป็นผลไม้",
+    "difficulty": "hard",
+    "id": "primary-iq-074"
+  },
+  {
+    "level": "secondary",
+    "subject": "iq",
+    "q": "ลำดับ 2, 6, 12, 20, 30, … จำนวนถัดไปคือเท่าใด?",
+    "opts": [
+      "36",
+      "40",
+      "42",
+      "44"
+    ],
+    "answer": 2,
+    "why": "ผลต่างเพิ่มทีละ 2 คือ 4, 6, 8, 10 ดังนั้นผลต่างถัดไปคือ 12 และได้ 42",
+    "difficulty": "hard",
+    "id": "secondary-iq-075"
+  },
+  {
+    "level": "secondary",
+    "subject": "iq",
+    "q": "ถ้า A สูงกว่า B และ B สูงกว่า C ข้อใดเป็นจริงแน่นอน?",
+    "opts": [
+      "C สูงกว่า A",
+      "A สูงกว่า C",
+      "A และ C สูงเท่ากัน",
+      "สรุปไม่ได้"
+    ],
+    "answer": 1,
+    "why": "ความสัมพันธ์เรียงลำดับถ่ายทอดได้ เมื่อ A > B และ B > C จึงได้ A > C",
+    "difficulty": "medium",
+    "id": "secondary-iq-076"
+  },
+  {
+    "level": "university",
+    "subject": "iq",
+    "q": "กำหนดว่า P → Q เป็นจริง และ P เป็นจริง ตามตรรกศาสตร์ Q มีสถานะอย่างไร?",
+    "opts": [
+      "เป็นจริง",
+      "เป็นเท็จ",
+      "จริงและเท็จพร้อมกัน",
+      "ยังสรุปไม่ได้"
+    ],
+    "answer": 0,
+    "why": "นี่คือรูปแบบการอนุมาน modus ponens เมื่อ P และ P → Q เป็นจริง จึงสรุป Q ได้",
+    "difficulty": "medium",
+    "id": "university-iq-077"
+  },
+  {
+    "level": "university",
+    "subject": "iq",
+    "q": "ลำดับ 1, 4, 9, 16, 25, … จำนวนถัดไปคือเท่าใด?",
+    "opts": [
+      "30",
+      "32",
+      "36",
+      "49"
+    ],
+    "answer": 2,
+    "why": "เป็นกำลังสองของจำนวนเต็มเรียงกัน 1², 2², 3², 4², 5² ดังนั้นถัดไปคือ 6² = 36",
+    "difficulty": "easy",
+    "id": "university-iq-078"
+  },
+  {
+    "level": "university",
+    "subject": "math",
+    "q": "อินทิกรัลไม่จำกัดของ 2x มีค่าเท่าใด?",
+    "opts": [
+      "x² + C",
+      "2x² + C",
+      "x + C",
+      "ln|x| + C"
+    ],
+    "answer": 0,
+    "why": "ปฏิยานุพันธ์ของ 2x คือ x² และต้องบวกค่าคงที่ C",
+    "difficulty": "medium",
+    "id": "university-math-079"
+  },
+  {
+    "level": "university",
+    "subject": "math",
+    "q": "ถ้าเวกเตอร์ u = (2, 1) และ v = (3, 4) ผลคูณจุด u · v เท่ากับเท่าใด?",
+    "opts": [
+      "7",
+      "8",
+      "10",
+      "14"
+    ],
+    "answer": 2,
+    "why": "ผลคูณจุดคือ 2×3 + 1×4 = 10",
+    "difficulty": "easy",
+    "id": "university-math-080"
+  },
+  {
+    "level": "university",
+    "subject": "science",
+    "q": "คู่เบสใดจับคู่กันตามปกติใน DNA?",
+    "opts": [
+      "A–G และ C–T",
+      "A–T และ C–G",
+      "A–C และ G–T",
+      "A–U และ C–G"
+    ],
+    "answer": 1,
+    "why": "ใน DNA อะดีนีนจับคู่กับไทมีน และไซโทซีนจับคู่กับกวานีน",
+    "difficulty": "medium",
+    "id": "university-science-081"
+  },
+  {
+    "level": "university",
+    "subject": "science",
+    "q": "เอนไซม์ช่วยเร่งปฏิกิริยาเคมีโดยทำสิ่งใดเป็นหลัก?",
+    "opts": [
+      "เพิ่มพลังงานผลิตภัณฑ์",
+      "ลดพลังงานก่อกัมมันต์",
+      "เพิ่มอุณหภูมิของระบบ",
+      "เปลี่ยนสมดุลของปฏิกิริยา"
+    ],
+    "answer": 1,
+    "why": "เอนไซม์เพิ่มอัตราปฏิกิริยาโดยลดพลังงานก่อกัมมันต์ ไม่ได้เปลี่ยนตำแหน่งสมดุล",
+    "difficulty": "hard",
+    "id": "university-science-082"
+  },
+  {
+    "level": "university",
+    "subject": "english",
+    "q": "Choose the sentence with the correct use of a concessive clause.",
+    "opts": [
+      "Although it was late, we continued working.",
+      "Because it was late, but we continued working.",
+      "Despite it was late, we continued working.",
+      "Although of the delay, we continued working."
+    ],
+    "answer": 0,
+    "why": "Although ใช้ตามด้วยอนุประโยคที่มีประธานและกริยาได้ถูกต้องในประโยคนี้",
+    "difficulty": "medium",
+    "id": "university-english-083"
+  },
+  {
+    "level": "university",
+    "subject": "english",
+    "q": "Choose the correct relative pronoun: “The researcher ___ article was published won an award.”",
+    "opts": [
+      "who",
+      "whom",
+      "whose",
+      "which"
+    ],
+    "answer": 2,
+    "why": "whose แสดงความเป็นเจ้าของ โดย article เป็นผลงานของ researcher",
+    "difficulty": "hard",
+    "id": "university-english-084"
+  },
+  {
+    "level": "university",
+    "subject": "thai",
+    "q": "ข้อความ “เขากล้าหาญดุจราชสีห์” ใช้ภาพพจน์ชนิดใด?",
+    "opts": [
+      "อุปลักษณ์",
+      "อุปมา",
+      "บุคลาธิษฐาน",
+      "อติพจน์"
+    ],
+    "answer": 1,
+    "why": "คำว่า “ดุจ” แสดงการเปรียบเทียบอย่างชัดเจน เป็นอุปมา",
+    "difficulty": "easy",
+    "id": "university-thai-085"
+  },
+  {
+    "level": "university",
+    "subject": "thai",
+    "q": "ข้อใดอธิบายการใช้ภาษาเชิงวิชาการได้เหมาะสมที่สุด?",
+    "opts": [
+      "ใช้ถ้อยคำกำกวมเพื่อเปิดกว้าง",
+      "ใช้คำเฉพาะอย่างสม่ำเสมอและอธิบายหลักฐาน",
+      "เน้นคำอุทานเพื่อสร้างอารมณ์",
+      "หลีกเลี่ยงการอ้างอิงทุกชนิด"
+    ],
+    "answer": 1,
+    "why": "ภาษาเชิงวิชาการควรชัดเจน ใช้ศัพท์อย่างสม่ำเสมอ และสนับสนุนข้อกล่าวอ้างด้วยหลักฐาน",
+    "difficulty": "medium",
+    "id": "university-thai-086"
+  },
+  {
+    "level": "university",
+    "subject": "thai",
+    "q": "ข้อใดเป็นลักษณะสำคัญของการอ้างอิงแหล่งข้อมูลในงานวิชาการ?",
+    "opts": [
+      "ทำให้ข้อความยาวขึ้น",
+      "ช่วยให้ตรวจสอบที่มาของข้อมูลได้",
+      "ใช้แทนการวิเคราะห์ของผู้เขียน",
+      "จำเป็นเฉพาะเมื่อคัดลอกทั้งย่อหน้า"
+    ],
+    "answer": 1,
+    "why": "การอ้างอิงช่วยระบุที่มาของแนวคิดและข้อมูล ทำให้ผู้อ่านตรวจสอบย้อนกลับได้",
+    "difficulty": "hard",
+    "id": "university-thai-087"
+  },
+  {
+    "level": "university",
+    "subject": "thai",
+    "q": "ในย่อหน้าที่มีประโยคหลักและประโยคสนับสนุน ประโยคหลักทำหน้าที่ใด?",
+    "opts": [
+      "ยกตัวอย่างรายละเอียดเท่านั้น",
+      "สรุปใจความสำคัญของย่อหน้า",
+      "ระบุแหล่งอ้างอิงทั้งหมด",
+      "ขยายคำศัพท์ทุกคำ"
+    ],
+    "answer": 1,
+    "why": "ประโยคหลักบอกสาระสำคัญ ส่วนประโยคสนับสนุนให้เหตุผลหรือรายละเอียดประกอบ",
+    "difficulty": "medium",
+    "id": "university-thai-088"
+  },
+  {
+    "level": "university",
+    "subject": "social",
+    "q": "ภาษีแบบอัตราก้าวหน้ามีลักษณะอย่างไร?",
+    "opts": [
+      "ทุกคนจ่ายอัตราเดียวกัน",
+      "อัตราภาษีเพิ่มขึ้นตามฐานรายได้",
+      "ผู้มีรายได้สูงได้รับยกเว้นเสมอ",
+      "เก็บเฉพาะจากการนำเข้าสินค้า"
+    ],
+    "answer": 1,
+    "why": "ภาษีอัตราก้าวหน้ากำหนดอัตราสูงขึ้นเมื่อฐานรายได้สูงขึ้นตามช่วงที่กฎหมายกำหนด",
+    "difficulty": "medium",
+    "id": "university-social-089"
+  },
+  {
+    "level": "university",
+    "subject": "social",
+    "q": "ต้นทุนค่าเสียโอกาสหมายถึงอะไร?",
+    "opts": [
+      "ค่าใช้จ่ายทางบัญชีทั้งหมด",
+      "มูลค่าของทางเลือกที่ดีที่สุดซึ่งต้องสละไป",
+      "ราคาสินค้าหลังหักภาษี",
+      "ผลกำไรที่เกิดขึ้นจริงเท่านั้น"
+    ],
+    "answer": 1,
+    "why": "ต้นทุนค่าเสียโอกาสคือคุณค่าของทางเลือกที่ดีที่สุดที่ไม่ได้เลือก",
+    "difficulty": "easy",
+    "id": "university-social-090"
+  },
+  {
+    "level": "university",
+    "subject": "social",
+    "q": "แนวคิดการแบ่งแยกอำนาจในระบอบประชาธิปไตยมีจุดมุ่งหมายสำคัญอย่างไร?",
+    "opts": [
+      "รวมอำนาจไว้ที่ฝ่ายเดียว",
+      "ลดการตรวจสอบระหว่างองค์กร",
+      "ถ่วงดุลและป้องกันการใช้อำนาจเกินขอบเขต",
+      "ยกเลิกกระบวนการนิติบัญญัติ"
+    ],
+    "answer": 2,
+    "why": "การแยกอำนาจและการตรวจสอบถ่วงดุลช่วยจำกัดการรวมศูนย์และการใช้อำนาจโดยมิชอบ",
+    "difficulty": "medium",
+    "id": "university-social-091"
+  },
+  {
+    "level": "university",
+    "subject": "social",
+    "q": "โดยทั่วไป ผลิตภัณฑ์มวลรวมภายในประเทศ (GDP) วัดสิ่งใด?",
+    "opts": [
+      "มูลค่าตลาดหุ้นทั้งหมด",
+      "มูลค่าสินค้าและบริการขั้นสุดท้ายที่ผลิตภายในประเทศในช่วงเวลาหนึ่ง",
+      "รายได้ของพลเมืองที่อยู่ต่างประเทศเท่านั้น",
+      "มูลค่าทรัพย์สินสะสมของรัฐบาล"
+    ],
+    "answer": 1,
+    "why": "GDP วัดมูลค่าตลาดของสินค้าและบริการขั้นสุดท้ายที่ผลิตภายในอาณาเขตประเทศในช่วงเวลาที่กำหนด",
+    "difficulty": "hard",
+    "id": "university-social-092"
+  }
+]
