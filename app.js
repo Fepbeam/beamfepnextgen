@@ -639,7 +639,7 @@
   const subjectNames={all:'รวมทุกวิชา',math:'คณิตศาสตร์',science:'วิทยาศาสตร์',thai:'ภาษาไทย',english:'ภาษาอังกฤษ',social:'สังคมศึกษา',iq:'เชาวน์ปัญญา (IQ)'};
   const levelNames={primary:'ประถมศึกษา',secondary:'มัธยมศึกษา',university:'มหาวิทยาลัย'};
   const difficultyNames={all:'ทุกระดับ',easy:'พื้นฐาน',medium:'ปานกลาง',hard:'ท้าทาย'};
-  let quizSet=[],quizIndex=0,quizScore=0,quizWaiting=false,quizResults=[];
+  let quizSet=[],quizIndex=0,quizScore=0,quizWaiting=false,quizResults=[],quizRoundId=null,quizBusy=false;
   function availableQuizQuestions(){
     const level=$('quizLevel').value,subject=$('quizSubject').value,difficulty=$('quizDifficulty').value;
     return questionBank.filter(q=>q.level===level&&(subject==='all'||q.subject===subject)&&(difficulty==='all'||q.difficulty===difficulty));
@@ -687,44 +687,68 @@
     $('quizFeedback').textContent='เลือกคำตอบที่คิดว่าถูก แล้วกด “ส่งคำตอบ”';
     $('quizNext').classList.remove('hidden');$('quizNext').textContent='ส่งคำตอบ';quizWaiting=false;
   }
-  $('quizStart').addEventListener('click',()=>{
-    const available=availableQuizQuestions(),requested=Number($('quizCount').value);
-    if(!available.length){$('quizFeedback').textContent='ยังไม่มีโจทย์สำหรับตัวเลือกนี้ ลองเปลี่ยนระดับหรือวิชา';return;}
-    quizSet=shuffle(available).slice(0,Math.min(requested,available.length));quizIndex=0;quizScore=0;quizResults=[];
-    showQuizQuestion();
-    if(quizSet.length<requested)$('quizFeedback').textContent=`ชุดนี้มีโจทย์ ${quizSet.length} ข้อ จะแสดงทั้งหมดที่มีในขณะนี้`;
+  $('quizStart').addEventListener('click',async()=>{
+    if(!currentUser){showAuthMode('login');$('authMessage').textContent='เข้าสู่ระบบก่อนเพื่อรับ EXP และบันทึกผลแบบทดสอบ';$('authModal').showModal();return;}
+    const requested=Number($('quizCount').value);
+    const selection={level:$('quizLevel').value,subject:$('quizSubject').value,difficulty:$('quizDifficulty').value,count:requested,mode:'quiz'};
+    $('quizStart').disabled=true;$('quizFeedback').textContent='กำลังเตรียมแบบทดสอบจากเซิร์ฟเวอร์…';
+    try{
+      const result=await apiRequest('/api/game/start',{method:'POST',body:selection});
+      quizRoundId=result.roundId;quizSet=result.questions;quizIndex=0;quizScore=0;quizResults=[];quizWaiting=false;
+      showQuizQuestion();$('quizSubjectLabel').textContent=levelNames[selection.level]+' · '+subjectNames[selection.subject];
+      if(quizSet.length<requested)$('quizFeedback').textContent='ชุดนี้มีโจทย์ '+quizSet.length+' ข้อ จะแสดงทั้งหมดที่มีในขณะนี้';
+    }catch(error){$('quizFeedback').textContent=error.message||'เริ่มแบบทดสอบไม่สำเร็จ';}
+    finally{$('quizStart').disabled=false;updateQuizAvailability();}
   });
-  $('quizNext').addEventListener('click',()=>{
+  $('quizNext').addEventListener('click',async()=>{
+    if(quizBusy)return;
     if(!quizWaiting){
       const checked=document.querySelector('input[name="quizChoice"]:checked');
       if(!checked){$('quizFeedback').textContent='เลือกคำตอบก่อนนะ';return;}
-      const q=quizSet[quizIndex],choice=Number(checked.value),correct=choice===q.answer;
-      if(correct)quizScore++;
-      quizResults.push({q,choice,correct});
-      document.querySelectorAll('input[name="quizChoice"]').forEach(el=>el.disabled=true);
-      $('quizFeedback').textContent=`${correct?'ถูกต้อง เก่งมาก':'ยังไม่ถูก ไม่เป็นไรนะ'} · ${q.why}`;
-      $('quizProgressFill').style.width=`${((quizIndex+1)/quizSet.length)*100}%`;
-      $('quizNext').textContent=quizIndex===quizSet.length-1?'ดูผลการฝึก':'ข้อถัดไป';quizWaiting=true;return;
+      const q=quizSet[quizIndex],choice=Number(checked.value);
+      quizBusy=true;$('quizNext').disabled=true;$('quizFeedback').textContent='กำลังตรวจคำตอบจากเซิร์ฟเวอร์…';
+      try{
+        const result=await apiRequest('/api/game/'+encodeURIComponent(quizRoundId)+'/answer',{method:'POST',body:{questionId:q.id,choiceIndex:choice}});
+        const correct=!!result.correct;if(correct)quizScore++;
+        quizResults.push({q,choice,correct,correctAnswer:result.correctAnswer,explanation:result.explanation});
+        document.querySelectorAll('input[name="quizChoice"]').forEach(el=>{el.disabled=true;el.closest('.question-option').classList.toggle('answer-correct',Number(el.value)===result.correctIndex);el.closest('.question-option').classList.toggle('answer-wrong',el.checked&&!correct);});
+        if(result.stats)applyServerStats(result.stats);
+        if(result.xpEarned||result.coinsEarned)showRewardToast({xp:result.xpEarned||0,coins:result.coinsEarned||0,message:'📚 ตอบถูก รับ EXP และเหรียญทันที'});
+        $('quizFeedback').textContent=(correct?'ถูกต้อง เก่งมาก':'ยังไม่ถูก ไม่เป็นไรนะ')+(result.xpEarned?' · +'+result.xpEarned+' EXP':'')+' · '+result.explanation;
+        $('quizProgressFill').style.width=(((quizIndex+1)/quizSet.length)*100)+'%';
+        $('quizNext').textContent=quizIndex===quizSet.length-1?'ดูผลและรับโบนัส':'ข้อถัดไป';quizWaiting=true;
+        await refreshDailyPanel();
+      }catch(error){$('quizFeedback').textContent=error.message||'ตรวจคำตอบไม่สำเร็จ กรุณาลองอีกครั้ง';}
+      finally{quizBusy=false;$('quizNext').disabled=false;}
+      return;
     }
     if(quizIndex<quizSet.length-1){quizIndex++;showQuizQuestion();return;}
-    data.quizRuns++;data.quizCorrect+=quizScore;checkBadges();
-    const level=$('quizLevel').value,subject=$('quizSubject').value,difficulty=$('quizDifficulty').value;
-    logActivity('quiz','ทำแบบทดสอบ',`${quizScore}/${quizSet.length} คะแนน · ${levelNames[level]} · ${subjectNames[subject]} · ${difficultyNames[difficulty]}`);
-    saveUserData();$('quizProgress').textContent='สรุปผล';$('quizProgressFill').style.width='100%';$('quizSubjectLabel').textContent='ทำครบแล้ว';
-    const area=$('quizQuestionArea');area.replaceChildren();
-    const result=document.createElement('div');result.className='quiz-placeholder';
-    const icon=document.createElement('div');icon.className='quiz-placeholder-icon';icon.textContent=quizScore===quizSet.length?'🏆':'🌱';
-    const score=document.createElement('div');score.className='score-ring';score.textContent=`${quizScore}/${quizSet.length}`;
-    const title=document.createElement('h3');title.textContent=quizScore===quizSet.length?'ยอดเยี่ยมมาก!':quizScore>=quizSet.length/2?'ทำได้ดีมาก':'ฝึกต่ออีกนิดนะ';title.style.marginTop='12px';
-    const desc=document.createElement('p');desc.textContent='ทบทวนคำอธิบายด้านล่าง แล้วค่อยลองชุดใหม่ในจังหวะของคุณ';
-    result.append(icon,score,title,desc);area.appendChild(result);
-    quizResults.forEach((r,i)=>{
-      const item=document.createElement('div');item.className='card white';item.style.marginTop='9px';
-      const qText=document.createElement('p');qText.className='small';qText.style.fontWeight='700';qText.textContent=`${i+1}. ${r.correct?'✓':'✕'} ${r.q.q}`;
-      const answer=document.createElement('p');answer.className='small muted';answer.style.marginTop='6px';answer.textContent=`คำตอบ: ${r.q.opts[r.q.answer]} · ${r.q.why}`;
-      item.append(qText,answer);area.appendChild(item);
-    });
-    $('quizFeedback').textContent='บันทึกผลการฝึกไว้ในกิจกรรมวันนี้แล้ว';$('quizNext').classList.add('hidden');
+    quizBusy=true;$('quizNext').disabled=true;$('quizFeedback').textContent='กำลังสรุปผลและบันทึกรางวัล…';
+    try{
+      const final=await apiRequest('/api/game/'+encodeURIComponent(quizRoundId)+'/finish',{method:'POST',body:{}});
+      applyServerStats(final.stats);
+      if(final.xpEarned||final.coinsEarned)showRewardToast({xp:final.xpEarned||0,coins:final.coinsEarned||0,message:final.won?'🏆 ทำแบบทดสอบครบ รับโบนัสพิเศษ!':'🎉 รับโบนัสจบแบบทดสอบแล้ว'});
+      quizRoundId=null;data.quizRuns++;data.quizCorrect+=quizScore;checkBadges();
+      const level=$('quizLevel').value,subject=$('quizSubject').value,difficulty=$('quizDifficulty').value;
+      logActivity('quiz','ทำแบบทดสอบ',quizScore+'/'+quizSet.length+' คะแนน · '+levelNames[level]+' · '+subjectNames[subject]+' · '+difficultyNames[difficulty]);
+      saveUserData();$('quizProgress').textContent='สรุปผล';$('quizProgressFill').style.width='100%';$('quizSubjectLabel').textContent='ทำครบแล้ว';
+      const area=$('quizQuestionArea');area.replaceChildren();
+      const result=document.createElement('div');result.className='quiz-placeholder';
+      const icon=document.createElement('div');icon.className='quiz-placeholder-icon';icon.textContent=quizScore===quizSet.length?'🏆':'🌱';
+      const score=document.createElement('div');score.className='score-ring';score.textContent=quizScore+'/'+quizSet.length;
+      const title=document.createElement('h3');title.textContent=quizScore===quizSet.length?'ยอดเยี่ยมมาก!':quizScore>=quizSet.length/2?'ทำได้ดีมาก':'ฝึกต่ออีกนิดนะ';title.style.marginTop='12px';
+      const desc=document.createElement('p');desc.textContent='ได้รับโบนัสจบรอบ +'+(final.xpEarned||0)+' EXP · +'+(final.coinsEarned||0)+' เหรียญ';
+      result.append(icon,score,title,desc);area.appendChild(result);
+      quizResults.forEach((item,i)=>{
+        const card=document.createElement('div');card.className='card white';card.style.marginTop='9px';
+        const qText=document.createElement('p');qText.className='small';qText.style.fontWeight='700';qText.textContent=(i+1)+'. '+(item.correct?'✓':'✕')+' '+item.q.q;
+        const answer=document.createElement('p');answer.className='small muted';answer.style.marginTop='6px';answer.textContent='คำตอบ: '+item.correctAnswer+' · '+item.explanation;
+        card.append(qText,answer);area.appendChild(card);
+      });
+      $('quizFeedback').textContent='ผลการฝึกและรางวัลบันทึกบนเซิร์ฟเวอร์แล้ว';$('quizNext').classList.add('hidden');
+      await refreshDailyPanel();renderLeaderboard();
+    }catch(error){$('quizFeedback').textContent=error.message||'บันทึกผลแบบทดสอบไม่สำเร็จ กรุณาลองอีกครั้ง';}
+    finally{quizBusy=false;$('quizNext').disabled=false;}
   });
   updateQuizAvailability();
 
