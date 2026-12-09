@@ -123,6 +123,26 @@
     if(photo){$('moodPhotoPreview').src=photo;$('moodPhotoStatus').textContent='บันทึกภาพของวันนี้ไว้ในอุปกรณ์นี้แล้ว';}
     else{$('moodPhotoPreview').removeAttribute('src');$('moodPhotoStatus').textContent='ภาพจะเก็บไว้ในอุปกรณ์นี้ และไม่อัปโหลดขึ้นเซิร์ฟเวอร์';}
   }
+  async function startRewardSession(type,minutes){
+    if(!currentUser)return null;
+    try{
+      const result=await apiRequest('/api/session/start',{method:'POST',body:{type,minutes}});
+      return result.sessionId||null;
+    }catch(error){showRewardToast({message:error.message||'เริ่มบันทึกรางวัลไม่สำเร็จ'});return null;}
+  }
+  async function completeRewardSession(sessionId){
+    if(!sessionId)return;
+    try{
+      const result=await apiRequest(`/api/session/${encodeURIComponent(sessionId)}/finish`,{method:'POST',body:{}});
+      if(result.stats)applyGamificationStats(result.stats);
+      showRewardToast({xp:result.xpEarned||0,coins:result.coinsEarned||0,milestones:result.milestones||[],message:`🎉 จบช่วง${result.sessionType==='focus'?'โฟกัส':'พักใจ'} ${result.minutes} นาทีแล้ว`});
+      await refreshDailyPanel();renderLeaderboard();
+    }catch(error){showRewardToast({message:error.message||'ยืนยันรางวัลไม่สำเร็จ'});}
+  }
+  async function cancelRewardSession(sessionId){
+    if(!sessionId||!currentUser)return;
+    try{await apiRequest(`/api/session/${encodeURIComponent(sessionId)}/cancel`,{method:'POST',body:{}});}catch{}
+  }
   function logActivity(type,label,detail=''){
     data.logs.push({date:todayKey(),time:clockTime(),type,label,detail});
     if(data.logs.length>1200) data.logs=data.logs.slice(-1200);
@@ -251,7 +271,7 @@
   });
 
   // ---------- Focus timers ----------
-  let focusTimer=null, focusDeadline=0, focusRemaining=0, focusTotal=0, focusPhase='idle', focusModeRunning='direct', focusStartedAt=0, pomoCompleted=0, pomoWaiting='';
+  let focusTimer=null, focusDeadline=0, focusRemaining=0, focusTotal=0, focusPhase='idle', focusModeRunning='direct', focusStartedAt=0, pomoCompleted=0, pomoWaiting='', focusSessionId=null;
   const minuteValue=(id,customId,min=1,max=180)=>{const custom=$(customId).value.trim();const n=custom===''?Number($(id).value):Number(custom);return Math.max(min,Math.min(max,Number.isFinite(n)?n:min));};
   document.querySelectorAll('.preset-group').forEach(group=>{
     group.querySelectorAll('button[data-value]').forEach(button=>button.addEventListener('click',()=>{
@@ -270,13 +290,14 @@
   function focusStartCountdown(seconds,phase){focusPhase=phase;focusRemaining=seconds;focusTotal=seconds;focusDeadline=Date.now()+seconds*1000;focusStartedAt=Date.now();renderFocusPhase();renderFocusClock(seconds);$('focusStart').disabled=true;$('focusPause').disabled=false;$('focusPause').textContent='พักชั่วคราว';clearInterval(focusTimer);focusTimer=setInterval(tickFocus,250);}
   function renderFocusPhase(){const labels={warmup:'ตั้งสติก่อนเริ่มงาน',work:'กำลังโฟกัสงาน',pomoWork:'โพโมโดโร่ · ช่วงทำงาน',shortBreak:'พักสั้น',longBreak:'พักยาว',done:'จบช่วงเวลาแล้ว',idle:'พร้อมเริ่มโฟกัส'};$('focusPhase').textContent=labels[focusPhase]||'พร้อมเริ่ม';}
   function tickFocus(){focusRemaining=Math.max(0,Math.ceil((focusDeadline-Date.now())/1000));renderFocusClock(focusRemaining);if(focusRemaining<=0)finishFocusPhase();}
-  function startWorkAfterWarmup(){const mins=minuteValue('afterWarmupMinutes','afterWarmupCustom');$('focusHint').textContent='ช่วงตั้งสติจบแล้ว ตอนนี้ถึงเวลาทำงานทีละอย่าง';$('focusNext').textContent='ดีมาก คุณได้เตรียมใจไว้แล้ว ช่วงโฟกัสงานเริ่มต่อโดยอัตโนมัติ';focusStartCountdown(mins*60,'work');}
+  async function startWorkAfterWarmup(){const mins=minuteValue('afterWarmupMinutes','afterWarmupCustom');$('focusHint').textContent='ช่วงตั้งสติจบแล้ว ตอนนี้ถึงเวลาทำงานทีละอย่าง';$('focusNext').textContent='ดีมาก คุณได้เตรียมใจไว้แล้ว ช่วงโฟกัสงานเริ่มต่อโดยอัตโนมัติ';focusSessionId=await startRewardSession('focus',mins);focusStartCountdown(mins*60,'work');}
   function finishFocusPhase(){clearInterval(focusTimer);focusTimer=null;$('focusPause').disabled=true;$('focusStart').disabled=false;
     if(focusPhase==='warmup'){
       logActivity('warmup','ตั้งสติก่อนเริ่มงาน',`${Math.round(focusTotal/60)} นาที`);startWorkAfterWarmup();return;
     }
     if(focusPhase==='work'||focusPhase==='pomoWork'){
       const mins=Math.round(focusTotal/60);logActivity('focus',focusPhase==='pomoWork'?'โฟกัสงาน · โพโมโดโร่':'โฟกัสงาน',`${mins} นาที`,{minutes:mins});
+      const completedSessionId=focusSessionId;focusSessionId=null;completeRewardSession(completedSessionId);
       // Correct focus activity duration is also stored in the minute field for summaries.
       const last=data.logs[data.logs.length-1];if(last)last.minutes=mins;saveUserData();checkBadges();
       if(focusPhase==='pomoWork'){
@@ -286,18 +307,18 @@
       focusPhase='done';renderFocusPhase();$('focusClock').textContent='พักครบแล้ว';$('focusHint').textContent='พร้อมกลับไปทำงานเมื่อคุณพร้อม';$('focusStart').textContent='เริ่มโฟกัสรอบถัดไป';$('focusStart').dataset.next='work';$('focusStart').disabled=false;
     }
   }
-  $('focusStart').addEventListener('click',()=>{
+  $('focusStart').addEventListener('click',async()=>{
     if(focusPhase==='done'&&$('focusStart').dataset.next==='break'){
       const mins=Number($('focusStart').dataset.minutes)||5;focusStartCountdown(mins*60,mins===Number($('pomoLong').value)&&pomoCompleted%Number($('pomoRounds').value)===0?'longBreak':'shortBreak');$('focusStart').textContent='เริ่มต่อ';$('focusNext').textContent='พักให้เต็มที่ ลุกยืดเส้นหรือมองไกล ๆ';return;
     }
     if(focusPhase==='done'&&$('focusStart').dataset.next==='work'){
-      focusStartCountdown(Number($('pomoFocus').value)*60,'pomoWork');$('focusStart').textContent='เริ่มต่อ';return;
+      const mins=Number($('pomoFocus').value);focusSessionId=await startRewardSession('focus',mins);focusStartCountdown(mins*60,'pomoWork');$('focusStart').textContent='เริ่มต่อ';return;
     }
     if(focusPhase==='done'){focusPhase='idle';$('focusStart').textContent='เริ่มโฟกัส';$('focusStart').dataset.next='';}
     const mode=$('focusMode').value;focusModeRunning=mode;
     if(mode==='warmup'){const mins=minuteValue('warmupMinutes','warmupCustom',1,30);focusStartCountdown(mins*60,'warmup');$('focusHint').textContent='หายใจช้า ๆ จัดลำดับสิ่งที่ต้องทำ และวางสิ่งรบกวนไว้ก่อน';$('focusNext').textContent='เมื่อครบเวลา ระบบจะเริ่มช่วงโฟกัสงานต่อให้อัตโนมัติ';}
-    else if(mode==='pomodoro'){pomoCompleted=0;focusStartCountdown(Number($('pomoFocus').value)*60,'pomoWork');$('focusStart').textContent='เริ่มต่อ';$('focusNext').textContent='ทำงานหนึ่งอย่างจนจบช่วง แล้วพักสั้นหรือพักยาวตามรอบ';}
-    else {const mins=minuteValue('directMinutes','directCustom');focusStartCountdown(mins*60,'work');$('focusHint').textContent='ปิดสิ่งรบกวน แล้วให้ความสนใจกับงานตรงหน้า';}
+    else if(mode==='pomodoro'){const mins=Number($('pomoFocus').value);pomoCompleted=0;focusSessionId=await startRewardSession('focus',mins);focusStartCountdown(mins*60,'pomoWork');$('focusStart').textContent='เริ่มต่อ';$('focusNext').textContent='ทำงานหนึ่งอย่างจนจบช่วง แล้วพักสั้นหรือพักยาวตามรอบ';}
+    else {const mins=minuteValue('directMinutes','directCustom');focusSessionId=await startRewardSession('focus',mins);focusStartCountdown(mins*60,'work');$('focusHint').textContent='ปิดสิ่งรบกวน แล้วให้ความสนใจกับงานตรงหน้า';}
   });
   $('focusPause').addEventListener('click',()=>{
     if($('focusPause').textContent==='ทำต่อ'){
@@ -306,16 +327,16 @@
     if(!focusTimer)return;
     focusRemaining=Math.max(0,Math.ceil((focusDeadline-Date.now())/1000));clearInterval(focusTimer);focusTimer=null;$('focusPause').textContent='ทำต่อ';$('focusStart').disabled=true;renderFocusClock(focusRemaining);
   });
-  $('focusReset').addEventListener('click',()=>{clearInterval(focusTimer);focusTimer=null;focusPhase='idle';$('focusPause').disabled=true;$('focusStart').disabled=false;$('focusStart').textContent='เริ่มโฟกัส';$('focusStart').dataset.next='';$('focusPause').textContent='พักชั่วคราว';$('focusHint').textContent='จัดโต๊ะ ปิดสิ่งรบกวน แล้วเริ่มทีละก้าว';renderFocusPhase();const mode=$('focusMode').value;renderFocusClock(mode==='warmup'?minuteValue('warmupMinutes','warmupCustom',1,30)*60:mode==='pomodoro'?Number($('pomoFocus').value)*60:minuteValue('directMinutes','directCustom')*60);$('focusNext').textContent='💡 ช่วงตั้งสติไม่ใช่เวลาทำงาน ลองหายใจช้า ๆ จัดลำดับสิ่งที่จะทำ แล้วค่อยเริ่ม';});
+  $('focusReset').addEventListener('click',()=>{clearInterval(focusTimer);focusTimer=null;cancelRewardSession(focusSessionId);focusSessionId=null;focusPhase='idle';$('focusPause').disabled=true;$('focusStart').disabled=false;$('focusStart').textContent='เริ่มโฟกัส';$('focusStart').dataset.next='';$('focusPause').textContent='พักชั่วคราว';$('focusHint').textContent='จัดโต๊ะ ปิดสิ่งรบกวน แล้วเริ่มทีละก้าว';renderFocusPhase();const mode=$('focusMode').value;renderFocusClock(mode==='warmup'?minuteValue('warmupMinutes','warmupCustom',1,30)*60:mode==='pomodoro'?Number($('pomoFocus').value)*60:minuteValue('directMinutes','directCustom')*60);$('focusNext').textContent='💡 ช่วงตั้งสติไม่ใช่เวลาทำงาน ลองหายใจช้า ๆ จัดลำดับสิ่งที่จะทำ แล้วค่อยเริ่ม';});
   renderFocusClock(25*60);
 
   // ---------- Calm timer and generated ambient audio ----------
-  let calmTimer=null,calmDeadline=0,calmRemain=0,calmTotal=0,audioContext=null,audioNodes=[],audioMasterGain=null;
+  let calmTimer=null,calmDeadline=0,calmRemain=0,calmTotal=0,audioContext=null,audioNodes=[],audioMasterGain=null,calmSessionId=null;
   function stopAmbient(){audioNodes.forEach(node=>{try{node.stop&&node.stop();node.disconnect&&node.disconnect();}catch{}});audioNodes=[];audioMasterGain=null;if(audioContext){audioContext.close().catch(()=>{});audioContext=null;}}
   function createNoise(ctx,type){const length=ctx.sampleRate*4;const buffer=ctx.createBuffer(1,length,ctx.sampleRate);const data=buffer.getChannelData(0);let last=0;for(let i=0;i<length;i++){const white=Math.random()*2-1;if(type==='brown'){last=(last+0.02*white)/1.02;data[i]=last*3.5;}else if(type==='pink'){last=.96*last+.04*white;data[i]=last*2.2;}else data[i]=white*.65;}const source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;return source;}
   async function startAmbient(){
     stopAmbient();const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx){$('calmHint').textContent='เบราว์เซอร์นี้ไม่รองรับการสร้างเสียง แต่คุณยังใช้ตัวจับเวลาได้';return;}
-    audioContext=new Ctx();await audioContext.resume();const ctx=audioContext;const master=ctx.createGain();audioMasterGain=master;master.gain.value=Math.pow(Number($('calmVolume').value)/100,1.15)*.72;const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-16;limiter.knee.value=18;limiter.ratio.value=6;limiter.attack.value=.004;limiter.release.value=.18;master.connect(limiter);limiter.connect(ctx.destination);audioNodes.push(master,limiter);
+    audioContext=new Ctx();await audioContext.resume();const ctx=audioContext;const master=ctx.createGain();audioMasterGain=master;master.gain.value=Math.pow(Number($('calmVolume').value)/100,1.15)*.95;const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-16;limiter.knee.value=18;limiter.ratio.value=6;limiter.attack.value=.004;limiter.release.value=.18;master.connect(limiter);limiter.connect(ctx.destination);audioNodes.push(master,limiter);
     const type=$('calmSound').value;
     if(type==='instrument'){
       const notes=[130.81,164.81,196,220];notes.forEach((freq,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=freq;gain.gain.value=.11;osc.connect(gain);gain.connect(master);osc.start();audioNodes.push(osc,gain);});
@@ -333,13 +354,13 @@
     }
   }
   function drawCalmClock(s){const n=Math.max(0,Math.ceil(s));$('calmClock').textContent=`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;$('calmProgress').style.width=`${calmTotal?100*(calmTotal-n)/calmTotal:0}%`;}
-  $('calmVolume').addEventListener('input',()=>{$('volumeLabel').textContent=$('calmVolume').value+'%';if(audioContext&&audioMasterGain)audioMasterGain.gain.setTargetAtTime(Math.pow(Number($('calmVolume').value)/100,1.15)*.72,audioContext.currentTime,.18);});
+  $('calmVolume').addEventListener('input',()=>{$('volumeLabel').textContent=$('calmVolume').value+'%';if(audioContext&&audioMasterGain)audioMasterGain.gain.setTargetAtTime(Math.pow(Number($('calmVolume').value)/100,1.15)*.95,audioContext.currentTime,.18);});
   $('calmStart').addEventListener('click',async()=>{
-    if(calmTimer){return;}const mins=minuteValue('calmMinutes','calmCustom');calmTotal=mins*60;calmRemain=calmTotal;calmDeadline=Date.now()+calmTotal*1000;drawCalmClock(calmRemain);$('calmStatus').textContent='กำลังพัก';$('calmStart').disabled=true;$('calmHint').textContent='ปล่อยไหล่ให้สบาย หายใจตามจังหวะของตัวเอง';
+    if(calmTimer){return;}const mins=minuteValue('calmMinutes','calmCustom');calmSessionId=await startRewardSession('calm',mins);calmTotal=mins*60;calmRemain=calmTotal;calmDeadline=Date.now()+calmTotal*1000;drawCalmClock(calmRemain);$('calmStatus').textContent='กำลังพัก';$('calmStart').disabled=true;$('calmHint').textContent='ปล่อยไหล่ให้สบาย หายใจตามจังหวะของตัวเอง';
     try{await startAmbient();}catch{$('calmHint').textContent='เริ่มเสียงไม่ได้ แต่ตัวจับเวลายังทำงานได้';}
-    calmTimer=setInterval(()=>{calmRemain=Math.max(0,Math.ceil((calmDeadline-Date.now())/1000));drawCalmClock(calmRemain);if(calmRemain<=0){clearInterval(calmTimer);calmTimer=null;stopAmbient();$('calmStatus').textContent='พักครบแล้ว';$('calmHint').textContent='ขอบคุณที่ให้เวลาตัวเองได้พัก';$('calmStart').disabled=false;logActivity('calm','พักใจพร้อมเสียงบรรยากาศ',`${mins} นาที`);}},250);
+    calmTimer=setInterval(()=>{calmRemain=Math.max(0,Math.ceil((calmDeadline-Date.now())/1000));drawCalmClock(calmRemain);if(calmRemain<=0){clearInterval(calmTimer);calmTimer=null;stopAmbient();$('calmStatus').textContent='พักครบแล้ว';$('calmHint').textContent='ขอบคุณที่ให้เวลาตัวเองได้พัก';$('calmStart').disabled=false;logActivity('calm','พักใจพร้อมเสียงบรรยากาศ',`${mins} นาที`);const completedSessionId=calmSessionId;calmSessionId=null;completeRewardSession(completedSessionId);}},250);
   });
-  $('calmStop').addEventListener('click',()=>{if(calmTimer){clearInterval(calmTimer);calmTimer=null;}stopAmbient();$('calmStart').disabled=false;$('calmStatus').textContent='หยุดพักแล้ว';$('calmHint').textContent='คุณกลับมาเริ่มใหม่เมื่อพร้อมได้เสมอ';});
+  $('calmStop').addEventListener('click',()=>{if(calmTimer){clearInterval(calmTimer);calmTimer=null;}cancelRewardSession(calmSessionId);calmSessionId=null;stopAmbient();$('calmStart').disabled=false;$('calmStatus').textContent='หยุดพักแล้ว';$('calmHint').textContent='คุณกลับมาเริ่มใหม่เมื่อพร้อมได้เสมอ';});
 
   // ---------- Shared online leaderboard + server-verified star game ----------
   let gameSet=[],gameIndex=0,gameCorrect=0,gameRoundStars=0,gameAnswered=false,gameRoundId=null,gameAnswerBusy=false,gameAudioContext=null,gameAudioNodes=[];
