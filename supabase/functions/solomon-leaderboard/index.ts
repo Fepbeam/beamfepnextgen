@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const cors = {
   "Access-Control-Allow-Origin": Deno.env.get("ALLOWED_ORIGIN") || "https://fepbeam.github.io",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Vary": "Origin"
 };
 
@@ -21,7 +21,7 @@ const authClient = createClient(url, anon, { auth: { persistSession: false } });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "GET") return json({ error: "รองรับเฉพาะ GET" }, 405);
+  if (req.method !== "GET" && req.method !== "POST") return json({ error: "ระบบจัดอันดับรองรับ GET และ POST" }, 405);
 
   try {
     const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
@@ -34,10 +34,14 @@ Deno.serve(async (req) => {
     }
 
     const requestUrl = new URL(req.url);
-    const requestedPeriod = requestUrl.searchParams.get("period");
+    let body: Record<string, unknown> = {};
+    if (req.method === "POST") {
+      try { body = await req.json(); } catch { return json({ error: "ข้อมูลคำขอไม่ถูกต้อง" }, 400); }
+    }
+    const requestedPeriod = requestUrl.searchParams.get("period") || body.period;
     const period = requestedPeriod === "weekly" ? "weekly" : "alltime";
 
-    const { data, error } = await admin.rpc("get_solomon_leaderboard", {
+    const { data, error } = await admin.rpc("get_solomon_xp_leaderboard", {
       p_period: period,
       p_user_id: userId
     });
