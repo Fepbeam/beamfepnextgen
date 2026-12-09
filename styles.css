@@ -655,3 +655,8 @@ body[data-shop-decoration="sky"] .panel:not(#page-shop){box-shadow:0 14px 40px #
 body[data-shop-decoration="sunshine"] .panel:not(#page-shop){border-top:4px solid #f2c83d}
 html:not([data-theme="dark"]) body[data-shop-decoration="ocean"]{background:linear-gradient(145deg,#e0f4ff,#f8fcff 55%,#dcefff)}
 @media(max-width:650px){.shop-grid{grid-template-columns:1fr}.shop-profile{gap:8px}}
+
+
+/* Equipped collectible title */
+.equipped-title-badge{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:6px 12px;border:1px solid #ffe28a;border-radius:999px;background:#fff5c9;color:#694d00;font-size:12px;font-weight:800;box-shadow:0 4px 14px #e9bd3c24}
+html[data-theme="dark"] .equipped-title-badge{background:#3d351b;border-color:#806a24;color:#ffe28a}
