@@ -36,7 +36,10 @@ const questsForDate=(date:string)=>{
 };
 Deno.serve(async req=>{
  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
- const path=new URL(req.url).searchParams.get("path")||"/";
+ const requestUrl=new URL(req.url);
+ const rawPath=requestUrl.searchParams.get("path")||requestUrl.searchParams.get("route")||"/";
+ const normalizedPath=String(rawPath).startsWith("/")?String(rawPath):"/"+String(rawPath);
+ const path=normalizedPath.length>1?normalizedPath.replace(/\/+$/,""):normalizedPath;
  try {
   if(path==="/api/health"&&req.method==="GET") return json({ok:true,service:"Solomon Supabase",version:"5.5.3",database:"connected",routes:["/api/daily","/api/checkin","/api/quests","/api/shop"]});
   if(path==="/api/auth/register"&&req.method==="POST"){
@@ -180,6 +183,7 @@ Deno.serve(async req=>{
    await admin.from("game_rounds").delete().eq("id",id);
    return json({mode:r.game_type,correct,total:qs.length,starsEarned:stars,xpEarned:finishReward?.xpEarned||0,coinsEarned:finishReward?.coinsEarned||0,won:correct>=Math.ceil(qs.length*.8),stats:{totalStars:updated.total_stars,currentStreak:streak,bestStreak:Math.max(updated.best_streak,best),games:updated.total_games,totalXp:updated.total_xp,totalCoins:updated.total_coins,level:levelForXp(Number(updated.total_xp)),loginStreak:updated.login_streak}});
   }
-  return fail("ไม่พบ API ที่ร้องขอ",404);
+  console.warn("API route not found",{method:req.method,path,search:requestUrl.search});
+  return json({error:"ไม่พบ API ที่ร้องขอ",method:req.method,path,available:["/api/health","/api/daily","/api/checkin","/api/quests/:id/claim","/api/shop"]},404);
  }catch(e){console.error(e);return fail("ระบบขัดข้องชั่วคราว กรุณาลองใหม่",500);}
 });
