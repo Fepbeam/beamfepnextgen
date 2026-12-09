@@ -37,6 +37,7 @@
       <button role="tab" id="tab-calm" aria-controls="page-calm" aria-selected="false">🌧️ โหมดสงบ</button>
       <button role="tab" id="tab-game" aria-controls="page-game" aria-selected="false">⭐ เกมดาว</button>
       <button role="tab" id="tab-quiz" aria-controls="page-quiz" aria-selected="false">📚 แบบทดสอบ</button>
+      <button role="tab" id="tab-shop" aria-controls="page-shop" aria-selected="false">🛍️ ร้านค้าของสะสม</button>
     </nav>
 
     <!-- HOME / MOOD -->
@@ -303,6 +304,13 @@
     </section>
 
 
+    <section class="panel hidden" id="page-shop" role="tabpanel" aria-labelledby="tab-shop">
+      <div class="section-head"><div><p class="eyebrow">SOLOMON DAILY MARKET</p><h2>ร้านค้าของสะสม</h2><p class="section-desc">ใช้เหรียญที่คุณสะสม แลก Title และของตกแต่งหน้าเว็บ เก็บไว้ในบัญชีของคุณ</p></div><span class="pill" id="shopWallet">🪙 0</span></div>
+      <div class="shop-profile card"><div><span class="small muted">Title ที่ใช้อยู่</span><h3 id="shopEquippedTitle">นักเดินทางหน้าใหม่</h3></div><span id="shopEquippedDecoration" class="shop-decoration-preview">✨</span></div>
+      <p class="small muted" id="shopStatus" role="status" style="margin:12px 0">กำลังโหลดร้านค้า…</p>
+      <div class="shop-grid" id="shopItems"><div class="card">เข้าสู่ระบบเพื่อเปิดร้านค้าของสะสม</div></div>
+    </section>
+
     <footer class="footer"><p style="font-weight:700">✦ Solomon · โซโลมอน</p><p class="small muted" style="margin-top:4px">เติบโตทีละก้าวในแบบของคุณ</p><p style="font-weight:700;margin-top:10px">🌱 ใช้พอดี แล้วให้เวลากับชีวิตจริง</p></footer>
     <p class="small muted" style="text-align:center;margin:-12px 0 26px">Solomon โซโลมอน · คะแนนเกมจัดเก็บบนเซิร์ฟเวอร์ร่วมกัน · บันทึกส่วนตัวอยู่ในอุปกรณ์นี้</p>
   </main>
@@ -330,7 +338,7 @@
   <!-- AUTH MODAL -->
   <dialog class="modal" id="authModal"><div class="modal-inner"><div class="modal-head"><div><p class="eyebrow">SOLOMON ACCOUNT · V4.4</p><h2 id="authTitle">เข้าสู่ระบบ</h2></div><button class="close-btn" data-close="authModal" type="button">ปิด ✕</button></div><div class="segmented" style="margin-bottom:15px"><button class="active" id="loginTab" type="button">เข้าสู่ระบบ</button><button id="registerTab" type="button">สร้างบัญชี</button></div><div class="notice hidden" id="accountSummary" style="margin-bottom:12px"></div><form id="authForm"><div id="nameField" class="hidden" style="margin-bottom:12px"><label class="field-label" for="authName">ชื่อที่ใช้แสดง</label><input class="field" id="authName" maxlength="30" autocomplete="nickname" placeholder="ชื่อเล่น"></div><div style="margin-bottom:12px"><label class="field-label" for="authEmail">อีเมล</label><input class="field" id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com"></div><div style="margin-bottom:12px"><label class="field-label" for="authPassword">รหัสผ่าน</label><input class="field" id="authPassword" type="password" minlength="8" maxlength="128" autocomplete="current-password" required placeholder="อย่างน้อย 8 ตัวอักษร"><div id="confirmPasswordField" class="hidden" style="margin-top:12px"><label class="field-label" for="authPasswordConfirm">ยืนยันรหัสผ่านอีกครั้ง</label><input class="field" id="authPasswordConfirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="พิมพ์รหัสผ่านให้ตรงกัน"></div></div><button class="primary-btn" id="authSubmit" type="submit" style="width:100%">เข้าสู่ระบบ</button><p id="authMessage" class="status-text" role="status"></p></form><div class="notice small" style="margin-top:12px">บัญชี Solomon ใช้ฐานข้อมูลร่วมกันบนเซิร์ฟเวอร์ออนไลน์ รหัสผ่านถูกแฮชก่อนจัดเก็บ และใช้โทเคนแบบ Bearer สำหรับเชื่อมต่อข้ามโดเมนกับ GitHub Pages อันดับอัปเดตแบบเรียลไทม์ ข้อมูลบันทึกอารมณ์และกิจกรรมส่วนตัวอยู่ในอุปกรณ์นี้</div><button class="secondary-btn hidden" id="logoutButton" type="button" style="width:100%;margin-top:13px">ออกจากระบบ</button></div></dialog>
 
-  <script src="config.js?v=5.3.0" defer></script>
-  <script src="app.js?v=5.3.0" defer></script>
+  <script src="config.js?v=5.4.0" defer></script>
+  <script src="app.js?v=5.4.0" defer></script>
 </body>
 </html>
