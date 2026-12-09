@@ -34,6 +34,25 @@
     if(!isJson) throw new Error('Supabase ไม่ได้ส่งข้อมูล JSON กลับมา');
     return payload;
   }
+
+  // Dedicated leaderboard Edge Function; isolated from the main Solomon API.
+  async function leaderboardRequest(period='weekly') {
+    if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('กรุณาตั้งค่า Supabase ก่อนใช้งานระบบจัดอันดับ');
+    const headers={ apikey: SUPABASE_KEY };
+    const token=getAuthToken();
+    if(token) headers.Authorization=`Bearer ${token}`;
+    let response;
+    try {
+      response=await fetch(`${SUPABASE_URL}/functions/v1/solomon-leaderboard?period=${encodeURIComponent(period)}`,{method:'GET',headers,cache:'no-store'});
+    } catch {
+      throw new Error('เชื่อมต่อระบบจัดอันดับไม่สำเร็จ');
+    }
+    const raw=await response.text();let payload={};let isJson=false;
+    try { payload=raw?JSON.parse(raw):{};isJson=true; } catch {}
+    if(!response.ok){const error=new Error(payload.error||`ระบบจัดอันดับตอบกลับ HTTP ${response.status}`);error.status=response.status;error.code=payload.code||'';throw error;}
+    if(!isJson)throw new Error('ระบบจัดอันดับส่งข้อมูลไม่ถูกต้อง');
+    return payload;
+  }
   let serverOnline = false;
   let leaderboardPeriod = 'weekly';
   let liveStream = null;
@@ -562,7 +581,7 @@
   }
   async function renderLeaderboard({announce=false}={}){
     try{
-      const result=await apiRequest(`/api/leaderboard?period=${leaderboardPeriod}`);
+      const result=await leaderboardRequest(leaderboardPeriod);
       renderLeaderboardRows(result.entries);
       const me=$('myRank');
       if(result.me && result.me.points>0){me.innerHTML='';const label=document.createElement('span');label.className='small muted';label.textContent=leaderboardPeriod==='weekly'?'อันดับรายสัปดาห์ของคุณ':'อันดับตลอดกาลของคุณ';const value=document.createElement('strong');value.textContent=`อันดับ ${result.me.rank} · ${Number(result.me.points).toLocaleString('th-TH')} EXP`;me.append(label,value);}
