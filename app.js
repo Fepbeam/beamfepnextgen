@@ -46,10 +46,83 @@
   // User authentication and ranked game scores are server-backed. Private diary data remains device-local.
   let currentUser = null;
   let data = null;
-  const defaultData = () => ({ mood:null, logs:[], stars:0, games:0, currentStreak:0, bestStreak:0, badges:[], quizRuns:0, quizCorrect:0, rankingScore:0 });
+  const defaultData = () => ({ mood:null, moodPhoto:null, logs:[], stars:0, games:0, currentStreak:0, bestStreak:0, badges:[], quizRuns:0, quizCorrect:0, rankingScore:0 });
   const userDataKey = () => `solomon_data_v2_${currentUser ? encodeURIComponent(currentUser.email) : 'guest'}`;
   function loadUserData(){ const key=userDataKey();let stored=readJSON(key,null);if(!stored){const legacyKey=key.replace(/^solomon_data_v2_/,'mthub_data_v2_');stored=readJSON(legacyKey,null);if(stored)writeJSON(key,stored);}data=Object.assign(defaultData(),stored||{});renderDashboard();renderGameStats(); }
   function saveUserData(){ writeJSON(userDataKey(),data); renderDashboard(); renderGameStats(); }
+  let dailyState=null,dailyRefreshBusy=false,dailyQuestCache=[];
+  let rewardToastTimer=null;
+  function showRewardToast({xp=0,coins=0,stars=0,message='',milestones=[]}={}){
+    const bits=[];if(xp)bits.push(`+${xp} EXP`);if(coins)bits.push(`+${coins} 🪙`);if(stars)bits.push(`+${stars} ⭐`);
+    if(milestones.length)bits.push(`Milestone ${milestones.map(x=>x.minutes+' นาที').join(' · ')}`);
+    $('rewardToast').textContent=message||(bits.length?`🎉 รับรางวัลแล้ว · ${bits.join(' · ')}`:'🎉 ทำสำเร็จแล้ว!');
+    $('rewardToast').classList.remove('hidden');$('rewardToast').classList.add('visible');
+    if(rewardToastTimer)clearTimeout(rewardToastTimer);
+    rewardToastTimer=setTimeout(()=>{$('rewardToast').classList.remove('visible');setTimeout(()=>$('rewardToast').classList.add('hidden'),250);},4200);
+  }
+  function applyGamificationStats(stats={}){
+    const xp=Number(stats.totalXp??stats.total_xp??stats.xp??0);
+    const coins=Number(stats.totalCoins??stats.total_coins??stats.coins??0);
+    const level=Number(stats.level??(Math.floor(Math.sqrt(Math.max(0,xp)/100))+1));
+    const streak=Number(stats.loginStreak??stats.login_streak??0);
+    $('totalXp').textContent=xp.toLocaleString('th-TH');$('totalCoins').textContent=coins.toLocaleString('th-TH')+' 🪙';
+    $('userLevel').textContent='LV. '+level;$('loginStreak').textContent=streak+' วัน';
+    const floorXp=Math.pow(level-1,2)*100,nextXp=Math.pow(level,2)*100,within=Math.max(0,xp-floorXp),needed=Math.max(1,nextXp-floorXp);
+    $('xpProgressLabel').textContent=`${within.toLocaleString('th-TH')} / ${needed.toLocaleString('th-TH')} EXP`;
+    $('xpNextLevel').textContent=`อีก ${Math.max(0,nextXp-xp).toLocaleString('th-TH')} EXP เพื่อเลเวลถัดไป`;
+    $('xpProgressBar').style.width=Math.min(100,within/needed*100)+'%';
+  }
+  function renderDailyQuests(quests=[]){
+    dailyQuestCache=quests;$('dailyQuestList').replaceChildren();
+    const claimed=quests.filter(q=>q.claimed).length;$('questCount').textContent=`${claimed} / ${quests.length} รับแล้ว`;
+    if(!quests.length){const p=document.createElement('p');p.className='small muted';p.textContent='ยังไม่มีภารกิจให้แสดง';$('dailyQuestList').append(p);return;}
+    quests.forEach(q=>{
+      const card=document.createElement('div');card.className='quest-item';
+      const head=document.createElement('div');head.className='quest-item-head';
+      const left=document.createElement('div');const title=document.createElement('div');title.className='quest-item-title';title.textContent=q.title;
+      const desc=document.createElement('p');desc.className='quest-item-description';desc.textContent=q.description;left.append(title,desc);
+      head.append(left);
+      if(q.claimed){const done=document.createElement('span');done.className='quest-done';done.textContent='รับแล้ว ✓';head.append(done);}
+      else if(q.completed){const button=document.createElement('button');button.type='button';button.className='primary-btn quest-claim';button.dataset.claimQuest=q.id;button.textContent='รับรางวัล';head.append(button);}
+      card.append(head);
+      const meta=document.createElement('div');meta.className='quest-item-meta';
+      const count=document.createElement('span');count.textContent=`${Math.min(q.progress,q.target)} / ${q.target} ${q.unit}`;
+      const reward=document.createElement('span');reward.textContent=`+ ${q.rewardXp} EXP · ${q.rewardCoins} 🪙`;meta.append(count,reward);card.append(meta);
+      const track=document.createElement('div');track.className='quest-progress';const fill=document.createElement('div');fill.style.width=Math.min(100,Number(q.progress||0)/q.target*100)+'%';track.append(fill);card.append(track);$('dailyQuestList').append(card);
+    });
+  }
+  async function refreshDailyPanel(){
+    if(!currentUser){dailyState=null;applyGamificationStats({});$('dailyAccountHint').textContent='เข้าสู่ระบบเพื่อสะสม EXP และรับรางวัลข้ามอุปกรณ์';$('checkinStatus').textContent='เข้าสู่ระบบเพื่อรับของวันนี้';$('claimDailyCheckin').disabled=false;$('claimDailyCheckin').textContent='เข้าสู่ระบบ';renderDailyQuests([]);return;}
+    if(dailyRefreshBusy)return;dailyRefreshBusy=true;
+    try{
+      const result=await apiRequest('/api/daily');dailyState=result;applyGamificationStats(result.profile||{});
+      $('dailyAccountHint').textContent='รางวัลและความคืบหน้าบันทึกในบัญชีออนไลน์';$('checkinStatus').textContent=result.checkinAvailable?'กดรับของขวัญประจำวันและนับ Streak':'รับของวันนี้แล้ว · กลับมาใหม่หลังเที่ยงคืน';
+      $('claimDailyCheckin').disabled=!result.checkinAvailable;$('claimDailyCheckin').textContent=result.checkinAvailable?'รับของวันนี้':'รับแล้ว ✓';renderDailyQuests(result.quests||[]);
+    }catch(error){$('dailyAccountHint').textContent=error.message||'โหลดข้อมูลรางวัลไม่ได้';}
+    finally{dailyRefreshBusy=false;}
+  }
+  async function claimDailyQuest(key){
+    try{const result=await apiRequest(`/api/quests/${encodeURIComponent(key)}/claim`,{method:'POST',body:{}});
+      showRewardToast({xp:result.xpEarned||0,coins:result.coinsEarned||0,message:'🎯 รับรางวัลภารกิจประจำวันแล้ว!'});
+      if(result.stats)applyGamificationStats(result.stats);await refreshDailyPanel();renderLeaderboard();
+    }catch(error){showRewardToast({message:error.message||'รับรางวัลไม่สำเร็จ'});}
+  }
+  $('dailyQuestList').addEventListener('click',e=>{const button=e.target.closest('[data-claim-quest]');if(button)claimDailyQuest(button.dataset.claimQuest);});
+  $('claimDailyCheckin').addEventListener('click',async()=>{
+    if(!currentUser){showAuthMode('login');$('authMessage').textContent='เข้าสู่ระบบก่อนเพื่อรับรางวัลรายวัน';$('authModal').showModal();return;}
+    $('claimDailyCheckin').disabled=true;
+    try{const result=await apiRequest('/api/checkin',{method:'POST',body:{}});
+      if(result.stats)applyGamificationStats(result.stats);
+      showRewardToast({xp:result.xpEarned||0,coins:result.coinsEarned||0,message:result.applied?`🎁 รับของรายวันแล้ว · Streak ${result.streak} วัน`:'รับของวันนี้ไปแล้ว'});
+      await refreshDailyPanel();renderLeaderboard();
+    }catch(error){$('checkinStatus').textContent=error.message||'รับของรายวันไม่สำเร็จ';$('claimDailyCheckin').disabled=false;}
+  });
+  function renderMoodPhoto(){
+    const photo=data.moodPhoto&&data.moodPhoto.date===todayKey()?data.moodPhoto.dataUrl:'';
+    $('moodPhotoPreview').classList.toggle('hidden',!photo);
+    if(photo){$('moodPhotoPreview').src=photo;$('moodPhotoStatus').textContent='บันทึกภาพของวันนี้ไว้ในอุปกรณ์นี้แล้ว';}
+    else{$('moodPhotoPreview').removeAttribute('src');$('moodPhotoStatus').textContent='ภาพจะเก็บไว้ในอุปกรณ์นี้ และไม่อัปโหลดขึ้นเซิร์ฟเวอร์';}
+  }
   function logActivity(type,label,detail=''){
     data.logs.push({date:todayKey(),time:clockTime(),type,label,detail});
     if(data.logs.length>1200) data.logs=data.logs.slice(-1200);
@@ -75,11 +148,14 @@
       $('moodConfirm').classList.add('hidden');
       $('moodQuestion').querySelector('h3').textContent='ตอนนี้อารมณ์โดยรวมของคุณเป็นแบบไหน?';
     }
+    renderMoodPhoto();
   }
   function renderDiary(){
     const logs=getTodayLogs();
     const focus=logs.filter(x=>x.type==='focus').reduce((s,x)=>s+(Number(x.minutes)||0),0);
     $('diarySummary').textContent=`${currentDateLabel} · โฟกัส ${focus} นาที · เล่นเกม ${logs.filter(x=>x.type==='game').length} ตา · ทำข้อสอบ ${logs.filter(x=>x.type==='quiz').length} ครั้ง · อารมณ์ ${data.mood&&data.mood.date===todayKey()?data.mood.emoji+' '+data.mood.value:'ยังไม่ได้บันทึก'}`;
+    const photo=data.moodPhoto&&data.moodPhoto.date===todayKey()?data.moodPhoto.dataUrl:'';
+    $('diaryMoodPhoto').classList.toggle('hidden',!photo);if(photo)$('diaryMoodPhoto').src=photo;else $('diaryMoodPhoto').removeAttribute('src');
     const box=$('diaryEntries'); box.replaceChildren();
     if(!logs.length){box.innerHTML='<p class="small muted" style="padding:14px 0">ยังไม่มีกิจกรรมที่บันทึกในวันนี้ ลองเริ่มโฟกัสหรือทำแบบทดสอบสั้น ๆ ได้เลย</p>';return;}
     [...logs].reverse().forEach(item=>{
