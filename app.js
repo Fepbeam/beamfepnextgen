@@ -388,7 +388,7 @@
     if(!$('gameMusicToggle').checked||gameAudioContext)return;
     const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
     gameAudioContext=new Ctx();await gameAudioContext.resume();
-    const master=gameAudioContext.createGain();master.gain.value=.025;master.connect(gameAudioContext.destination);gameAudioNodes.push(master);
+    const master=gameAudioContext.createGain();master.gain.value=.12;master.connect(gameAudioContext.destination);gameAudioNodes.push(master);
     const notes=[130.81,164.81,196,220,261.63];
     notes.forEach((freq,i)=>{const osc=gameAudioContext.createOscillator(),gain=gameAudioContext.createGain();osc.type='sine';osc.frequency.value=freq;gain.gain.value=i===0?.12:.045;osc.connect(gain);gain.connect(master);osc.start();gameAudioNodes.push(osc,gain);});
     const lfo=gameAudioContext.createOscillator(),depth=gameAudioContext.createGain();lfo.frequency.value=.08;depth.gain.value=.008;lfo.connect(depth);depth.connect(master.gain);lfo.start();gameAudioNodes.push(lfo,depth);
@@ -424,7 +424,7 @@
       const row=document.createElement('div');row.className='rank-row'+(item.isMe?' is-me':'');
       const rank=document.createElement('strong');rank.textContent=item.rank<=3?['🥇','🥈','🥉'][item.rank-1]:String(item.rank).padStart(2,'0');
       const name=document.createElement('span');name.className='rank-name';name.textContent=item.name+(item.isMe?' · คุณ':'');
-      const score=document.createElement('strong');score.className='rank-score';score.textContent=`${Number(item.points).toLocaleString('th-TH')} ⭐`;
+      const score=document.createElement('strong');score.className='rank-score';score.textContent=`${Number(item.points).toLocaleString('th-TH')} EXP · LV.${Number(item.level)||1}`;
       row.append(rank,name,score);box.appendChild(row);
     });
   }
@@ -440,7 +440,7 @@
       const result=await apiRequest(`/api/leaderboard?period=${leaderboardPeriod}`);
       renderLeaderboardRows(result.entries);
       const me=$('myRank');
-      if(result.me && result.me.points>0){me.innerHTML='';const label=document.createElement('span');label.className='small muted';label.textContent=leaderboardPeriod==='weekly'?'อันดับรายสัปดาห์ของคุณ':'อันดับตลอดกาลของคุณ';const value=document.createElement('strong');value.textContent=`อันดับ ${result.me.rank} · ${Number(result.me.points).toLocaleString('th-TH')} ⭐`;me.append(label,value);}
+      if(result.me && result.me.points>0){me.innerHTML='';const label=document.createElement('span');label.className='small muted';label.textContent=leaderboardPeriod==='weekly'?'อันดับรายสัปดาห์ของคุณ':'อันดับตลอดกาลของคุณ';const value=document.createElement('strong');value.textContent=`อันดับ ${result.me.rank} · ${Number(result.me.points).toLocaleString('th-TH')} EXP`;me.append(label,value);}
       else {me.innerHTML='';const label=document.createElement('span');label.className='small muted';label.textContent='อันดับของคุณ';const value=document.createElement('strong');value.textContent=currentUser?'ยังไม่มีคะแนน':'เข้าสู่ระบบเพื่อดูอันดับ';me.append(label,value);}
       const currentRank=result.me&&result.me.points>0?Number(result.me.rank):null;
       const currentPoints=result.me?Number(result.me.points):0;
@@ -450,7 +450,7 @@
         }else if(lastRankSnapshot.rank!==null&&currentRank!==null&&currentRank>lastRankSnapshot.rank){
           showRankNotice(`อันดับมีการเปลี่ยนแปลง ตอนนี้คุณอยู่อันดับ ${currentRank} · สู้ต่อได้เลย`);
         }else if(currentPoints>Number(lastRankSnapshot.points||0)){
-          showRankNotice(`⭐ คะแนนของคุณเพิ่มขึ้นเป็น ${currentPoints.toLocaleString('th-TH')} ดาว · อันดับ ${currentRank||'—'}`);
+          showRankNotice(`✨ EXP ของคุณเพิ่มขึ้นเป็น ${currentPoints.toLocaleString('th-TH')} · อันดับ ${currentRank||'—'}`);
         }else if(lastRankSnapshot.rank===null&&currentRank!==null){
           showRankNotice(`⭐ คุณเข้าสู่ตารางอันดับแล้ว · อันดับ ${currentRank}`);
         }
@@ -482,7 +482,11 @@
   }
   function applyServerStats(stats){
     if(!stats)return;
-    data.stars=Number(stats.stars)||0;data.currentStreak=Number(stats.currentStreak)||0;data.bestStreak=Number(stats.bestStreak)||0;data.games=Number(stats.games)||0;data.rankingScore=data.stars;
+    data.stars=Number(stats.totalStars??stats.total_stars??stats.stars??data.stars)||0;
+    data.currentStreak=Number(stats.currentStreak??stats.current_streak??data.currentStreak)||0;
+    data.bestStreak=Number(stats.bestStreak??stats.best_streak??data.bestStreak)||0;
+    data.games=Number(stats.games??stats.total_games??data.games)||0;data.rankingScore=data.stars;
+    if(stats.totalXp!==undefined||stats.total_xp!==undefined||stats.totalCoins!==undefined||stats.total_coins!==undefined)applyGamificationStats(stats);
     writeJSON(userDataKey(),data);renderDashboard();renderGameStats();
   }
   $('gameBegin').addEventListener('click',async()=>{
@@ -505,7 +509,8 @@
       const q=gameSet[gameIndex];gameAnswerBusy=true;$('gameNext').disabled=true;$('gameFeedback').textContent='กำลังตรวจคำตอบ…';
       try{
         const result=await apiRequest(`/api/game/${encodeURIComponent(gameRoundId)}/answer`,{method:'POST',body:{questionId:q.id,choiceIndex:Number(selected.value)}});
-        gameAnswered=true;if(result.correct)gameCorrect++;gameRoundStars+=result.starsEarned;data.currentStreak=result.streak;
+        gameAnswered=true;if(result.correct)gameCorrect++;gameRoundStars+=result.starsEarned;data.currentStreak=result.streak;if(result.stats)applyServerStats(result.stats);
+        if(result.xpEarned||result.coinsEarned)showRewardToast({xp:result.xpEarned||0,coins:result.coinsEarned||0,message:'⭐ ตอบถูก รับรางวัลทันที'});
         document.querySelectorAll('input[name="gameAnswer"]').forEach(r=>{r.disabled=true;r.closest('.question-option').classList.toggle('answer-correct',Number(r.value)===result.correctIndex);r.closest('.question-option').classList.toggle('answer-wrong',r.checked&&!result.correct);});
         const bonus=result.starsEarned?` · +${result.starsEarned} ดาว${result.starsEarned>({easy:1,medium:2,hard:3}[q.difficulty]||2)?' รวมโบนัสสตรีกแล้ว':''}`:'';
         $('gameFeedback').textContent=`${result.correct?'ถูกต้อง!':'ยังไม่ถูก'}${bonus} · คำตอบ: ${result.correctAnswer} · ${result.explanation}${result.correct?'': ' · สตรีกเริ่มนับใหม่ ดาวเดิมไม่หาย'}`;
@@ -520,12 +525,12 @@
     gameAnswerBusy=true;$('gameNext').disabled=true;$('gameFeedback').textContent='กำลังบันทึกคะแนนขึ้นอันดับออนไลน์…';
     try{
       const result=await apiRequest(`/api/game/${encodeURIComponent(gameRoundId)}/finish`,{method:'POST',body:{}});
-      applyServerStats(result.stats);checkBadges();stopGameMusic();
+      applyServerStats(result.stats);checkBadges();stopGameMusic();showRewardToast({xp:result.xpEarned||0,coins:result.coinsEarned||0,stars:result.starsEarned||0,message:'🏁 จบเกมดาว รับรางวัลเข้ากระเป๋าแล้ว'});
       const total=result.total,correct=result.correct,won=result.won;
       logActivity('game','เล่นเกมดาว',`${correct}/${total} ข้อถูก · +${result.starsEarned} ดาว · ${gameLevelNames[$('gameLevel').value]} · ${gameSubjectNames[$('gameSubject').value]}`);
       $('gameProgressLabel').textContent='สรุปผลรอบ';$('gameQuestion').textContent=`จบรอบแล้ว ${correct}/${total} ข้อ ${won?'ยอดเยี่ยม! 🎉':'ขอบคุณที่ฝึกฝน 🌱'}`;$('gameQuestion').classList.add('game-result-title');$('gameAnswers').replaceChildren();
-      $('gameFeedback').textContent=`ได้รับ ${result.starsEarned} ดาว · คะแนนบันทึกบนเซิร์ฟเวอร์แล้ว · อันดับจะอัปเดตให้ทุกคนแบบเรียลไทม์`;
-      $('gameNext').classList.add('hidden');gameSet=[];gameRoundId=null;$('gameBegin').dataset.playing='false';updateGameAvailability();renderLeaderboard();
+      $('gameFeedback').textContent=`ได้รับ ${result.starsEarned} ดาว · +${result.xpEarned||0} EXP · +${result.coinsEarned||0} เหรียญ · อันดับรีเฟรชทุก 15 วินาที`;
+      $('gameNext').classList.add('hidden');gameSet=[];gameRoundId=null;$('gameBegin').dataset.playing='false';updateGameAvailability();renderLeaderboard();refreshDailyPanel();
     }catch(error){$('gameFeedback').textContent=error.message||'บันทึกคะแนนไม่สำเร็จ กรุณาลองใหม่';}
     finally{gameAnswerBusy=false;$('gameNext').disabled=false;}
   });
@@ -722,16 +727,6 @@
     $('quizFeedback').textContent='บันทึกผลการฝึกไว้ในกิจกรรมวันนี้แล้ว';$('quizNext').classList.add('hidden');
   });
   updateQuizAvailability();
-
-  // ---------- Original mindful digital tools ----------
-  $('scrollHours').addEventListener('input',()=>{const h=Math.max(0,Math.min(24,Number($('scrollHours').value)||0)),yr=h*365;$('yearHours').textContent=Math.round(yr);$('books').textContent=Math.floor(yr/20);$('yearDays').textContent=(yr/24).toFixed(1);});
-  const bait=['ด่วน','ช็อก','แชร์ด่วน','ห้ามพลาด','ความลับ','รู้แล้วต้องอึ้ง','เปิดโปง','ก่อนถูกลบ','เหลือเชื่อ','คลิกเลย'];
-  $('analyzeNews').addEventListener('click',()=>{const t=$('newsText').value.trim();if(!t){$('newsText').focus();return;}const found=bait.filter(w=>t.toLowerCase().includes(w.toLowerCase()));const repetitive=['ในยุคปัจจุบัน','โดยสรุปแล้ว','สิ่งสำคัญที่ควรทราบ','นอกจากนี้แล้ว'].filter(w=>t.includes(w));let score=Math.max(0,85-found.length*9-repetitive.length*5-(/!!+|ด่วน!!/.test(t)?10:0));$('newsScore').textContent=score;$('newsFindings').textContent=(found.length?`พบคำเร้าอารมณ์: ${found.join('、')} · `:'ไม่พบคำเร้าอารมณ์ตามรายการ · ')+(repetitive.length?`พบวลีทั่วไปซ้ำ: ${repetitive.join('、')}`:'ไม่พบวลีซ้ำที่กำหนด')+' · ควรตรวจสอบแหล่งข่าว วันที่ และหลักฐานเพิ่มเติม';$('newsResult').classList.remove('hidden');logActivity('tool','วิเคราะห์ข้อความข่าว',`คะแนนเบื้องต้น ${score}/100`);});
-  $('imageFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];$('fileInfo').textContent=f?`${f.name} · ${(f.size/1024).toFixed(1)} KB · ${f.type||'ไม่ระบุชนิด'} · แก้ไขล่าสุด ${new Date(f.lastModified).toLocaleString('th-TH')} · ไม่ได้อัปโหลด`: 'ยังไม่ได้เลือกไฟล์';if(f)logActivity('tool','อ่านข้อมูลไฟล์ภาพ',f.name);});
-  const fillerRx=/(?:สวัสดีครับ|สวัสดีค่ะ|รบกวนช่วย|กรุณาช่วย|ช่วยกรุณา|ได้ไหมครับ|ได้ไหมคะ|please|kindly|if you don't mind)/gi;
-  let optimized='';
-  $('optimizePrompt').addEventListener('click',()=>{const original=$('promptInput').value;if(!original.trim()){$('promptInput').focus();return;}optimized=original.replace(fillerRx,' ').replace(/(?:อย่างละเอียดและเข้าใจง่าย|ในรายละเอียดเพิ่มเติมอีกด้วย)/g,' ').replace(/[ \t]{2,}/g,' ').replace(/\s+([,.!?ๆ])/g,'$1').trim();const before=(original.match(/[\p{L}\p{N}]+/gu)||[]).length,after=(optimized.match(/[\p{L}\p{N}]+/gu)||[]).length,saved=before?Math.round((before-after)/before*100):0;const tokens=Math.max(0,Math.round((before-after)*1.3));$('savedPercent').textContent=saved+'%';$('savedTokens').textContent=tokens;$('savedResourceEstimate').textContent=`${(tokens*0.0002).toFixed(4)} Wh · ${(tokens*0.0005).toFixed(3)} ml (ประมาณการ)`;$('optimizedText').textContent=optimized;$('ecoResult').classList.remove('hidden');logActivity('tool','ปรับพรอมป์ AI',`ลดจำนวนคำประมาณ ${saved}%`);});
-  $('copyPrompt').addEventListener('click',async()=>{if(!optimized)return;try{await navigator.clipboard.writeText(optimized);$('copyPrompt').textContent='คัดลอกแล้ว';}catch{$('copyPrompt').textContent='คัดลอกไม่ได้';}setTimeout(()=>$('copyPrompt').textContent='คัดลอกข้อความ',1400);});
 
   // ---------- Shared server accounts (same account works across devices) ----------
   let authMode='login';
