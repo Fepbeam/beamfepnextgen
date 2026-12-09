@@ -153,7 +153,7 @@ Deno.serve(async req=>{
      const {error:se}=await admin.from("score_events").insert({user_id:user!.id,stars,level:r.level,subject:r.subject,difficulty:r.difficulty,correct,total:qs.length});if(se)throw se;
    }
    await admin.from("game_rounds").delete().eq("id",id);
-   return json({mode:r.game_type,correct,total:qs.length,starsEarned:stars,xpEarned:finishReward?.xpEarned||0,coinsEarned:finishReward?.coinsEarned||0,won:correct>=Math.ceil(qs.length*.8),stats:{totalStars:updated.total_stars,currentStreak:streak,bestStreak:Math.max(updated.best_streak,best),totalXp:updated.total_xp,totalCoins:updated.total_coins,level:levelForXp(Number(updated.total_xp)),loginStreak:updated.login_streak}});
+   return json({mode:r.game_type,correct,total:qs.length,starsEarned:stars,xpEarned:finishReward?.xpEarned||0,coinsEarned:finishReward?.coinsEarned||0,won:correct>=Math.ceil(qs.length*.8),stats:{totalStars:updated.total_stars,currentStreak:streak,bestStreak:Math.max(updated.best_streak,best),games:updated.total_games,totalXp:updated.total_xp,totalCoins:updated.total_coins,level:levelForXp(Number(updated.total_xp)),loginStreak:updated.login_streak}});
   }
   return fail("ไม่พบ API ที่ร้องขอ",404);
  }catch(e){console.error(e);return fail("ระบบขัดข้องชั่วคราว กรุณาลองใหม่",500);}
