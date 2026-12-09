@@ -50,7 +50,7 @@ Deno.serve(async req=>{
   }
   const token=req.headers.get("authorization")?.replace(/^Bearer\s+/i,"");
   const {data:{user},error:authError}=await authClient.auth.getUser(token||"");
-  const protectedPath=path.startsWith("/api/game/")||path==="/api/me"||path==="/api/auth/logout"||path==="/api/daily"||path==="/api/checkin"||path==="/api/activity"||path.startsWith("/api/session/")||path.startsWith("/api/quests/");
+  const protectedPath=path.startsWith("/api/game/")||path==="/api/me"||path==="/api/auth/logout"||path==="/api/daily"||path==="/api/checkin"||path==="/api/activity"||path.startsWith("/api/session/")||path.startsWith("/api/quests/")||path==="/api/shop";
   if(protectedPath&&(!user||authError))return fail("กรุณาเข้าสู่ระบบก่อนใช้งาน",401);
   if(path==="/api/auth/logout"&&req.method==="POST")return json({ok:true});
   if(path==="/api/me"&&req.method==="GET"){
@@ -66,11 +66,29 @@ Deno.serve(async req=>{
    ]);
    if(pe)throw pe;if(ae)throw ae;if(ce)throw ce;
    const claimed=new Set((claims||[]).map((x:any)=>x.quest_key));
-   const quests=dailyQuests.map(q=>{
+   const seed=[...date].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7);const shuffled=[...dailyQuests].sort((a,b)=>{const hash=s=>[...(`${seed}:${s}`)].reduce((n,c)=>(n*33+c.charCodeAt(0))>>>0,5381);return hash(a.id)-hash(b.id);});const quests=shuffled.slice(0,3).map(q=>{
     const progress=q.id==="focus_25"?Number(a?.focus_minutes||0):q.id==="calm_10"?Number(a?.calm_minutes||0):q.id==="quiz_5"?Number(a?.quiz_correct||0):q.id==="game_1"?Number(a?.game_rounds_completed||0):Number(a?.mood_entries||0);
     return {...q,progress:Math.min(progress,q.target),completed:progress>=q.target,claimed:claimed.has(q.id)};
    });
-   return json({date,profile:{totalXp:p.total_xp,totalCoins:p.total_coins,totalStars:p.total_stars,level:levelForXp(Number(p.total_xp||0)),loginStreak:p.login_streak,bestLoginStreak:p.best_login_streak},checkinAvailable:p.last_checkin_date!==date,quests});
+   return json({date,profile:{totalXp:p.total_xp,totalCoins:p.total_coins,totalStars:p.total_stars,level:levelForXp(Number(p.total_xp||0)),loginStreak:p.login_streak,bestLoginStreak:p.best_login_streak},checkinAvailable:p.last_checkin_date!==date,quests,questMode:"random-daily"});
+  }
+
+  if(path==="/api/shop"&&req.method==="GET"){
+   const [{data:items,error:ie},{data:p,error:pe},{data:owned,error:oe}]=await Promise.all([
+    admin.from("shop_items").select("id,kind,name,description,icon,price").eq("active",true).order("sort_order"),
+    admin.from("profiles").select("total_coins,equipped_title,equipped_title_id,equipped_decoration,equipped_decoration_id").eq("id",user!.id).single(),
+    admin.from("user_inventory").select("item_id").eq("user_id",user!.id)
+   ]);
+   if(ie)throw ie;if(pe)throw pe;if(oe)throw oe;
+   return json({items:items||[],owned:(owned||[]).map(x=>x.item_id),profile:{totalCoins:p.total_coins,equippedTitle:p.equipped_title||"นักเดินทางหน้าใหม่",equippedTitleId:p.equipped_title_id,equippedDecoration:p.equipped_decoration,equippedDecorationId:p.equipped_decoration_id}});
+  }
+  if(path==="/api/shop"&&req.method==="POST"){
+   const b=await req.json(),itemId=String(b.itemId||""),action=String(b.action||"");
+   if(!/^[a-z0-9_-]{2,48}$/.test(itemId)||!["buy","equip"].includes(action))return fail("รายการร้านค้าไม่ถูกต้อง");
+   const {data,error}=await admin.rpc(action==="buy"?"purchase_solomon_shop_item":"equip_solomon_shop_item",{p_user_id:user!.id,p_item_id:itemId});
+   if(error)throw error;if(!data?.ok)return fail(data?.error||"ทำรายการไม่สำเร็จ",400);
+   const {data:p,error:pe}=await admin.from("profiles").select("total_xp,total_coins,login_streak").eq("id",user!.id).single();if(pe)throw pe;
+   return json({ok:true,stats:{totalXp:p.total_xp,totalCoins:p.total_coins,loginStreak:p.login_streak}});
   }
   if(path==="/api/checkin"&&req.method==="POST"){
    const {data,error}=await admin.rpc("claim_solomon_checkin",{p_user_id:user!.id});if(error)throw error;return json(data);
