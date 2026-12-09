@@ -6,19 +6,23 @@ const root = __dirname;
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const config = fs.readFileSync(path.join(root, 'config.js'), 'utf8');
+const edge = fs.readFileSync(path.join(root, 'supabase/functions/solomon-api/index.ts'), 'utf8');
+const migration = fs.readFileSync(path.join(root, 'supabase/migrations/004_leaderboard_rpc.sql'), 'utf8');
 const checks = [
-  ['HTML loads config before app', html.indexOf('config.js?v=4.5.0') >= 0 && html.indexOf('config.js?v=4.5.0') < html.indexOf('app.js?v=4.5.0')],
-  ['Registration name field exists', /id="authName"/.test(html)],
-  ['Email field exists', /id="authEmail"/.test(html)],
-  ['Password and confirmation fields exist', /id="authPassword"/.test(html) && /id="authPasswordConfirm"/.test(html)],
-  ['Register endpoint is used', app.includes("'/api/auth/register'")],
-  ['Login endpoint is used', app.includes("'/api/auth/login'")],
-  ['Bearer token stored in sessionStorage', app.includes("sessionStorage.setItem(AUTH_TOKEN_KEY, result.token)")],
-  ['Bearer token sent in Authorization header', app.includes('headers.Authorization = `Bearer ${token}`')],
-  ['Cross-site fetch does not rely on third-party cookies', app.includes("credentials: 'omit'")],
-  ['Public SSE stream does not require cross-origin cookies', app.includes("new EventSource(apiUrl('/api/leaderboard/stream'))")],
-  ['API base can be configured', config.includes('apiBase')],
-  ['405 gives actionable diagnostics', app.includes('HTTP 405') && app.includes('config.js')]
+  ['HTML loads Supabase config before app', html.indexOf('config.js?v=5.1.0') >= 0 && html.indexOf('config.js?v=5.1.0') < html.indexOf('app.js?v=5.1.0')],
+  ['Registration and login fields exist', /id="authName"/.test(html) && /id="authEmail"/.test(html) && /id="authPassword"/.test(html)],
+  ['Password confirmation exists', /id="authPasswordConfirm"/.test(html)],
+  ['Frontend calls Supabase register and login endpoints', app.includes("'/api/auth/register'") && app.includes("'/api/auth/login'")],
+  ['Access token is stored in sessionStorage', app.includes('sessionStorage.setItem(AUTH_TOKEN_KEY, result.token)')],
+  ['Bearer token is sent to Edge Function', app.includes('headers.Authorization = `Bearer ${token}`')],
+  ['Missing public Supabase config is detected', app.includes('!SUPABASE_URL || !SUPABASE_KEY')],
+  ['Email-confirmation registration flow is handled', app.includes('result.requiresEmailConfirmation')],
+  ['Leaderboard refreshes every 15 seconds', app.includes('},15000)') && app.includes("document.visibilityState==='visible'")],
+  ['Leaderboard API calls server-side aggregate RPC', edge.includes('admin.rpc("get_solomon_leaderboard"')],
+  ['Server accepts Thai and social subjects', edge.includes('"thai","social"')],
+  ['Signup handles email confirmation without a fake login', edge.includes('requiresEmailConfirmation:true')],
+  ['Leaderboard RPC ranks weekly and all-time scores', migration.includes('date_trunc(\'week\', now())') && migration.includes('row_number()')],
+  ['No service-role key is exposed in frontend config', !/service_role|sb_secret_/i.test(config)]
 ];
 let failed = 0;
 for (const [label, ok] of checks) {
