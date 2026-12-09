@@ -50,7 +50,7 @@ Deno.serve(async req=>{
     ]);
     const names=["questions","daily_activity","daily_checkins","shop_items"];
     const tables=Object.fromEntries(checks.map((x,i)=>[names[i],{ready:!x.error,count:x.count??null,error:x.error?.code||null}]));
-    return json({ok:true,service:"Solomon Supabase",version:"5.6.0",database:Object.values(tables).every(x=>x.ready)?"connected":"migration_required",tables,routes:["/api/daily","/api/checkin","/api/quests","/api/shop","/api/game/start"]});
+    return json({ok:true,service:"Solomon Supabase",version:"5.9.0",database:Object.values(tables).every(x=>x.ready)?"connected":"migration_required",tables,routes:["/api/auth/register","/api/auth/login","/api/me","/api/daily","/api/checkin","/api/quests/:id/claim","/api/shop","/api/activity","/api/session/start","/api/session/:id/finish","/api/game/pool","/api/game/start","/api/game/:id/answer","/api/game/:id/finish"]});
    }
   if(path==="/api/auth/register"&&req.method==="POST"){
    const b=await req.json(); const email=String(b.email||"").trim().toLowerCase(); const password=String(b.password||"");
@@ -136,12 +136,7 @@ Deno.serve(async req=>{
    }
    const {data,error}=await admin.rpc("complete_solomon_session",{p_user_id:user!.id,p_session_id:sessionMatch[1]});if(error)throw error;if(!data.ok)return fail(data.error||"บันทึกช่วงกิจกรรมไม่สำเร็จ",400);return json(data);
   }
-  if(path==="/api/leaderboard"&&req.method==="GET"){
-   const period=new URL(req.url).searchParams.get("period")==="weekly"?"weekly":"alltime";
-   const {data,error}=await admin.rpc("get_solomon_leaderboard",{p_period:period,p_user_id:user?.id||null});
-   if(error)throw error;
-   return json(data);
-  }
+  // Leaderboards are intentionally served only by the dedicated solomon-leaderboard function.
   if(path==="/api/game/pool"&&req.method==="GET"){
    const u=new URL(req.url),level=u.searchParams.get("level"),subject=u.searchParams.get("subject")||"all",difficulty=u.searchParams.get("difficulty")||"all";
    if(!levels.includes(level||"")||!subjects.includes(subject)||!difficulties.includes(difficulty))return fail("ตัวเลือกเกมไม่ถูกต้อง");
