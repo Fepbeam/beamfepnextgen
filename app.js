@@ -563,10 +563,30 @@
 
   function renderLeaderboardRows(entries){
     const box=$('leaderboard');box.replaceChildren();
-    if(!entries||!entries.length){const empty=document.createElement('p');empty.className='small muted';empty.textContent='ยังไม่มีคะแนนในช่วงเวลานี้ เริ่มเล่นเกมดาวเพื่อเป็นผู้เล่นคนแรกได้เลย';box.appendChild(empty);return;}
-    entries.slice(0,20).forEach((item)=>{
+    if(!entries||!entries.length){
+      const empty=document.createElement('p');empty.className='small muted';empty.textContent='ยังไม่มีคะแนนในช่วงเวลานี้ เริ่มเล่นเกมดาวเพื่อเป็นผู้เล่นคนแรกได้เลย';box.appendChild(empty);return;
+    }
+    const sorted=[...entries].sort((a,b)=>Number(a.rank)-Number(b.rank));
+    const topThree=sorted.filter(item=>Number(item.rank)>=1&&Number(item.rank)<=3);
+    if(topThree.length){
+      const podium=document.createElement('section');podium.className='rank-podium';podium.setAttribute('aria-label','อันดับ 1 ถึง 3');
+      const order=[2,1,3];
+      order.forEach(place=>{
+        const item=topThree.find(entry=>Number(entry.rank)===place);if(!item)return;
+        const card=document.createElement('article');card.className=`rank-podium-card rank-place-${place}`;
+        const medal=document.createElement('div');medal.className='rank-podium-medal';medal.textContent=['🥇','🥈','🥉'][place-1];
+        const label=document.createElement('span');label.className='rank-podium-label';label.textContent=place===1?'อันดับ 1':place===2?'อันดับ 2':'อันดับ 3';
+        const name=document.createElement('strong');name.className='rank-podium-name';name.textContent=item.name+(item.isMe?' · คุณ':'');
+        const score=document.createElement('span');score.className='rank-podium-score';score.textContent=`${Number(item.points).toLocaleString('th-TH')} EXP`;
+        const level=document.createElement('span');level.className='rank-podium-level';level.textContent=`LV. ${Number(item.level)||1}`;
+        card.append(medal,label,name,score,level);podium.appendChild(card);
+      });
+      box.appendChild(podium);
+    }
+    const list=sorted.filter(item=>Number(item.rank)>3).slice(0,17);
+    list.forEach(item=>{
       const row=document.createElement('div');row.className='rank-row'+(item.isMe?' is-me':'');
-      const rank=document.createElement('strong');rank.textContent=item.rank<=3?['🥇','🥈','🥉'][item.rank-1]:String(item.rank).padStart(2,'0');
+      const rank=document.createElement('strong');rank.textContent=String(item.rank).padStart(2,'0');
       const name=document.createElement('span');name.className='rank-name';name.textContent=item.name+(item.isMe?' · คุณ':'');
       const score=document.createElement('strong');score.className='rank-score';score.textContent=`${Number(item.points).toLocaleString('th-TH')} EXP · LV.${Number(item.level)||1}`;
       row.append(rank,name,score);box.appendChild(row);
