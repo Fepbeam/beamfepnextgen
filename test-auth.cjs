@@ -22,7 +22,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   const port = await getFreePort();
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'solomon-ghpages-test-'));
   const origin = 'https://demo-owner.github.io';
-  const child = spawn(process.execPath, ['server/index.js'], {
+  const child = spawn(process.execPath, ['index.js'], {
     cwd: __dirname,
     env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, CORS_ORIGINS: origin, NODE_ENV: 'test' },
     stdio: ['ignore', 'pipe', 'pipe']
@@ -42,7 +42,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
         const response = await fetch(`${base}/api/health`);
         if (response.ok) {
           const health = await response.json();
-          if (health.version !== '4.4.0' || health.auth !== 'bearer-token') fail('Health response is not v4.4 bearer mode');
+          if (health.version !== '4.5.0' || health.auth !== 'bearer-token' || health.database !== 'connected') fail('Health response is not v4.4 bearer mode');
           healthy = true;
           break;
         }
@@ -129,7 +129,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     });
     if (start.status !== 200) fail(`Game start expected 200, got ${start.status}: ${await start.text()}`);
     const round = await start.json();
-    const sourceQuestions = JSON.parse(fs.readFileSync(path.join(__dirname, 'server/questions.json'), 'utf8'));
+    const sourceQuestions = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8'));
     for (const question of round.questions) {
       const sourceQuestion = sourceQuestions.find(item => item.id === question.id);
       if (!sourceQuestion) fail(`Question ${question.id} is missing from source question bank`);
