@@ -633,7 +633,7 @@
       $('gameBegin').dataset.playing='true';$('gameQuestion').classList.remove('game-result-title');
       if($('gameMusicToggle').checked){try{await startGameMusic();}catch{}}
       showGameQuestion();
-    }catch(error){$('gameFeedback').textContent=error.message||'เริ่มเกมไม่สำเร็จ';$('gameBegin').disabled=false;updateGameAvailability();}
+    }catch(error){const hint=error.payload?.hint||((error.payload?.code==="QUESTION_BANK_EMPTY")?"กรุณารันไฟล์ supabase/migrations/002_seed_questions.sql ใน Supabase SQL Editor": "");$('gameFeedback').textContent=[error.message||'เริ่มเกมไม่สำเร็จ',hint].filter(Boolean).join(' · ');$('gameBegin').disabled=false;updateGameAvailability();}
   });
   $('gameNext').addEventListener('click',async()=>{
     if(gameAnswerBusy)return;
