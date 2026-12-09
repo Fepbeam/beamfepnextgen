@@ -2,3 +2,6 @@ project_id = "solomon"
 
 [functions.solomon-api]
 verify_jwt = false
+
+[functions.solomon-leaderboard]
+verify_jwt = false
