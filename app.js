@@ -648,7 +648,7 @@
       } else {
         result=await apiRequest('/api/auth/login',{method:'POST',body});
       }
-      if (typeof result.token !== 'string' || result.token.length < 32) throw new Error('เซิร์ฟเวอร์ไม่ได้ส่งโทเคนเข้าสู่ระบบ กรุณาตรวจ Backend เวอร์ชัน 4.4');
+      if (typeof result.token !== 'string' || result.token.length < 32) throw new Error('เซิร์ฟเวอร์ไม่ได้ส่งโทเคนเข้าสู่ระบบ กรุณาตรวจ Backend เวอร์ชัน 4.5');
       sessionStorage.setItem(AUTH_TOKEN_KEY, result.token);
       currentUser={id:result.user.id,email:result.user.email,name:result.user.name};
       loadUserData();applyServerStats(result.user.stats);updateAuthUI();$('authMessage').textContent='เข้าสู่ระบบสำเร็จ';
