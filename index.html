@@ -240,7 +240,7 @@
           <div class="my-rank-card" id="myRank"><span class="small muted">อันดับของคุณ</span><strong>เข้าสู่ระบบเพื่อดูอันดับ</strong></div>
           <div class="rank-notice hidden" id="rankNotice" role="status" aria-live="polite"></div>
           <div class="card white online-leaderboard" id="leaderboard"><p class="small muted">กำลังโหลดอันดับออนไลน์…</p></div>
-          <p class="small muted" id="leaderboardStatus" style="margin-top:8px">อันดับและ EXP จะรีเฟรชอัตโนมัติทุก 15 วินาที</p>
+          <p class="small muted" id="leaderboardStatus" style="margin-top:8px">กำลังเชื่อมต่อระบบอันดับเรียลไทม์…</p>
         </div>
       </div>
     </section>
@@ -340,6 +340,7 @@
   <dialog class="modal" id="authModal"><div class="modal-inner"><div class="modal-head"><div><p class="eyebrow">SOLOMON ACCOUNT · V4.4</p><h2 id="authTitle">เข้าสู่ระบบ</h2></div><button class="close-btn" data-close="authModal" type="button">ปิด ✕</button></div><div class="segmented" style="margin-bottom:15px"><button class="active" id="loginTab" type="button">เข้าสู่ระบบ</button><button id="registerTab" type="button">สร้างบัญชี</button></div><div class="notice hidden" id="accountSummary" style="margin-bottom:12px"></div><form id="authForm"><div id="nameField" class="hidden" style="margin-bottom:12px"><label class="field-label" for="authName">ชื่อที่ใช้แสดง</label><input class="field" id="authName" maxlength="30" autocomplete="nickname" placeholder="ชื่อเล่น"></div><div style="margin-bottom:12px"><label class="field-label" for="authEmail">อีเมล</label><input class="field" id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com"></div><div style="margin-bottom:12px"><label class="field-label" for="authPassword">รหัสผ่าน</label><input class="field" id="authPassword" type="password" minlength="8" maxlength="128" autocomplete="current-password" required placeholder="อย่างน้อย 8 ตัวอักษร"><div id="confirmPasswordField" class="hidden" style="margin-top:12px"><label class="field-label" for="authPasswordConfirm">ยืนยันรหัสผ่านอีกครั้ง</label><input class="field" id="authPasswordConfirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="พิมพ์รหัสผ่านให้ตรงกัน"></div></div><button class="primary-btn" id="authSubmit" type="submit" style="width:100%">เข้าสู่ระบบ</button><p id="authMessage" class="status-text" role="status"></p></form><div class="notice small" style="margin-top:12px">บัญชี Solomon ใช้ฐานข้อมูลร่วมกันบนเซิร์ฟเวอร์ออนไลน์ รหัสผ่านถูกแฮชก่อนจัดเก็บ และใช้โทเคนแบบ Bearer สำหรับเชื่อมต่อข้ามโดเมนกับ GitHub Pages อันดับอัปเดตแบบเรียลไทม์ ข้อมูลบันทึกอารมณ์และกิจกรรมส่วนตัวอยู่ในอุปกรณ์นี้</div><button class="secondary-btn hidden" id="logoutButton" type="button" style="width:100%;margin-top:13px">ออกจากระบบ</button></div></dialog>
 
   <script src="config.js?v=5.5.1" defer></script>
-  <script src="app.js?v=5.9.0" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="app.js?v=5.10.0" defer></script>
 </body>
 </html>
