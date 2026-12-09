@@ -22,7 +22,7 @@ const checks = [
   ['Server accepts Thai and social subjects', edge.includes('"thai","social"')],
   ['Signup handles email confirmation without a fake login', edge.includes('requiresEmailConfirmation:true')],
   ['Leaderboard RPC ranks weekly and all-time scores', migration.includes('date_trunc(\'week\', now())') && migration.includes('row_number()')],
-  ['No service-role key is exposed in frontend config', !/(?:service_role|sb_secret_)\\s*[:=]/i.test(config)]
+  ['No service-role key is exposed in frontend config', !/(?:service_role|sb_secret_)\s*[:=]/i.test(config)]
 ];
 let failed = 0;
 for (const [label, ok] of checks) {
