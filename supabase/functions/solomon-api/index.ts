@@ -41,7 +41,17 @@ Deno.serve(async req=>{
  const normalizedPath=String(rawPath).startsWith("/")?String(rawPath):"/"+String(rawPath);
  const path=normalizedPath.length>1?normalizedPath.replace(/\/+$/,""):normalizedPath;
  try {
-  if(path==="/api/health"&&req.method==="GET") return json({ok:true,service:"Solomon Supabase",version:"5.5.3",database:"connected",routes:["/api/daily","/api/checkin","/api/quests","/api/shop"]});
+  if(path==="/api/health"&&req.method==="GET"){
+    const checks=await Promise.all([
+     admin.from("questions").select("id",{count:"exact",head:true}),
+     admin.from("daily_activity").select("user_id",{count:"exact",head:true}),
+     admin.from("daily_checkins").select("user_id",{count:"exact",head:true}),
+     admin.from("shop_items").select("id",{count:"exact",head:true})
+    ]);
+    const names=["questions","daily_activity","daily_checkins","shop_items"];
+    const tables=Object.fromEntries(checks.map((x,i)=>[names[i],{ready:!x.error,count:x.count??null,error:x.error?.code||null}]));
+    return json({ok:true,service:"Solomon Supabase",version:"5.6.0",database:Object.values(tables).every(x=>x.ready)?"connected":"migration_required",tables,routes:["/api/daily","/api/checkin","/api/quests","/api/shop","/api/game/start"]});
+   }
   if(path==="/api/auth/register"&&req.method==="POST"){
    const b=await req.json(); const email=String(b.email||"").trim().toLowerCase(); const password=String(b.password||"");
    if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8||password.length>128)return fail("กรุณาตรวจสอบอีเมลและรหัสผ่าน (อย่างน้อย 8 ตัวอักษร)");
@@ -142,7 +152,7 @@ Deno.serve(async req=>{
    const b=await req.json();const {level,subject="all",difficulty="all",count=5,mode="star"}=b;
    if(!["star","quiz"].includes(mode)||!levels.includes(level)||!subjects.includes(subject)||!difficulties.includes(difficulty)||![5,10,15].includes(Number(count)))return fail("กรุณาเลือกระดับ วิชา ความยาก และจำนวนข้อให้ถูกต้อง");
    let q=admin.from("questions").select("*").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);
-   const {data:pool,error}=await q;if(error)throw error;if(!pool?.length)return fail("ไม่มีโจทย์ในตัวเลือกนี้",404);
+   const {data:pool,error}=await q;if(error)throw error;if(!pool?.length)return json({error:"ไม่พบโจทย์ในฐานข้อมูลสำหรับตัวเลือกนี้",code:"QUESTION_BANK_EMPTY",hint:"กรุณารัน supabase/migrations/002_seed_questions.sql ใน Supabase SQL Editor แล้วลองใหม่",level,subject,difficulty,count:0},404);
    const selected=pool.sort(()=>Math.random()-.5).slice(0,Number(count));
    const {data:round,error:re}=await admin.from("game_rounds").insert({user_id:user!.id,questions:selected,level,subject,difficulty,game_type:mode}).select("id").single();if(re)throw re;
    return json({roundId:round.id,mode,questions:selected.map((x:any)=>({id:x.id,q:x.q,opts:x.opts,difficulty:x.difficulty,subject:x.subject})),total:selected.length,level,subject,difficulty});
@@ -185,5 +195,5 @@ Deno.serve(async req=>{
   }
   console.warn("API route not found",{method:req.method,path,search:requestUrl.search});
   return json({error:"ไม่พบ API ที่ร้องขอ",method:req.method,path,available:["/api/health","/api/daily","/api/checkin","/api/quests/:id/claim","/api/shop"]},404);
- }catch(e){console.error(e);return fail("ระบบขัดข้องชั่วคราว กรุณาลองใหม่",500);}
+ }catch(e){console.error("Solomon API error",e);const err=e as any;return json({error:"ระบบขัดข้องชั่วคราว กรุณาตรวจสอบการตั้งค่าฐานข้อมูล",code:err?.code||"SERVER_ERROR",details:err?.message||String(e)},500);}
 });
