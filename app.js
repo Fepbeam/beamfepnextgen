@@ -34,7 +34,7 @@
       response = await fetch(requestUrl, config);
     } catch (networkError) {
       const configured = SOLOMON_API_BASE ? `API URL ที่ตั้งไว้: ${SOLOMON_API_BASE}` : 'ยังไม่ได้กำหนด API URL แยกจากหน้าเว็บ';
-      throw new Error(`ติดต่อเซิร์ฟเวอร์ Solomon ไม่สำเร็จ (${configured}) กรุณาเปิด Node.js backend ด้วย npm start หรือกำหนด public/config.js ให้ชี้ไปยัง URL ของ backend`);
+      throw new Error(`ติดต่อเซิร์ฟเวอร์ Solomon ไม่สำเร็จ (${configured}) กรุณาเปิด Node.js backend ด้วย npm start หรือกำหนด config.js ให้ชี้ไปยัง URL ของ backend`);
     }
     const raw = await response.text();
     let payload = {};
@@ -43,7 +43,7 @@
     if (!response.ok) {
       let message = payload.error || `เซิร์ฟเวอร์ตอบกลับ HTTP ${response.status}`;
       if (response.status === 405) {
-        message = `API ปลายทางไม่รองรับ ${config.method} ${url} (HTTP 405) — หน้าเว็บอาจกำลังชี้ไปยัง Static Hosting หรือเซิร์ฟเวอร์ผิดตัว กรุณาเปิด URL /api/health ของ backend และตั้ง public/config.js ให้ถูกต้อง`;
+        message = `API ปลายทางไม่รองรับ ${config.method} ${url} (HTTP 405) — หน้าเว็บอาจกำลังชี้ไปยัง Static Hosting หรือเซิร์ฟเวอร์ผิดตัว กรุณาเปิด URL /api/health ของ backend และตั้ง config.js ให้ถูกต้อง`;
       } else if (response.status === 404 && String(url).startsWith('/api/')) {
         message = `ไม่พบ API ${url} ที่ ${requestUrl} กรุณาตรวจว่า Node.js backend กำลังทำงานและ API URL ถูกต้อง`;
       } else if (!isJson && response.status >= 500) {
