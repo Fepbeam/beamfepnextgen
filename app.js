@@ -16,7 +16,7 @@
   const AUTH_TOKEN_KEY = 'solomon_supabase_access_token_v1';
   const getAuthToken = () => { try { return sessionStorage.getItem(AUTH_TOKEN_KEY) || ''; } catch { return ''; } };
   const apiUrl = (path) => {
-    if (!SUPABASE_URL) throw new Error('กรุณาตั้งค่า Supabase Project URL และ Publishable Key ใน config.js ก่อนใช้งานบัญชีออนไลน์');
+    if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('กรุณาตั้งค่า Supabase Project URL และ Publishable Key ใน config.js ก่อนใช้งานบัญชีออนไลน์');
     return `${SUPABASE_URL}/functions/v1/solomon-api?path=${encodeURIComponent(path)}`;
   };
   async function apiRequest(url, options={}) {
@@ -628,7 +628,12 @@
       } else {
         result=await apiRequest('/api/auth/login',{method:'POST',body});
       }
-      if (typeof result.token !== 'string' || result.token.length < 32) throw new Error('เซิร์ฟเวอร์ไม่ได้ส่งโทเคนเข้าสู่ระบบ กรุณาตรวจ Backend เวอร์ชัน 4.5');
+      if (result.requiresEmailConfirmation) {
+        $('authMessage').textContent = result.message || 'สมัครบัญชีสำเร็จ กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ';
+        $('authPassword').value = '';
+        return;
+      }
+      if (typeof result.token !== 'string' || result.token.length < 32) throw new Error('เซิร์ฟเวอร์ไม่ได้ส่งโทเคนเข้าสู่ระบบ กรุณาตรวจการตั้งค่า Supabase');
       sessionStorage.setItem(AUTH_TOKEN_KEY, result.token);
       currentUser={id:result.user.id,email:result.user.email,name:result.user.name};
       loadUserData();applyServerStats(result.user.stats);updateAuthUI();$('authMessage').textContent='เข้าสู่ระบบสำเร็จ';
@@ -662,4 +667,7 @@
 
   // ---------- Initial render ----------
   restoreSession();updateGameAvailability();renderLeaderboard();
+  // Supabase Free uses lightweight polling instead of a paid realtime subscription.
+  window.setInterval(()=>{if(document.visibilityState==='visible')renderLeaderboard({announce:true});},15000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')renderLeaderboard();});
   window.addEventListener('beforeunload',()=>{if(calmTimer){clearInterval(calmTimer);stopAmbient();}if(focusTimer)clearInterval(focusTimer);stopGameMusic();});
