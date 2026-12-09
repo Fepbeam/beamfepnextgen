@@ -13,6 +13,7 @@
 - supabase/migrations/001_solomon_schema.sql
 - supabase/migrations/002_seed_questions.sql
 - supabase/migrations/003_game_rounds.sql
+- supabase/migrations/004_leaderboard_rpc.sql
 
 ## 3) ตั้งค่า Auth
 Authentication → Providers → Email เปิดใช้งาน Email.
@@ -44,7 +45,7 @@ https://fepbeam.github.io/beamfepnextgen/
 - โปรไฟล์และคะแนนทุกบัญชีเก็บใน PostgreSQL กลาง
 - เกมสุ่มโจทย์ ตรวจคำตอบ และคิดคะแนนใน Edge Function
 - คะแนนเขียนผ่าน service role เท่านั้น; RLS ไม่อนุญาต client เขียนคะแนนโดยตรง
-- Leaderboard อ่านจากฐานข้อมูลร่วมและรีเฟรชทุก 15 วินาที (near-real-time; ไม่ใช่ push subscription)
+- Leaderboard คำนวณอันดับรายสัปดาห์จาก score_events และอันดับตลอดกาลจาก profiles ผ่าน SQL RPC ฝั่งเซิร์ฟเวอร์ พร้อมแสดงอันดับบัญชีตัวเอง; หน้าเว็บรีเฟรชทุก 15 วินาที (near-real-time polling ไม่ใช่ push subscription)
 - บันทึกอารมณ์และบันทึกส่วนตัวเดิมยังเก็บในเครื่องผู้ใช้
 - สมัครสมาชิกอาจต้องยืนยันอีเมล หากเปิด email confirmation
 - Supabase Free มีโควตาและอาจ pause project ที่ไม่มีกิจกรรม; ตรวจ Usage ใน Dashboard
