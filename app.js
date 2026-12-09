@@ -11,7 +11,7 @@
   const readJSON = (key,fallback) => { try { const v=localStorage.getItem(key); return v?JSON.parse(v):fallback; } catch { return fallback; } };
   const writeJSON = (key,value) => { try { localStorage.setItem(key,JSON.stringify(value)); return true; } catch { return false; } };
   // Supabase Edge Function adapter. Set projectUrl and publishableKey in config.js.
-  const SUPABASE_URL = String(window.SOLOMON_CONFIG?.projectUrl || '').trim().replace(/\\/+$/, '');
+  const SUPABASE_URL = String(window.SOLOMON_CONFIG?.projectUrl || '').trim().replace(/\/+$/, '');
   const SUPABASE_KEY = String(window.SOLOMON_CONFIG?.publishableKey || '').trim();
   const AUTH_TOKEN_KEY = 'solomon_supabase_access_token_v1';
   const getAuthToken = () => { try { return sessionStorage.getItem(AUTH_TOKEN_KEY) || ''; } catch { return ''; } };
