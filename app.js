@@ -76,7 +76,34 @@
   function renderDailyQuests(quests=[]){
     dailyQuestCache=quests;$('dailyQuestList').replaceChildren();
     const claimed=quests.filter(q=>q.claimed).length;$('questCount').textContent=`${claimed} / ${quests.length} รับแล้ว`;
-    if(!quests.length){const p=document.createElement('p');p.className='small muted';p.textContent='ยังไม่มีภารกิจให้แสดง';$('dailyQuestList').append(p);return;}
+    if(!quests.length){
+      if(!currentUser){
+        const samples=[
+          {icon:'🎯',title:'โฟกัสให้ครบ 25 นาที',description:'แบ่งเวลาให้ตัวเองได้จดจ่อกับสิ่งสำคัญ',rewardXp:20,rewardCoins:10},
+          {icon:'🌿',title:'พักใจ 10 นาที',description:'หยุดพัก หายใจลึก ๆ และผ่อนคลาย',rewardXp:15,rewardCoins:8},
+          {icon:'⭐',title:'ทำกิจกรรมให้สำเร็จ 1 อย่าง',description:'เล่นเกมดาวหรือฝึกตอบคำถามให้จบ',rewardXp:15,rewardCoins:10}
+        ];
+        samples.forEach(q=>{
+          const card=document.createElement('article');card.className='quest-item quest-preview';
+          const head=document.createElement('div');head.className='quest-item-head';
+          const icon=document.createElement('span');icon.className='quest-preview-icon';icon.textContent=q.icon;
+          const copy=document.createElement('div');copy.className='quest-preview-copy';
+          const title=document.createElement('strong');title.className='quest-item-title';title.textContent=q.title;
+          const desc=document.createElement('p');desc.className='quest-item-description';desc.textContent=q.description;
+          copy.append(title,desc);head.append(icon,copy);card.append(head);
+          const meta=document.createElement('div');meta.className='quest-item-meta';meta.textContent='รางวัลตัวอย่าง · +'+q.rewardXp+' EXP · '+q.rewardCoins+' 🪙';card.append(meta);
+          $('dailyQuestList').append(card);
+        });
+        const note=document.createElement('div');note.className='quest-preview-note';
+        note.textContent='เข้าสู่ระบบเพื่อสุ่มรับ 3 ภารกิจจริงของวันนี้ พร้อมบันทึกความคืบหน้าและรับรางวัล';
+        const login=document.createElement('button');login.type='button';login.className='primary-btn';login.textContent='เข้าสู่ระบบเพื่อเริ่มภารกิจ';
+        login.addEventListener('click',()=>{showAuthMode('login');$('authModal').showModal();});
+        note.append(login);$('dailyQuestList').append(note);
+      }else{
+        const p=document.createElement('p');p.className='small muted';p.textContent='ยังไม่มีภารกิจให้แสดงในขณะนี้';$('dailyQuestList').append(p);
+      }
+      return;
+    }
     quests.forEach(q=>{
       const card=document.createElement('div');card.className='quest-item';
       const head=document.createElement('div');head.className='quest-item-head';
@@ -213,9 +240,39 @@
 
 
   // ---------- Daily randomized missions and collectible shop ----------
+  function renderShopGuestPreview(){
+    const items=[
+      {kind:'title',name:'จอมโฟกัส',description:'สำหรับผู้พิชิตภารกิจโฟกัส',icon:'🎯',price:120},
+      {kind:'title',name:'พลังแสงตะวัน',description:'สดใสและพร้อมเติบโตทุกวัน',icon:'🌞',price:160},
+      {kind:'title',name:'นักล่าดวงดาว',description:'สำหรับผู้สะสมดาวอย่างตั้งใจ',icon:'⭐',price:200},
+      {kind:'decoration',name:'ท้องฟ้าสดใส',description:'กรอบและเงาโทนฟ้าอ่อน',icon:'☁️',price:100},
+      {kind:'decoration',name:'แสงตะวัน',description:'แต่งหน้าเว็บด้วยเส้นขอบสีเหลือง',icon:'🌻',price:130},
+      {kind:'decoration',name:'มหาสมุทร',description:'พื้นหลังไล่เฉดฟ้าแบบทะเล',icon:'🌊',price:180}
+    ];
+    $('shopWallet').textContent='🪙 เข้าสู่ระบบ';
+    $('shopStatus').textContent='ตัวอย่างของสะสม · เข้าสู่ระบบเพื่อดูเหรียญและซื้อไอเทม';
+    $('shopItems').replaceChildren();
+    items.forEach(item=>{
+      const el=document.createElement('article');el.className='shop-item shop-item-preview';
+      const top=document.createElement('div');top.className='shop-item-top';
+      const icon=document.createElement('span');icon.className='shop-item-icon';icon.textContent=item.icon;
+      const info=document.createElement('div');const title=document.createElement('h3');title.textContent=item.name;
+      const desc=document.createElement('p');desc.textContent=item.description;info.append(title,desc);top.append(icon,info);
+      const foot=document.createElement('div');foot.className='shop-item-foot';
+      const price=document.createElement('span');price.className='shop-price';price.textContent='🪙 '+item.price;
+      const action=document.createElement('button');action.type='button';action.className='secondary-btn';action.textContent=item.kind==='title'?'ดูตัวอย่าง Title':'ดูของตกแต่ง';action.disabled=true;
+      foot.append(price,action);el.append(top,foot);$('shopItems').append(el);
+    });
+    const cta=document.createElement('div');cta.className='shop-login-card';
+    const heading=document.createElement('h3');heading.textContent='พร้อมสะสมของชิ้นโปรดหรือยัง?';
+    const desc=document.createElement('p');desc.textContent='เข้าสู่ระบบเพื่อใช้เหรียญที่สะสม ซื้อไอเทม และสวมใส่ของตกแต่งในหน้าเว็บ';
+    const button=document.createElement('button');button.type='button';button.className='primary-btn';button.textContent='เข้าสู่ระบบเพื่อเปิดร้านค้า';
+    button.addEventListener('click',()=>{showAuthMode('login');$('authModal').showModal();});
+    cta.append(heading,desc,button);$('shopItems').append(cta);
+  }
   async function refreshCollectibleShop(){
     if(!$('shopItems'))return;
-    if(!currentUser){$('shopStatus').textContent='เข้าสู่ระบบก่อนเพื่อซื้อและเก็บของสะสม';$('shopItems').innerHTML='<div class="card">เข้าสู่ระบบเพื่อใช้ร้านค้า</div>';return;}
+    if(!currentUser){renderShopGuestPreview();return;}
     $('shopStatus').textContent='กำลังโหลดของสะสม…';
     try{
       const result=await apiRequest('/api/shop');
@@ -238,7 +295,21 @@
         foot.append(price,action);el.append(top,foot);$('shopItems').append(el);
       });
       $('shopStatus').textContent='ของสะสมที่ซื้อแล้วจะอยู่กับบัญชีของคุณ';
-    }catch(error){$('shopStatus').textContent=error.message||'โหลดร้านค้าไม่สำเร็จ';}
+    }catch(error){
+      const message=error.message||'โหลดร้านค้าไม่สำเร็จ';
+      const apiMissing=/ไม่พบ API|HTTP 404|404/i.test(message);
+      const unauthorized=/เข้าสู่ระบบ|HTTP 401|401/i.test(message);
+      $('shopStatus').textContent=apiMissing?'ระบบร้านค้ายังรอเปิด API กรุณาลองใหม่ภายหลัง':unauthorized?'เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง':'โหลดร้านค้าไม่สำเร็จ · '+message;
+      $('shopItems').replaceChildren();
+      const state=document.createElement('div');state.className='shop-error-card';
+      const icon=document.createElement('span');icon.className='shop-error-icon';icon.textContent=apiMissing?'🛠️':unauthorized?'🔐':'📡';
+      const title=document.createElement('h3');title.textContent=apiMissing?'ร้านค้ากำลังเตรียมเปิดให้บริการ':unauthorized?'กรุณาเข้าสู่ระบบใหม่':'ยังโหลดข้อมูลร้านค้าไม่ได้';
+      const desc=document.createElement('p');desc.textContent=apiMissing?'หน้าเว็บพร้อมแล้ว แต่ระบบเชื่อมต่อร้านค้าบนเซิร์ฟเวอร์ยังไม่พร้อม ของสะสมของคุณไม่ได้หายไป':unauthorized?'เข้าสู่ระบบอีกครั้งเพื่อโหลดเหรียญและคลังของสะสม':'ตรวจสอบการเชื่อมต่อแล้วกดลองใหม่อีกครั้ง';
+      const retry=document.createElement('button');retry.type='button';retry.className='secondary-btn';retry.textContent='ลองโหลดอีกครั้ง';retry.addEventListener('click',refreshCollectibleShop);
+      state.append(icon,title,desc,retry);
+      if(unauthorized){const login=document.createElement('button');login.type='button';login.className='primary-btn';login.textContent='เข้าสู่ระบบ';login.addEventListener('click',()=>{showAuthMode('login');$('authModal').showModal();});state.append(login);}
+      $('shopItems').append(state);
+    }
   }
   async function shopAction(itemId,action){
     try{
