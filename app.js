@@ -35,6 +35,41 @@
     return payload;
   }
 
+  // Supabase Auth REST handles POST sign-in/sign-up independently of the app Edge Function.
+  async function supabaseAuthRequest(mode, body) {
+    if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('กรุณาตั้งค่า Supabase Project URL และ Publishable Key ใน config.js');
+    const isRegister=mode==='register';
+    const endpoint=isRegister?'/auth/v1/signup':'/auth/v1/token?grant_type=password';
+    let response;
+    try {
+      response=await fetch(`${SUPABASE_URL}${endpoint}`,{
+        method:'POST',
+        headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},
+        body:JSON.stringify(isRegister?{email:body.email,password:body.password,data:{display_name:body.name}}:{email:body.email,password:body.password}),
+        cache:'no-store'
+      });
+    } catch {
+      throw new Error('เชื่อมต่อระบบบัญชี Supabase ไม่สำเร็จ กรุณาตรวจการเชื่อมต่ออินเทอร์เน็ต');
+    }
+    const raw=await response.text();let payload={};
+    try{payload=raw?JSON.parse(raw):{};}catch{}
+    if(!response.ok){
+      const message=payload.msg||payload.message||payload.error_description||payload.error||'ไม่สามารถเข้าสู่ระบบได้';
+      const translated={
+        'Invalid login credentials':'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+        'Email not confirmed':'กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ',
+        'User already registered':'อีเมลนี้มีบัญชีอยู่แล้ว กรุณาเข้าสู่ระบบ',
+        'Password should be at least 6 characters':'รหัสผ่านสั้นเกินไป'
+      };
+      throw new Error(translated[message]||message);
+    }
+    if(!payload.access_token){
+      if(isRegister&&payload.user)return {confirmationRequired:true,user:payload.user};
+      throw new Error('Supabase ยังไม่ได้ส่งโทเคนเข้าสู่ระบบ กรุณาตรวจการตั้งค่า Email Confirmation');
+    }
+    return {token:payload.access_token,user:payload.user,confirmationRequired:false};
+  }
+
   // Dedicated leaderboard Edge Function; isolated from the main Solomon API.
   async function leaderboardRequest(period='weekly') {
     if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('กรุณาตั้งค่า Supabase ก่อนใช้งานระบบจัดอันดับ');
@@ -950,19 +985,30 @@
       if (!body.email) throw new Error('กรุณากรอกอีเมล');
       if (body.password.length < 8) throw new Error('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');
       if (body.password.length > 128) throw new Error('รหัสผ่านต้องไม่เกิน 128 ตัวอักษร');
-      let result;
       if(authMode==='register'){
         body.name=$('authName').value.trim();
         if (body.name.length > 30) throw new Error('ชื่อที่ใช้แสดงต้องไม่เกิน 30 ตัวอักษร');
         if (body.password !== $('authPasswordConfirm').value) throw new Error('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
-        result=await apiRequest('/api/auth/register',{method:'POST',body});
-      } else {
-        result=await apiRequest('/api/auth/login',{method:'POST',body});
       }
-      if (typeof result.token !== 'string' || result.token.length < 32) throw new Error('เซิร์ฟเวอร์ไม่ได้ส่งโทเคนเข้าสู่ระบบ กรุณาตรวจการตั้งค่า Supabase');
-      sessionStorage.setItem(AUTH_TOKEN_KEY, result.token);
-      currentUser={id:result.user.id,email:result.user.email,name:result.user.name};
-      loadUserData();applyServerStats(result.user.stats);updateAuthUI();$('authMessage').textContent='เข้าสู่ระบบสำเร็จ';
+      const result=await supabaseAuthRequest(authMode,body);
+      if(result.confirmationRequired){
+        $('authMessage').textContent='สมัครบัญชีสำเร็จแล้ว กรุณาตรวจอีเมลเพื่อยืนยันบัญชีก่อนเข้าสู่ระบบ';
+        return;
+      }
+      if(typeof result.token!=='string'||result.token.length<32)throw new Error('Supabase ไม่ได้ส่งโทเคนเข้าสู่ระบบ กรุณาลองอีกครั้ง');
+      sessionStorage.setItem(AUTH_TOKEN_KEY,result.token);
+      const authUser=result.user||{};
+      let profile=null;
+      try{profile=await apiRequest('/api/me');}catch{}
+      const profileUser=profile?.user||{};
+      currentUser={
+        id:authUser.id||profileUser.id,
+        email:authUser.email||profileUser.email||body.email,
+        name:profileUser.name||authUser.user_metadata?.display_name||body.name||body.email.split('@')[0]
+      };
+      loadUserData();
+      if(profileUser.stats)applyServerStats(profileUser.stats);
+      updateAuthUI();$('authMessage').textContent=authMode==='register'?'สร้างบัญชีและเข้าสู่ระบบสำเร็จ':'เข้าสู่ระบบสำเร็จ';
       $('authForm').classList.add('hidden');$('accountSummary').classList.remove('hidden');$('accountSummary').textContent=`เข้าสู่ระบบแล้วในชื่อ ${currentUser.name} · ${currentUser.email}`;$('logoutButton').classList.remove('hidden');
       renderLeaderboard();refreshDailyPanel();
       window.setTimeout(()=>{if($('authModal').open)$('authModal').close();},250);
