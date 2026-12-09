@@ -2,14 +2,13 @@
   "name": "solomon-learning-focus-app",
   "version": "4.5.0",
   "private": true,
-  "description": "Solomon โซโลมอน — single-instance Node.js app with persistent SQLite, bearer auth and realtime leaderboard",
+  "description": "Solomon — GitHub Pages frontend with Supabase Auth, PostgreSQL and server-side game scoring",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "test:auth": "node test-auth.cjs",
     "test:frontend": "node test-frontend.cjs",
-    "test": "npm run test:auth && npm run test:frontend"
+    "test": "npm run test:frontend"
   },
   "engines": {
     "node": ">=22.13.0"
