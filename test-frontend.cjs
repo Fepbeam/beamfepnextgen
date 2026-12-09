@@ -12,7 +12,7 @@ const gamification = fs.readFileSync(path.join(root, 'supabase/migrations/005_da
 const checks = [
   ['HTML loads current config before app script', html.indexOf('config.js?v=5.3.0') >= 0 && html.indexOf('config.js?v=5.3.0') < html.indexOf('app.js?v=5.3.0')],
   ['Today dashboard has daily check-in and quest panel', html.includes('id="claimDailyCheckin"') && html.includes('id="dailyQuestList"')],
-  ['Focus and Calm camera controls exist', html.includes('id="calmVolume" value="80"') && html.includes('id="cameraConsentModal"') && html.includes('id="cameraCaptureModal"')],
+  ['Focus and Calm camera controls exist', /<input[^>]*id="calmVolume"[^>]*value="80"/.test(html) && html.includes('id="cameraConsentModal"') && html.includes('id="cameraCaptureModal"')],
   ['Tools navigation and page are removed', !html.includes('id="tab-tools"') && !html.includes('id="page-tools"') && !app.includes('Original mindful digital tools')],
   ['Camera consent precedes any camera permission request', app.indexOf("$('openMoodCamera').addEventListener") < app.indexOf("navigator.mediaDevices.getUserMedia") && html.includes('id="confirmCameraConsent"')],
   ['Camera stream is stopped during cleanup', app.includes('function stopMoodCamera()') && app.includes('stopMoodCamera();if(calmTimer)')],
@@ -26,7 +26,7 @@ const checks = [
   ['Focus and Calm use server-timed sessions', app.includes("startRewardSession('focus'") && app.includes("startRewardSession('calm'") && edge.includes('complete_solomon_session')],
   ['Quiz questions are checked by the server', app.includes("mode:'quiz'") && app.includes("'/answer'") && app.includes("'/finish'") && edge.includes('r.game_type==="quiz"')],
   ['Star Game pays XP and coins', app.includes('result.xpEarned') && edge.includes('apply_solomon_reward')],
-  ['Audio defaults to 80 percent with increased gain', html.includes('id="calmVolume" min="0" max="100" value="80"') && app.includes(')*.95;')],
+  ['Audio defaults to 80 percent with increased gain', /<input[^>]*id="calmVolume"[^>]*min="0"[^>]*max="100"[^>]*value="80"/.test(html) && app.includes(')*.95;')],
   ['Leaderboard refreshes every 15 seconds and shows levels', app.includes('},15000)') && html.includes('id="leaderboard"') && gamification.includes("'level',r.level")],
   ['Leaderboard API calls server-side aggregate RPC', edge.includes('admin.rpc("get_solomon_leaderboard"')],
   ['Server accepts Thai and social subjects', edge.includes('"thai","social"')],
