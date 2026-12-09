@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
   if (req.method !== "GET") return json({ error: "รองรับเฉพาะ GET" }, 405);
 
   try {
-    const token = req.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+    const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
     let userId: string | null = null;
 
     if (token) {
