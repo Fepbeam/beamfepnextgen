@@ -378,10 +378,6 @@
   // Free-plan compatible realtime fallback: refresh shared rankings periodically.
   updateOnlineBadge(true);
   renderLeaderboard();
-  const leaderboardRefresh = window.setInterval(async()=>{
-    try { await renderLeaderboard(); updateOnlineBadge(true); }
-    catch { updateOnlineBadge(false); }
-  },15000);
 
 
   async function startGameMusic(){
@@ -800,7 +796,7 @@
   $('logoutButton').addEventListener('click',async()=>{
     try{await apiRequest('/api/auth/logout',{method:'POST',body:{}});}catch{}
     try { sessionStorage.removeItem(AUTH_TOKEN_KEY); } catch {}
-    currentUser=null;loadUserData();updateAuthUI();$('authForm').classList.remove('hidden');$('accountSummary').classList.add('hidden');$('authModal').close();renderLeaderboard();
+    currentUser=null;loadUserData();updateAuthUI();refreshDailyPanel();$('authForm').classList.remove('hidden');$('accountSummary').classList.add('hidden');$('authModal').close();renderLeaderboard();
   });
   async function restoreSession(){
     try {
@@ -822,6 +818,6 @@
   // ---------- Initial render ----------
   restoreSession();updateGameAvailability();renderLeaderboard();
   // Supabase Free uses lightweight polling instead of a paid realtime subscription.
-  window.setInterval(()=>{if(document.visibilityState==='visible')renderLeaderboard({announce:true});},15000);
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')renderLeaderboard();});
-  window.addEventListener('beforeunload',()=>{if(calmTimer){clearInterval(calmTimer);stopAmbient();}if(focusTimer)clearInterval(focusTimer);stopGameMusic();});
+  window.setInterval(()=>{if(document.visibilityState==='visible'){renderLeaderboard({announce:true});refreshDailyPanel();}},15000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){renderLeaderboard();refreshDailyPanel();}});
+  window.addEventListener('beforeunload',()=>{stopMoodCamera();if(calmTimer){clearInterval(calmTimer);cancelRewardSession(calmSessionId);stopAmbient();}if(focusTimer){clearInterval(focusTimer);cancelRewardSession(focusSessionId);}stopGameMusic();});
