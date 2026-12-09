@@ -1,9 +1,9 @@
 'use strict';
 /*
- * หลัง deploy Backend บน Render แล้ว ให้นำ URL จริงมาใส่ apiBase
- * ตัวอย่าง: https://solomon-app.onrender.com
- * ห้ามใส่ slash ปิดท้าย และอย่าใส่ URL นี้เป็น Secret (เป็น public endpoint)
+ * Render-hosted Solomon ใช้ API โดเมนเดียวกับหน้าเว็บได้โดยปล่อย apiBase ว่าง
+ * หากใช้ GitHub Pages แยกต่างหาก ให้ใส่ URL จริงของ Render Web Service ที่นี่
+ * เช่น https://ชื่อบริการ.onrender.com (ห้ามใส่ slash ปิดท้าย)
  */
 window.SOLOMON_CONFIG = Object.freeze({
-  apiBase: 'https://YOUR-SOLOMON-API.onrender.com'
+  apiBase: ''
 });
