@@ -10,48 +10,28 @@
   const clockTime = (iso=new Date().toISOString()) => new Date(iso).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
   const readJSON = (key,fallback) => { try { const v=localStorage.getItem(key); return v?JSON.parse(v):fallback; } catch { return fallback; } };
   const writeJSON = (key,value) => { try { localStorage.setItem(key,JSON.stringify(value)); return true; } catch { return false; } };
-  // The API is same-origin by default. Set window.SOLOMON_CONFIG.apiBase in config.js
-  // only when the front-end and the Node.js API are intentionally hosted separately.
-  const SOLOMON_API_BASE = String(window.SOLOMON_CONFIG?.apiBase || '').trim().replace(/\/+$/, '');
-  const AUTH_TOKEN_KEY = 'solomon_bearer_token_v1';
+  // Supabase Edge Function adapter. Set projectUrl and publishableKey in config.js.
+  const SUPABASE_URL = String(window.SOLOMON_CONFIG?.projectUrl || '').trim().replace(/\\/+$/, '');
+  const SUPABASE_KEY = String(window.SOLOMON_CONFIG?.publishableKey || '').trim();
+  const AUTH_TOKEN_KEY = 'solomon_supabase_access_token_v1';
   const getAuthToken = () => { try { return sessionStorage.getItem(AUTH_TOKEN_KEY) || ''; } catch { return ''; } };
-  const apiUrl = (path) => /^https?:\/\//i.test(path)
-    ? path
-    : `${SOLOMON_API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
-
+  const apiUrl = (path) => {
+    if (!SUPABASE_URL) throw new Error('กรุณาตั้งค่า Supabase Project URL และ Publishable Key ใน config.js ก่อนใช้งานบัญชีออนไลน์');
+    return `${SUPABASE_URL}/functions/v1/solomon-api?path=${encodeURIComponent(path)}`;
+  };
   async function apiRequest(url, options={}) {
-    const headers = { ...(options.headers || {}) };
+    const headers = { ...(options.headers || {}), apikey: SUPABASE_KEY };
     const token = getAuthToken();
     if (token) headers.Authorization = `Bearer ${token}`;
-    const config = { method: options.method || 'GET', credentials: 'omit', headers, cache: 'no-store', redirect: 'follow' };
-    if (options.body !== undefined) {
-      headers['Content-Type'] = 'application/json';
-      config.body = JSON.stringify(options.body);
-    }
-    const requestUrl = apiUrl(url);
+    const config = { method: options.method || 'GET', headers, cache: 'no-store' };
+    if (options.body !== undefined) { headers['Content-Type']='application/json'; config.body=JSON.stringify(options.body); }
     let response;
-    try {
-      response = await fetch(requestUrl, config);
-    } catch (networkError) {
-      const configured = SOLOMON_API_BASE ? `API URL ที่ตั้งไว้: ${SOLOMON_API_BASE}` : 'ยังไม่ได้กำหนด API URL แยกจากหน้าเว็บ';
-      throw new Error(`ติดต่อเซิร์ฟเวอร์ Solomon ไม่สำเร็จ (${configured}) กรุณาเปิด Node.js backend ด้วย npm start หรือกำหนด config.js ให้ชี้ไปยัง URL ของ backend`);
-    }
-    const raw = await response.text();
-    let payload = {};
-    let isJson = false;
-    try { payload = raw ? JSON.parse(raw) : {}; isJson = true; } catch { payload = {}; }
-    if (!response.ok) {
-      let message = payload.error || `เซิร์ฟเวอร์ตอบกลับ HTTP ${response.status}`;
-      if (response.status === 405) {
-        message = `API ปลายทางไม่รองรับ ${config.method} ${url} (HTTP 405) — หน้าเว็บอาจกำลังชี้ไปยัง Static Hosting หรือเซิร์ฟเวอร์ผิดตัว กรุณาเปิด URL /api/health ของ backend และตั้ง config.js ให้ถูกต้อง`;
-      } else if (response.status === 404 && String(url).startsWith('/api/')) {
-        message = `ไม่พบ API ${url} ที่ ${requestUrl} กรุณาตรวจว่า Node.js backend กำลังทำงานและ API URL ถูกต้อง`;
-      } else if (!isJson && response.status >= 500) {
-        message = `เซิร์ฟเวอร์เกิดข้อผิดพลาด HTTP ${response.status} กรุณาตรวจ log ของ Node.js backend`;
-      }
-      throw new Error(message);
-    }
-    if (String(url).startsWith('/api/') && !isJson) throw new Error(`API ${requestUrl} ไม่ได้ส่งข้อมูล JSON กลับมา กรุณาตรวจ URL ของ backend`);
+    try { response=await fetch(apiUrl(url),config); }
+    catch { throw new Error('เชื่อมต่อ Supabase ไม่สำเร็จ กรุณาตรวจ Project URL และการตั้งค่า Edge Function'); }
+    const raw=await response.text(); let payload={}; let isJson=false;
+    try { payload=raw?JSON.parse(raw):{}; isJson=true; } catch {}
+    if(!response.ok) throw new Error(payload.error || `Supabase ตอบกลับ HTTP ${response.status}`);
+    if(!isJson) throw new Error('Supabase ไม่ได้ส่งข้อมูล JSON กลับมา');
     return payload;
   }
   let serverOnline = false;
@@ -255,14 +235,14 @@
     badge.classList.toggle('disconnected',!connected);
     badge.innerHTML=connected?'<i></i> ออนไลน์':'<i></i> ออฟไลน์';
   }
-  if('EventSource' in window){
-    // The stream only broadcasts public leaderboard invalidations; no cookie is needed.
-    liveStream=new EventSource(apiUrl('/api/leaderboard/stream'));
-    liveStream.addEventListener('open',()=>{updateOnlineBadge(true);renderLeaderboard();});
-    liveStream.addEventListener('connected',()=>updateOnlineBadge(true));
-    liveStream.addEventListener('leaderboard:update',()=>{renderLeaderboard({announce:true});$('leaderboardStatus').textContent='มีคะแนนใหม่ · อัปเดตอันดับให้แล้ว';});
-    liveStream.addEventListener('error',()=>{updateOnlineBadge(false);$('leaderboardStatus').textContent='การเชื่อมต่อสะดุด กำลังเชื่อมต่อใหม่อัตโนมัติ…';});
-  } else { updateOnlineBadge(false); }
+  // Free-plan compatible realtime fallback: refresh shared rankings periodically.
+  updateOnlineBadge(true);
+  renderLeaderboard();
+  const leaderboardRefresh = window.setInterval(async()=>{
+    try { await renderLeaderboard(); updateOnlineBadge(true); }
+    catch { updateOnlineBadge(false); }
+  },15000);
+
 
   async function startGameMusic(){
     if(!$('gameMusicToggle').checked||gameAudioContext)return;
