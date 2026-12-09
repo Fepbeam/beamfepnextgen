@@ -222,7 +222,7 @@
       $('shopWallet').textContent='🪙 '+Number(result.profile?.totalCoins||0).toLocaleString('th-TH');
       $('shopEquippedTitle').textContent=result.profile?.equippedTitle||'นักเดินทางหน้าใหม่';
       $('shopEquippedDecoration').textContent=result.profile?.equippedDecoration==='sunshine'?'🌞':result.profile?.equippedDecoration==='ocean'?'🌊':result.profile?.equippedDecoration==='sky'?'☁️':'✨';
-      document.body.dataset.shopDecoration=result.profile?.equippedDecoration||'';
+      applyEquippedCosmetics(result.profile);
       $('shopItems').replaceChildren();
       result.items.forEach(item=>{
         const owned=result.owned.includes(item.id),el=document.createElement('article');el.className='shop-item';
@@ -516,8 +516,16 @@
     });
     $('gameFeedback').textContent='เลือกคำตอบที่คิดว่าถูก แล้วกดตรวจคำตอบ';$('gameNext').classList.remove('hidden');$('gameNext').textContent='ตรวจคำตอบ';
   }
+  function applyEquippedCosmetics(profile={}){
+    const title=String(profile.equippedTitle??profile.equipped_title??'นักเดินทางหน้าใหม่').trim()||'นักเดินทางหน้าใหม่';
+    const decoration=String(profile.equippedDecoration??profile.equipped_decoration??'').trim();
+    if($('activeTitleBadge'))$('activeTitleBadge').textContent='🏷️ '+title;
+    if(decoration)document.body.dataset.shopDecoration=decoration;
+    else delete document.body.dataset.shopDecoration;
+  }
   function applyServerStats(stats){
     if(!stats)return;
+    applyEquippedCosmetics(stats);
     data.stars=Number(stats.totalStars??stats.total_stars??stats.stars??data.stars)||0;
     data.currentStreak=Number(stats.currentStreak??stats.current_streak??data.currentStreak)||0;
     data.bestStreak=Number(stats.bestStreak??stats.best_streak??data.bestStreak)||0;
@@ -836,7 +844,7 @@
   $('logoutButton').addEventListener('click',async()=>{
     try{await apiRequest('/api/auth/logout',{method:'POST',body:{}});}catch{}
     try { sessionStorage.removeItem(AUTH_TOKEN_KEY); } catch {}
-    currentUser=null;loadUserData();updateAuthUI();refreshDailyPanel();$('authForm').classList.remove('hidden');$('accountSummary').classList.add('hidden');$('authModal').close();renderLeaderboard();
+    currentUser=null;applyEquippedCosmetics({});loadUserData();updateAuthUI();refreshDailyPanel();$('authForm').classList.remove('hidden');$('accountSummary').classList.add('hidden');$('authModal').close();renderLeaderboard();
   });
   async function restoreSession(){
     try {
