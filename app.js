@@ -46,10 +46,104 @@
   // User authentication and ranked game scores are server-backed. Private diary data remains device-local.
   let currentUser = null;
   let data = null;
-  const defaultData = () => ({ mood:null, logs:[], stars:0, games:0, currentStreak:0, bestStreak:0, badges:[], quizRuns:0, quizCorrect:0, rankingScore:0 });
+  const defaultData = () => ({ mood:null, moodPhoto:null, logs:[], stars:0, games:0, currentStreak:0, bestStreak:0, badges:[], quizRuns:0, quizCorrect:0, rankingScore:0 });
   const userDataKey = () => `solomon_data_v2_${currentUser ? encodeURIComponent(currentUser.email) : 'guest'}`;
   function loadUserData(){ const key=userDataKey();let stored=readJSON(key,null);if(!stored){const legacyKey=key.replace(/^solomon_data_v2_/,'mthub_data_v2_');stored=readJSON(legacyKey,null);if(stored)writeJSON(key,stored);}data=Object.assign(defaultData(),stored||{});renderDashboard();renderGameStats(); }
   function saveUserData(){ writeJSON(userDataKey(),data); renderDashboard(); renderGameStats(); }
+  let dailyState=null,dailyRefreshBusy=false,dailyQuestCache=[];
+  let rewardToastTimer=null;
+  function showRewardToast({xp=0,coins=0,stars=0,message='',milestones=[]}={}){
+    const bits=[];if(xp)bits.push(`+${xp} EXP`);if(coins)bits.push(`+${coins} 🪙`);if(stars)bits.push(`+${stars} ⭐`);
+    if(milestones.length)bits.push(`Milestone ${milestones.map(x=>x.minutes+' นาที').join(' · ')}`);
+    const details=bits.join(' · ');
+    $('rewardToast').textContent=message?(details?message+' · '+details:message):(details?'🎉 รับรางวัลแล้ว · '+details:'🎉 ทำสำเร็จแล้ว!');
+    $('rewardToast').classList.remove('hidden');$('rewardToast').classList.add('visible');
+    if(rewardToastTimer)clearTimeout(rewardToastTimer);
+    rewardToastTimer=setTimeout(()=>{$('rewardToast').classList.remove('visible');setTimeout(()=>$('rewardToast').classList.add('hidden'),250);},4200);
+  }
+  function applyGamificationStats(stats={}){
+    const xp=Number(stats.totalXp??stats.total_xp??stats.xp??0);
+    const coins=Number(stats.totalCoins??stats.total_coins??stats.coins??0);
+    const level=Number(stats.level??(Math.floor(Math.sqrt(Math.max(0,xp)/100))+1));
+    const streak=Number(stats.loginStreak??stats.login_streak??0);
+    $('totalXp').textContent=xp.toLocaleString('th-TH');$('totalCoins').textContent=coins.toLocaleString('th-TH')+' 🪙';
+    $('userLevel').textContent='LV. '+level;$('loginStreak').textContent=streak+' วัน';
+    const floorXp=Math.pow(level-1,2)*100,nextXp=Math.pow(level,2)*100,within=Math.max(0,xp-floorXp),needed=Math.max(1,nextXp-floorXp);
+    $('xpProgressLabel').textContent=`${within.toLocaleString('th-TH')} / ${needed.toLocaleString('th-TH')} EXP`;
+    $('xpNextLevel').textContent=`อีก ${Math.max(0,nextXp-xp).toLocaleString('th-TH')} EXP เพื่อเลเวลถัดไป`;
+    $('xpProgressBar').style.width=Math.min(100,within/needed*100)+'%';
+  }
+  function renderDailyQuests(quests=[]){
+    dailyQuestCache=quests;$('dailyQuestList').replaceChildren();
+    const claimed=quests.filter(q=>q.claimed).length;$('questCount').textContent=`${claimed} / ${quests.length} รับแล้ว`;
+    if(!quests.length){const p=document.createElement('p');p.className='small muted';p.textContent='ยังไม่มีภารกิจให้แสดง';$('dailyQuestList').append(p);return;}
+    quests.forEach(q=>{
+      const card=document.createElement('div');card.className='quest-item';
+      const head=document.createElement('div');head.className='quest-item-head';
+      const left=document.createElement('div');const title=document.createElement('div');title.className='quest-item-title';title.textContent=q.title;
+      const desc=document.createElement('p');desc.className='quest-item-description';desc.textContent=q.description;left.append(title,desc);
+      head.append(left);
+      if(q.claimed){const done=document.createElement('span');done.className='quest-done';done.textContent='รับแล้ว ✓';head.append(done);}
+      else if(q.completed){const button=document.createElement('button');button.type='button';button.className='primary-btn quest-claim';button.dataset.claimQuest=q.id;button.textContent='รับรางวัล';head.append(button);}
+      card.append(head);
+      const meta=document.createElement('div');meta.className='quest-item-meta';
+      const count=document.createElement('span');count.textContent=`${Math.min(q.progress,q.target)} / ${q.target} ${q.unit}`;
+      const reward=document.createElement('span');reward.textContent=`+ ${q.rewardXp} EXP · ${q.rewardCoins} 🪙`;meta.append(count,reward);card.append(meta);
+      const track=document.createElement('div');track.className='quest-progress';const fill=document.createElement('div');fill.style.width=Math.min(100,Number(q.progress||0)/q.target*100)+'%';track.append(fill);card.append(track);$('dailyQuestList').append(card);
+    });
+  }
+  async function refreshDailyPanel(){
+    if(!currentUser){dailyState=null;applyGamificationStats({});$('dailyAccountHint').textContent='เข้าสู่ระบบเพื่อสะสม EXP และรับรางวัลข้ามอุปกรณ์';$('checkinStatus').textContent='เข้าสู่ระบบเพื่อรับของวันนี้';$('claimDailyCheckin').disabled=false;$('claimDailyCheckin').textContent='เข้าสู่ระบบ';renderDailyQuests([]);return;}
+    if(dailyRefreshBusy)return;dailyRefreshBusy=true;
+    try{
+      const result=await apiRequest('/api/daily');dailyState=result;applyGamificationStats(result.profile||{});
+      $('dailyAccountHint').textContent='รางวัลและความคืบหน้าบันทึกในบัญชีออนไลน์';$('checkinStatus').textContent=result.checkinAvailable?'กดรับของขวัญประจำวันและนับ Streak':'รับของวันนี้แล้ว · กลับมาใหม่หลังเที่ยงคืน';
+      $('claimDailyCheckin').disabled=!result.checkinAvailable;$('claimDailyCheckin').textContent=result.checkinAvailable?'รับของวันนี้':'รับแล้ว ✓';renderDailyQuests(result.quests||[]);
+    }catch(error){$('dailyAccountHint').textContent=error.message||'โหลดข้อมูลรางวัลไม่ได้';}
+    finally{dailyRefreshBusy=false;}
+  }
+  async function claimDailyQuest(key){
+    try{const result=await apiRequest(`/api/quests/${encodeURIComponent(key)}/claim`,{method:'POST',body:{}});
+      showRewardToast({xp:result.xpEarned||0,coins:result.coinsEarned||0,message:'🎯 รับรางวัลภารกิจประจำวันแล้ว!'});
+      if(result.stats)applyGamificationStats(result.stats);await refreshDailyPanel();renderLeaderboard();
+    }catch(error){showRewardToast({message:error.message||'รับรางวัลไม่สำเร็จ'});}
+  }
+  $('dailyQuestList').addEventListener('click',e=>{const button=e.target.closest('[data-claim-quest]');if(button)claimDailyQuest(button.dataset.claimQuest);});
+  $('claimDailyCheckin').addEventListener('click',async()=>{
+    if(!currentUser){showAuthMode('login');$('authMessage').textContent='เข้าสู่ระบบก่อนเพื่อรับรางวัลรายวัน';$('authModal').showModal();return;}
+    $('claimDailyCheckin').disabled=true;
+    try{const result=await apiRequest('/api/checkin',{method:'POST',body:{}});
+      if(result.stats)applyGamificationStats(result.stats);
+      showRewardToast({xp:result.xpEarned||0,coins:result.coinsEarned||0,message:result.applied?`🎁 รับของรายวันแล้ว · Streak ${result.streak} วัน`:'รับของวันนี้ไปแล้ว'});
+      await refreshDailyPanel();renderLeaderboard();
+    }catch(error){$('checkinStatus').textContent=error.message||'รับของรายวันไม่สำเร็จ';$('claimDailyCheckin').disabled=false;}
+  });
+  function renderMoodPhoto(){
+    const photo=data.moodPhoto&&data.moodPhoto.date===todayKey()?data.moodPhoto.dataUrl:'';
+    $('moodPhotoPreview').classList.toggle('hidden',!photo);
+    if(photo){$('moodPhotoPreview').src=photo;$('moodPhotoStatus').textContent='บันทึกภาพของวันนี้ไว้ในอุปกรณ์นี้แล้ว';}
+    else{$('moodPhotoPreview').removeAttribute('src');$('moodPhotoStatus').textContent='ภาพจะเก็บไว้ในอุปกรณ์นี้ และไม่อัปโหลดขึ้นเซิร์ฟเวอร์';}
+  }
+  async function startRewardSession(type,minutes){
+    if(!currentUser)return null;
+    try{
+      const result=await apiRequest('/api/session/start',{method:'POST',body:{type,minutes}});
+      return result.sessionId||null;
+    }catch(error){showRewardToast({message:error.message||'เริ่มบันทึกรางวัลไม่สำเร็จ'});return null;}
+  }
+  async function completeRewardSession(sessionId){
+    if(!sessionId)return;
+    try{
+      const result=await apiRequest(`/api/session/${encodeURIComponent(sessionId)}/finish`,{method:'POST',body:{}});
+      if(result.stats)applyGamificationStats(result.stats);
+      showRewardToast({xp:result.xpEarned||0,coins:result.coinsEarned||0,milestones:result.milestones||[],message:`🎉 จบช่วง${result.sessionType==='focus'?'โฟกัส':'พักใจ'} ${result.minutes} นาทีแล้ว`});
+      await refreshDailyPanel();renderLeaderboard();
+    }catch(error){showRewardToast({message:error.message||'ยืนยันรางวัลไม่สำเร็จ'});}
+  }
+  async function cancelRewardSession(sessionId){
+    if(!sessionId||!currentUser)return;
+    try{await apiRequest(`/api/session/${encodeURIComponent(sessionId)}/cancel`,{method:'POST',body:{}});}catch{}
+  }
   function logActivity(type,label,detail=''){
     data.logs.push({date:todayKey(),time:clockTime(),type,label,detail});
     if(data.logs.length>1200) data.logs=data.logs.slice(-1200);
@@ -75,11 +169,14 @@
       $('moodConfirm').classList.add('hidden');
       $('moodQuestion').querySelector('h3').textContent='ตอนนี้อารมณ์โดยรวมของคุณเป็นแบบไหน?';
     }
+    renderMoodPhoto();
   }
   function renderDiary(){
     const logs=getTodayLogs();
     const focus=logs.filter(x=>x.type==='focus').reduce((s,x)=>s+(Number(x.minutes)||0),0);
     $('diarySummary').textContent=`${currentDateLabel} · โฟกัส ${focus} นาที · เล่นเกม ${logs.filter(x=>x.type==='game').length} ตา · ทำข้อสอบ ${logs.filter(x=>x.type==='quiz').length} ครั้ง · อารมณ์ ${data.mood&&data.mood.date===todayKey()?data.mood.emoji+' '+data.mood.value:'ยังไม่ได้บันทึก'}`;
+    const photo=data.moodPhoto&&data.moodPhoto.date===todayKey()?data.moodPhoto.dataUrl:'';
+    $('diaryMoodPhoto').classList.toggle('hidden',!photo);if(photo)$('diaryMoodPhoto').src=photo;else $('diaryMoodPhoto').removeAttribute('src');
     const box=$('diaryEntries'); box.replaceChildren();
     if(!logs.length){box.innerHTML='<p class="small muted" style="padding:14px 0">ยังไม่มีกิจกรรมที่บันทึกในวันนี้ ลองเริ่มโฟกัสหรือทำแบบทดสอบสั้น ๆ ได้เลย</p>';return;}
     [...logs].reverse().forEach(item=>{
@@ -125,14 +222,57 @@
     $('moodConfirm').classList.remove('hidden');
   }));
   $('changeMood').addEventListener('click',()=>{$('moodConfirm').classList.add('hidden');pendingMood=null;document.querySelectorAll('.mood-choice').forEach(b=>b.classList.remove('selected'));});
-  $('confirmMood').addEventListener('click',()=>{
+  $('confirmMood').addEventListener('click',async()=>{
     if(!pendingMood)return;
     data.mood={date:todayKey(),value:pendingMood,emoji:moodInfo[pendingMood]};
     logActivity('mood','เช็กอินอารมณ์',`${moodInfo[pendingMood]} ${pendingMood}`);pendingMood=null;renderDashboard();
+    if(currentUser){
+      try{const reward=await apiRequest('/api/activity',{method:'POST',body:{type:'mood'}});
+        if(reward.applied){showRewardToast({xp:reward.xpEarned||0,coins:reward.coinsEarned||0,message:'💚 บันทึกอารมณ์วันนี้แล้ว'});if(reward.stats)applyGamificationStats(reward.stats);}
+        await refreshDailyPanel();
+      }catch(error){showRewardToast({message:error.message||'บันทึกกิจกรรมออนไลน์ไม่สำเร็จ'});}
+    }else{$('dailyAccountHint').textContent='บันทึกอารมณ์ไว้ในอุปกรณ์นี้แล้ว · เข้าสู่ระบบเพื่อรับ EXP และทำภารกิจ';}
+  });
+  let moodCameraStream=null;
+  function stopMoodCamera(){
+    if(moodCameraStream){moodCameraStream.getTracks().forEach(track=>track.stop());moodCameraStream=null;}
+    $('moodCameraVideo').srcObject=null;
+  }
+  $('openMoodCamera').addEventListener('click',()=>{$('cameraConsentModal').showModal();});
+  $('cancelCameraConsent').addEventListener('click',()=>{$('cameraConsentModal').close();});
+  $('confirmCameraConsent').addEventListener('click',async()=>{
+    $('cameraConsentModal').close();$('cameraError').textContent='กำลังขออนุญาตเปิดกล้อง…';
+    if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){
+      $('moodPhotoStatus').textContent='เบราว์เซอร์นี้ไม่รองรับกล้อง หรือไม่ได้เปิดผ่าน HTTPS';return;
+    }
+    try{
+      moodCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+      $('moodCameraVideo').srcObject=moodCameraStream;await $('moodCameraVideo').play();
+      $('cameraError').textContent='จัดตำแหน่งภาพ แล้วกดถ่ายภาพ';$('cameraCaptureModal').showModal();
+    }catch(error){
+      stopMoodCamera();
+      const message=error.name==='NotAllowedError'||error.name==='PermissionDeniedError'?'คุณไม่ได้อนุญาตให้ใช้กล้อง สามารถกลับมาอนุญาตใหม่ได้ทุกเมื่อ':error.name==='NotFoundError'?'ไม่พบกล้องบนอุปกรณ์นี้':'เปิดกล้องไม่ได้ กรุณาตรวจสอบสิทธิ์กล้องและลองอีกครั้ง';
+      $('moodPhotoStatus').textContent=message;
+    }
+  });
+  function closeMoodCamera(){stopMoodCamera();if($('cameraCaptureModal').open)$('cameraCaptureModal').close();}
+  $('closeMoodCamera').addEventListener('click',closeMoodCamera);
+  $('cancelMoodCamera').addEventListener('click',closeMoodCamera);
+  $('captureMoodPhoto').addEventListener('click',()=>{
+    const video=$('moodCameraVideo');
+    if(!video.videoWidth||!video.videoHeight){$('cameraError').textContent='กล้องยังไม่พร้อม ลองอีกครั้ง';return;}
+    const maxSide=900,scale=Math.min(1,maxSide/Math.max(video.videoWidth,video.videoHeight));
+    const canvas=document.createElement('canvas');canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+    const context=canvas.getContext('2d');if(!context){$('cameraError').textContent='บันทึกภาพไม่ได้บนเบราว์เซอร์นี้';return;}
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    const dataUrl=canvas.toDataURL('image/jpeg',0.78);
+    data.moodPhoto={date:todayKey(),dataUrl};const saved=writeJSON(userDataKey(),data);closeMoodCamera();renderDashboard();renderDiary();
+    $('moodPhotoStatus').textContent=saved?'บันทึกภาพวันนี้ไว้ในอุปกรณ์นี้แล้ว':'พื้นที่จัดเก็บไม่เพียงพอ กรุณาลบภาพเก่าหรือถ่ายภาพขนาดเล็กลง';
+    showRewardToast({message:saved?'📷 บันทึกภาพวันนี้แล้ว (เก็บไว้ในอุปกรณ์นี้)':'บันทึกภาพไม่สำเร็จ'});
   });
 
   // ---------- Focus timers ----------
-  let focusTimer=null, focusDeadline=0, focusRemaining=0, focusTotal=0, focusPhase='idle', focusModeRunning='direct', focusStartedAt=0, pomoCompleted=0, pomoWaiting='';
+  let focusTimer=null, focusDeadline=0, focusRemaining=0, focusTotal=0, focusPhase='idle', focusModeRunning='direct', focusStartedAt=0, pomoCompleted=0, pomoWaiting='', focusSessionId=null;
   const minuteValue=(id,customId,min=1,max=180)=>{const custom=$(customId).value.trim();const n=custom===''?Number($(id).value):Number(custom);return Math.max(min,Math.min(max,Number.isFinite(n)?n:min));};
   document.querySelectorAll('.preset-group').forEach(group=>{
     group.querySelectorAll('button[data-value]').forEach(button=>button.addEventListener('click',()=>{
@@ -151,13 +291,14 @@
   function focusStartCountdown(seconds,phase){focusPhase=phase;focusRemaining=seconds;focusTotal=seconds;focusDeadline=Date.now()+seconds*1000;focusStartedAt=Date.now();renderFocusPhase();renderFocusClock(seconds);$('focusStart').disabled=true;$('focusPause').disabled=false;$('focusPause').textContent='พักชั่วคราว';clearInterval(focusTimer);focusTimer=setInterval(tickFocus,250);}
   function renderFocusPhase(){const labels={warmup:'ตั้งสติก่อนเริ่มงาน',work:'กำลังโฟกัสงาน',pomoWork:'โพโมโดโร่ · ช่วงทำงาน',shortBreak:'พักสั้น',longBreak:'พักยาว',done:'จบช่วงเวลาแล้ว',idle:'พร้อมเริ่มโฟกัส'};$('focusPhase').textContent=labels[focusPhase]||'พร้อมเริ่ม';}
   function tickFocus(){focusRemaining=Math.max(0,Math.ceil((focusDeadline-Date.now())/1000));renderFocusClock(focusRemaining);if(focusRemaining<=0)finishFocusPhase();}
-  function startWorkAfterWarmup(){const mins=minuteValue('afterWarmupMinutes','afterWarmupCustom');$('focusHint').textContent='ช่วงตั้งสติจบแล้ว ตอนนี้ถึงเวลาทำงานทีละอย่าง';$('focusNext').textContent='ดีมาก คุณได้เตรียมใจไว้แล้ว ช่วงโฟกัสงานเริ่มต่อโดยอัตโนมัติ';focusStartCountdown(mins*60,'work');}
+  async function startWorkAfterWarmup(){const mins=minuteValue('afterWarmupMinutes','afterWarmupCustom');$('focusStart').disabled=true;$('focusHint').textContent='ช่วงตั้งสติจบแล้ว ตอนนี้ถึงเวลาทำงานทีละอย่าง';$('focusNext').textContent='ดีมาก คุณได้เตรียมใจไว้แล้ว ช่วงโฟกัสงานเริ่มต่อโดยอัตโนมัติ';focusSessionId=await startRewardSession('focus',mins);focusStartCountdown(mins*60,'work');}
   function finishFocusPhase(){clearInterval(focusTimer);focusTimer=null;$('focusPause').disabled=true;$('focusStart').disabled=false;
     if(focusPhase==='warmup'){
       logActivity('warmup','ตั้งสติก่อนเริ่มงาน',`${Math.round(focusTotal/60)} นาที`);startWorkAfterWarmup();return;
     }
     if(focusPhase==='work'||focusPhase==='pomoWork'){
       const mins=Math.round(focusTotal/60);logActivity('focus',focusPhase==='pomoWork'?'โฟกัสงาน · โพโมโดโร่':'โฟกัสงาน',`${mins} นาที`,{minutes:mins});
+      const completedSessionId=focusSessionId;focusSessionId=null;completeRewardSession(completedSessionId);
       // Correct focus activity duration is also stored in the minute field for summaries.
       const last=data.logs[data.logs.length-1];if(last)last.minutes=mins;saveUserData();checkBadges();
       if(focusPhase==='pomoWork'){
@@ -167,18 +308,18 @@
       focusPhase='done';renderFocusPhase();$('focusClock').textContent='พักครบแล้ว';$('focusHint').textContent='พร้อมกลับไปทำงานเมื่อคุณพร้อม';$('focusStart').textContent='เริ่มโฟกัสรอบถัดไป';$('focusStart').dataset.next='work';$('focusStart').disabled=false;
     }
   }
-  $('focusStart').addEventListener('click',()=>{
+  $('focusStart').addEventListener('click',async()=>{
     if(focusPhase==='done'&&$('focusStart').dataset.next==='break'){
       const mins=Number($('focusStart').dataset.minutes)||5;focusStartCountdown(mins*60,mins===Number($('pomoLong').value)&&pomoCompleted%Number($('pomoRounds').value)===0?'longBreak':'shortBreak');$('focusStart').textContent='เริ่มต่อ';$('focusNext').textContent='พักให้เต็มที่ ลุกยืดเส้นหรือมองไกล ๆ';return;
     }
     if(focusPhase==='done'&&$('focusStart').dataset.next==='work'){
-      focusStartCountdown(Number($('pomoFocus').value)*60,'pomoWork');$('focusStart').textContent='เริ่มต่อ';return;
+      const mins=Number($('pomoFocus').value);focusSessionId=await startRewardSession('focus',mins);focusStartCountdown(mins*60,'pomoWork');$('focusStart').textContent='เริ่มต่อ';return;
     }
     if(focusPhase==='done'){focusPhase='idle';$('focusStart').textContent='เริ่มโฟกัส';$('focusStart').dataset.next='';}
     const mode=$('focusMode').value;focusModeRunning=mode;
     if(mode==='warmup'){const mins=minuteValue('warmupMinutes','warmupCustom',1,30);focusStartCountdown(mins*60,'warmup');$('focusHint').textContent='หายใจช้า ๆ จัดลำดับสิ่งที่ต้องทำ และวางสิ่งรบกวนไว้ก่อน';$('focusNext').textContent='เมื่อครบเวลา ระบบจะเริ่มช่วงโฟกัสงานต่อให้อัตโนมัติ';}
-    else if(mode==='pomodoro'){pomoCompleted=0;focusStartCountdown(Number($('pomoFocus').value)*60,'pomoWork');$('focusStart').textContent='เริ่มต่อ';$('focusNext').textContent='ทำงานหนึ่งอย่างจนจบช่วง แล้วพักสั้นหรือพักยาวตามรอบ';}
-    else {const mins=minuteValue('directMinutes','directCustom');focusStartCountdown(mins*60,'work');$('focusHint').textContent='ปิดสิ่งรบกวน แล้วให้ความสนใจกับงานตรงหน้า';}
+    else if(mode==='pomodoro'){const mins=Number($('pomoFocus').value);pomoCompleted=0;focusSessionId=await startRewardSession('focus',mins);focusStartCountdown(mins*60,'pomoWork');$('focusStart').textContent='เริ่มต่อ';$('focusNext').textContent='ทำงานหนึ่งอย่างจนจบช่วง แล้วพักสั้นหรือพักยาวตามรอบ';}
+    else {const mins=minuteValue('directMinutes','directCustom');focusSessionId=await startRewardSession('focus',mins);focusStartCountdown(mins*60,'work');$('focusHint').textContent='ปิดสิ่งรบกวน แล้วให้ความสนใจกับงานตรงหน้า';}
   });
   $('focusPause').addEventListener('click',()=>{
     if($('focusPause').textContent==='ทำต่อ'){
@@ -187,16 +328,16 @@
     if(!focusTimer)return;
     focusRemaining=Math.max(0,Math.ceil((focusDeadline-Date.now())/1000));clearInterval(focusTimer);focusTimer=null;$('focusPause').textContent='ทำต่อ';$('focusStart').disabled=true;renderFocusClock(focusRemaining);
   });
-  $('focusReset').addEventListener('click',()=>{clearInterval(focusTimer);focusTimer=null;focusPhase='idle';$('focusPause').disabled=true;$('focusStart').disabled=false;$('focusStart').textContent='เริ่มโฟกัส';$('focusStart').dataset.next='';$('focusPause').textContent='พักชั่วคราว';$('focusHint').textContent='จัดโต๊ะ ปิดสิ่งรบกวน แล้วเริ่มทีละก้าว';renderFocusPhase();const mode=$('focusMode').value;renderFocusClock(mode==='warmup'?minuteValue('warmupMinutes','warmupCustom',1,30)*60:mode==='pomodoro'?Number($('pomoFocus').value)*60:minuteValue('directMinutes','directCustom')*60);$('focusNext').textContent='💡 ช่วงตั้งสติไม่ใช่เวลาทำงาน ลองหายใจช้า ๆ จัดลำดับสิ่งที่จะทำ แล้วค่อยเริ่ม';});
+  $('focusReset').addEventListener('click',()=>{clearInterval(focusTimer);focusTimer=null;cancelRewardSession(focusSessionId);focusSessionId=null;focusPhase='idle';$('focusPause').disabled=true;$('focusStart').disabled=false;$('focusStart').textContent='เริ่มโฟกัส';$('focusStart').dataset.next='';$('focusPause').textContent='พักชั่วคราว';$('focusHint').textContent='จัดโต๊ะ ปิดสิ่งรบกวน แล้วเริ่มทีละก้าว';renderFocusPhase();const mode=$('focusMode').value;renderFocusClock(mode==='warmup'?minuteValue('warmupMinutes','warmupCustom',1,30)*60:mode==='pomodoro'?Number($('pomoFocus').value)*60:minuteValue('directMinutes','directCustom')*60);$('focusNext').textContent='💡 ช่วงตั้งสติไม่ใช่เวลาทำงาน ลองหายใจช้า ๆ จัดลำดับสิ่งที่จะทำ แล้วค่อยเริ่ม';});
   renderFocusClock(25*60);
 
   // ---------- Calm timer and generated ambient audio ----------
-  let calmTimer=null,calmDeadline=0,calmRemain=0,calmTotal=0,audioContext=null,audioNodes=[],audioMasterGain=null;
+  let calmTimer=null,calmDeadline=0,calmRemain=0,calmTotal=0,audioContext=null,audioNodes=[],audioMasterGain=null,calmSessionId=null;
   function stopAmbient(){audioNodes.forEach(node=>{try{node.stop&&node.stop();node.disconnect&&node.disconnect();}catch{}});audioNodes=[];audioMasterGain=null;if(audioContext){audioContext.close().catch(()=>{});audioContext=null;}}
   function createNoise(ctx,type){const length=ctx.sampleRate*4;const buffer=ctx.createBuffer(1,length,ctx.sampleRate);const data=buffer.getChannelData(0);let last=0;for(let i=0;i<length;i++){const white=Math.random()*2-1;if(type==='brown'){last=(last+0.02*white)/1.02;data[i]=last*3.5;}else if(type==='pink'){last=.96*last+.04*white;data[i]=last*2.2;}else data[i]=white*.65;}const source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;return source;}
   async function startAmbient(){
     stopAmbient();const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx){$('calmHint').textContent='เบราว์เซอร์นี้ไม่รองรับการสร้างเสียง แต่คุณยังใช้ตัวจับเวลาได้';return;}
-    audioContext=new Ctx();await audioContext.resume();const ctx=audioContext;const master=ctx.createGain();audioMasterGain=master;master.gain.value=Math.pow(Number($('calmVolume').value)/100,1.15)*.72;const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-16;limiter.knee.value=18;limiter.ratio.value=6;limiter.attack.value=.004;limiter.release.value=.18;master.connect(limiter);limiter.connect(ctx.destination);audioNodes.push(master,limiter);
+    audioContext=new Ctx();await audioContext.resume();const ctx=audioContext;const master=ctx.createGain();audioMasterGain=master;master.gain.value=Math.pow(Number($('calmVolume').value)/100,1.15)*.95;const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-16;limiter.knee.value=18;limiter.ratio.value=6;limiter.attack.value=.004;limiter.release.value=.18;master.connect(limiter);limiter.connect(ctx.destination);audioNodes.push(master,limiter);
     const type=$('calmSound').value;
     if(type==='instrument'){
       const notes=[130.81,164.81,196,220];notes.forEach((freq,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=freq;gain.gain.value=.11;osc.connect(gain);gain.connect(master);osc.start();audioNodes.push(osc,gain);});
@@ -214,13 +355,13 @@
     }
   }
   function drawCalmClock(s){const n=Math.max(0,Math.ceil(s));$('calmClock').textContent=`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;$('calmProgress').style.width=`${calmTotal?100*(calmTotal-n)/calmTotal:0}%`;}
-  $('calmVolume').addEventListener('input',()=>{$('volumeLabel').textContent=$('calmVolume').value+'%';if(audioContext&&audioMasterGain)audioMasterGain.gain.setTargetAtTime(Math.pow(Number($('calmVolume').value)/100,1.15)*.72,audioContext.currentTime,.18);});
+  $('calmVolume').addEventListener('input',()=>{$('volumeLabel').textContent=$('calmVolume').value+'%';if(audioContext&&audioMasterGain)audioMasterGain.gain.setTargetAtTime(Math.pow(Number($('calmVolume').value)/100,1.15)*.95,audioContext.currentTime,.18);});
   $('calmStart').addEventListener('click',async()=>{
-    if(calmTimer){return;}const mins=minuteValue('calmMinutes','calmCustom');calmTotal=mins*60;calmRemain=calmTotal;calmDeadline=Date.now()+calmTotal*1000;drawCalmClock(calmRemain);$('calmStatus').textContent='กำลังพัก';$('calmStart').disabled=true;$('calmHint').textContent='ปล่อยไหล่ให้สบาย หายใจตามจังหวะของตัวเอง';
+    if(calmTimer){return;}const mins=minuteValue('calmMinutes','calmCustom');calmSessionId=await startRewardSession('calm',mins);calmTotal=mins*60;calmRemain=calmTotal;calmDeadline=Date.now()+calmTotal*1000;drawCalmClock(calmRemain);$('calmStatus').textContent='กำลังพัก';$('calmStart').disabled=true;$('calmHint').textContent='ปล่อยไหล่ให้สบาย หายใจตามจังหวะของตัวเอง';
     try{await startAmbient();}catch{$('calmHint').textContent='เริ่มเสียงไม่ได้ แต่ตัวจับเวลายังทำงานได้';}
-    calmTimer=setInterval(()=>{calmRemain=Math.max(0,Math.ceil((calmDeadline-Date.now())/1000));drawCalmClock(calmRemain);if(calmRemain<=0){clearInterval(calmTimer);calmTimer=null;stopAmbient();$('calmStatus').textContent='พักครบแล้ว';$('calmHint').textContent='ขอบคุณที่ให้เวลาตัวเองได้พัก';$('calmStart').disabled=false;logActivity('calm','พักใจพร้อมเสียงบรรยากาศ',`${mins} นาที`);}},250);
+    calmTimer=setInterval(()=>{calmRemain=Math.max(0,Math.ceil((calmDeadline-Date.now())/1000));drawCalmClock(calmRemain);if(calmRemain<=0){clearInterval(calmTimer);calmTimer=null;stopAmbient();$('calmStatus').textContent='พักครบแล้ว';$('calmHint').textContent='ขอบคุณที่ให้เวลาตัวเองได้พัก';$('calmStart').disabled=false;logActivity('calm','พักใจพร้อมเสียงบรรยากาศ',`${mins} นาที`);const completedSessionId=calmSessionId;calmSessionId=null;completeRewardSession(completedSessionId);}},250);
   });
-  $('calmStop').addEventListener('click',()=>{if(calmTimer){clearInterval(calmTimer);calmTimer=null;}stopAmbient();$('calmStart').disabled=false;$('calmStatus').textContent='หยุดพักแล้ว';$('calmHint').textContent='คุณกลับมาเริ่มใหม่เมื่อพร้อมได้เสมอ';});
+  $('calmStop').addEventListener('click',()=>{if(calmTimer){clearInterval(calmTimer);calmTimer=null;}cancelRewardSession(calmSessionId);calmSessionId=null;stopAmbient();$('calmStart').disabled=false;$('calmStatus').textContent='หยุดพักแล้ว';$('calmHint').textContent='คุณกลับมาเริ่มใหม่เมื่อพร้อมได้เสมอ';});
 
   // ---------- Shared online leaderboard + server-verified star game ----------
   let gameSet=[],gameIndex=0,gameCorrect=0,gameRoundStars=0,gameAnswered=false,gameRoundId=null,gameAnswerBusy=false,gameAudioContext=null,gameAudioNodes=[];
@@ -238,17 +379,13 @@
   // Free-plan compatible realtime fallback: refresh shared rankings periodically.
   updateOnlineBadge(true);
   renderLeaderboard();
-  const leaderboardRefresh = window.setInterval(async()=>{
-    try { await renderLeaderboard(); updateOnlineBadge(true); }
-    catch { updateOnlineBadge(false); }
-  },15000);
 
 
   async function startGameMusic(){
     if(!$('gameMusicToggle').checked||gameAudioContext)return;
     const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
     gameAudioContext=new Ctx();await gameAudioContext.resume();
-    const master=gameAudioContext.createGain();master.gain.value=.025;master.connect(gameAudioContext.destination);gameAudioNodes.push(master);
+    const master=gameAudioContext.createGain();master.gain.value=.12;master.connect(gameAudioContext.destination);gameAudioNodes.push(master);
     const notes=[130.81,164.81,196,220,261.63];
     notes.forEach((freq,i)=>{const osc=gameAudioContext.createOscillator(),gain=gameAudioContext.createGain();osc.type='sine';osc.frequency.value=freq;gain.gain.value=i===0?.12:.045;osc.connect(gain);gain.connect(master);osc.start();gameAudioNodes.push(osc,gain);});
     const lfo=gameAudioContext.createOscillator(),depth=gameAudioContext.createGain();lfo.frequency.value=.08;depth.gain.value=.008;lfo.connect(depth);depth.connect(master.gain);lfo.start();gameAudioNodes.push(lfo,depth);
@@ -284,7 +421,7 @@
       const row=document.createElement('div');row.className='rank-row'+(item.isMe?' is-me':'');
       const rank=document.createElement('strong');rank.textContent=item.rank<=3?['🥇','🥈','🥉'][item.rank-1]:String(item.rank).padStart(2,'0');
       const name=document.createElement('span');name.className='rank-name';name.textContent=item.name+(item.isMe?' · คุณ':'');
-      const score=document.createElement('strong');score.className='rank-score';score.textContent=`${Number(item.points).toLocaleString('th-TH')} ⭐`;
+      const score=document.createElement('strong');score.className='rank-score';score.textContent=`${Number(item.points).toLocaleString('th-TH')} EXP · LV.${Number(item.level)||1}`;
       row.append(rank,name,score);box.appendChild(row);
     });
   }
@@ -300,7 +437,7 @@
       const result=await apiRequest(`/api/leaderboard?period=${leaderboardPeriod}`);
       renderLeaderboardRows(result.entries);
       const me=$('myRank');
-      if(result.me && result.me.points>0){me.innerHTML='';const label=document.createElement('span');label.className='small muted';label.textContent=leaderboardPeriod==='weekly'?'อันดับรายสัปดาห์ของคุณ':'อันดับตลอดกาลของคุณ';const value=document.createElement('strong');value.textContent=`อันดับ ${result.me.rank} · ${Number(result.me.points).toLocaleString('th-TH')} ⭐`;me.append(label,value);}
+      if(result.me && result.me.points>0){me.innerHTML='';const label=document.createElement('span');label.className='small muted';label.textContent=leaderboardPeriod==='weekly'?'อันดับรายสัปดาห์ของคุณ':'อันดับตลอดกาลของคุณ';const value=document.createElement('strong');value.textContent=`อันดับ ${result.me.rank} · ${Number(result.me.points).toLocaleString('th-TH')} EXP`;me.append(label,value);}
       else {me.innerHTML='';const label=document.createElement('span');label.className='small muted';label.textContent='อันดับของคุณ';const value=document.createElement('strong');value.textContent=currentUser?'ยังไม่มีคะแนน':'เข้าสู่ระบบเพื่อดูอันดับ';me.append(label,value);}
       const currentRank=result.me&&result.me.points>0?Number(result.me.rank):null;
       const currentPoints=result.me?Number(result.me.points):0;
@@ -310,7 +447,7 @@
         }else if(lastRankSnapshot.rank!==null&&currentRank!==null&&currentRank>lastRankSnapshot.rank){
           showRankNotice(`อันดับมีการเปลี่ยนแปลง ตอนนี้คุณอยู่อันดับ ${currentRank} · สู้ต่อได้เลย`);
         }else if(currentPoints>Number(lastRankSnapshot.points||0)){
-          showRankNotice(`⭐ คะแนนของคุณเพิ่มขึ้นเป็น ${currentPoints.toLocaleString('th-TH')} ดาว · อันดับ ${currentRank||'—'}`);
+          showRankNotice(`✨ EXP ของคุณเพิ่มขึ้นเป็น ${currentPoints.toLocaleString('th-TH')} · อันดับ ${currentRank||'—'}`);
         }else if(lastRankSnapshot.rank===null&&currentRank!==null){
           showRankNotice(`⭐ คุณเข้าสู่ตารางอันดับแล้ว · อันดับ ${currentRank}`);
         }
@@ -342,7 +479,11 @@
   }
   function applyServerStats(stats){
     if(!stats)return;
-    data.stars=Number(stats.stars)||0;data.currentStreak=Number(stats.currentStreak)||0;data.bestStreak=Number(stats.bestStreak)||0;data.games=Number(stats.games)||0;data.rankingScore=data.stars;
+    data.stars=Number(stats.totalStars??stats.total_stars??stats.stars??data.stars)||0;
+    data.currentStreak=Number(stats.currentStreak??stats.current_streak??data.currentStreak)||0;
+    data.bestStreak=Number(stats.bestStreak??stats.best_streak??data.bestStreak)||0;
+    data.games=Number(stats.games??stats.total_games??data.games)||0;data.rankingScore=data.stars;
+    if(stats.totalXp!==undefined||stats.total_xp!==undefined||stats.totalCoins!==undefined||stats.total_coins!==undefined)applyGamificationStats(stats);
     writeJSON(userDataKey(),data);renderDashboard();renderGameStats();
   }
   $('gameBegin').addEventListener('click',async()=>{
@@ -365,7 +506,8 @@
       const q=gameSet[gameIndex];gameAnswerBusy=true;$('gameNext').disabled=true;$('gameFeedback').textContent='กำลังตรวจคำตอบ…';
       try{
         const result=await apiRequest(`/api/game/${encodeURIComponent(gameRoundId)}/answer`,{method:'POST',body:{questionId:q.id,choiceIndex:Number(selected.value)}});
-        gameAnswered=true;if(result.correct)gameCorrect++;gameRoundStars+=result.starsEarned;data.currentStreak=result.streak;
+        gameAnswered=true;if(result.correct)gameCorrect++;gameRoundStars+=result.starsEarned;data.currentStreak=result.streak;if(result.stats)applyServerStats(result.stats);
+        if(result.xpEarned||result.coinsEarned)showRewardToast({xp:result.xpEarned||0,coins:result.coinsEarned||0,message:'⭐ ตอบถูก รับรางวัลทันที'});
         document.querySelectorAll('input[name="gameAnswer"]').forEach(r=>{r.disabled=true;r.closest('.question-option').classList.toggle('answer-correct',Number(r.value)===result.correctIndex);r.closest('.question-option').classList.toggle('answer-wrong',r.checked&&!result.correct);});
         const bonus=result.starsEarned?` · +${result.starsEarned} ดาว${result.starsEarned>({easy:1,medium:2,hard:3}[q.difficulty]||2)?' รวมโบนัสสตรีกแล้ว':''}`:'';
         $('gameFeedback').textContent=`${result.correct?'ถูกต้อง!':'ยังไม่ถูก'}${bonus} · คำตอบ: ${result.correctAnswer} · ${result.explanation}${result.correct?'': ' · สตรีกเริ่มนับใหม่ ดาวเดิมไม่หาย'}`;
@@ -380,12 +522,12 @@
     gameAnswerBusy=true;$('gameNext').disabled=true;$('gameFeedback').textContent='กำลังบันทึกคะแนนขึ้นอันดับออนไลน์…';
     try{
       const result=await apiRequest(`/api/game/${encodeURIComponent(gameRoundId)}/finish`,{method:'POST',body:{}});
-      applyServerStats(result.stats);checkBadges();stopGameMusic();
+      applyServerStats(result.stats);checkBadges();stopGameMusic();showRewardToast({xp:result.xpEarned||0,coins:result.coinsEarned||0,stars:result.starsEarned||0,message:'🏁 จบเกมดาว รับรางวัลเข้ากระเป๋าแล้ว'});
       const total=result.total,correct=result.correct,won=result.won;
       logActivity('game','เล่นเกมดาว',`${correct}/${total} ข้อถูก · +${result.starsEarned} ดาว · ${gameLevelNames[$('gameLevel').value]} · ${gameSubjectNames[$('gameSubject').value]}`);
       $('gameProgressLabel').textContent='สรุปผลรอบ';$('gameQuestion').textContent=`จบรอบแล้ว ${correct}/${total} ข้อ ${won?'ยอดเยี่ยม! 🎉':'ขอบคุณที่ฝึกฝน 🌱'}`;$('gameQuestion').classList.add('game-result-title');$('gameAnswers').replaceChildren();
-      $('gameFeedback').textContent=`ได้รับ ${result.starsEarned} ดาว · คะแนนบันทึกบนเซิร์ฟเวอร์แล้ว · อันดับจะอัปเดตให้ทุกคนแบบเรียลไทม์`;
-      $('gameNext').classList.add('hidden');gameSet=[];gameRoundId=null;$('gameBegin').dataset.playing='false';updateGameAvailability();renderLeaderboard();
+      $('gameFeedback').textContent=`ได้รับ ${result.starsEarned} ดาว · +${result.xpEarned||0} EXP · +${result.coinsEarned||0} เหรียญ · อันดับรีเฟรชทุก 15 วินาที`;
+      $('gameNext').classList.add('hidden');gameSet=[];gameRoundId=null;$('gameBegin').dataset.playing='false';updateGameAvailability();renderLeaderboard();refreshDailyPanel();
     }catch(error){$('gameFeedback').textContent=error.message||'บันทึกคะแนนไม่สำเร็จ กรุณาลองใหม่';}
     finally{gameAnswerBusy=false;$('gameNext').disabled=false;}
   });
@@ -494,7 +636,7 @@
   const subjectNames={all:'รวมทุกวิชา',math:'คณิตศาสตร์',science:'วิทยาศาสตร์',thai:'ภาษาไทย',english:'ภาษาอังกฤษ',social:'สังคมศึกษา',iq:'เชาวน์ปัญญา (IQ)'};
   const levelNames={primary:'ประถมศึกษา',secondary:'มัธยมศึกษา',university:'มหาวิทยาลัย'};
   const difficultyNames={all:'ทุกระดับ',easy:'พื้นฐาน',medium:'ปานกลาง',hard:'ท้าทาย'};
-  let quizSet=[],quizIndex=0,quizScore=0,quizWaiting=false,quizResults=[];
+  let quizSet=[],quizIndex=0,quizScore=0,quizWaiting=false,quizResults=[],quizRoundId=null,quizBusy=false;
   function availableQuizQuestions(){
     const level=$('quizLevel').value,subject=$('quizSubject').value,difficulty=$('quizDifficulty').value;
     return questionBank.filter(q=>q.level===level&&(subject==='all'||q.subject===subject)&&(difficulty==='all'||q.difficulty===difficulty));
@@ -542,56 +684,70 @@
     $('quizFeedback').textContent='เลือกคำตอบที่คิดว่าถูก แล้วกด “ส่งคำตอบ”';
     $('quizNext').classList.remove('hidden');$('quizNext').textContent='ส่งคำตอบ';quizWaiting=false;
   }
-  $('quizStart').addEventListener('click',()=>{
-    const available=availableQuizQuestions(),requested=Number($('quizCount').value);
-    if(!available.length){$('quizFeedback').textContent='ยังไม่มีโจทย์สำหรับตัวเลือกนี้ ลองเปลี่ยนระดับหรือวิชา';return;}
-    quizSet=shuffle(available).slice(0,Math.min(requested,available.length));quizIndex=0;quizScore=0;quizResults=[];
-    showQuizQuestion();
-    if(quizSet.length<requested)$('quizFeedback').textContent=`ชุดนี้มีโจทย์ ${quizSet.length} ข้อ จะแสดงทั้งหมดที่มีในขณะนี้`;
+  $('quizStart').addEventListener('click',async()=>{
+    if(!currentUser){showAuthMode('login');$('authMessage').textContent='เข้าสู่ระบบก่อนเพื่อรับ EXP และบันทึกผลแบบทดสอบ';$('authModal').showModal();return;}
+    const requested=Number($('quizCount').value);
+    const selection={level:$('quizLevel').value,subject:$('quizSubject').value,difficulty:$('quizDifficulty').value,count:requested,mode:'quiz'};
+    $('quizStart').disabled=true;$('quizFeedback').textContent='กำลังเตรียมแบบทดสอบจากเซิร์ฟเวอร์…';
+    try{
+      const result=await apiRequest('/api/game/start',{method:'POST',body:selection});
+      quizRoundId=result.roundId;quizSet=result.questions;quizIndex=0;quizScore=0;quizResults=[];quizWaiting=false;
+      showQuizQuestion();$('quizSubjectLabel').textContent=levelNames[selection.level]+' · '+subjectNames[selection.subject];
+      if(quizSet.length<requested)$('quizFeedback').textContent='ชุดนี้มีโจทย์ '+quizSet.length+' ข้อ จะแสดงทั้งหมดที่มีในขณะนี้';
+    }catch(error){$('quizFeedback').textContent=error.message||'เริ่มแบบทดสอบไม่สำเร็จ';}
+    finally{$('quizStart').disabled=false;updateQuizAvailability();}
   });
-  $('quizNext').addEventListener('click',()=>{
+  $('quizNext').addEventListener('click',async()=>{
+    if(quizBusy)return;
     if(!quizWaiting){
       const checked=document.querySelector('input[name="quizChoice"]:checked');
       if(!checked){$('quizFeedback').textContent='เลือกคำตอบก่อนนะ';return;}
-      const q=quizSet[quizIndex],choice=Number(checked.value),correct=choice===q.answer;
-      if(correct)quizScore++;
-      quizResults.push({q,choice,correct});
-      document.querySelectorAll('input[name="quizChoice"]').forEach(el=>el.disabled=true);
-      $('quizFeedback').textContent=`${correct?'ถูกต้อง เก่งมาก':'ยังไม่ถูก ไม่เป็นไรนะ'} · ${q.why}`;
-      $('quizProgressFill').style.width=`${((quizIndex+1)/quizSet.length)*100}%`;
-      $('quizNext').textContent=quizIndex===quizSet.length-1?'ดูผลการฝึก':'ข้อถัดไป';quizWaiting=true;return;
+      const q=quizSet[quizIndex],choice=Number(checked.value);
+      quizBusy=true;$('quizNext').disabled=true;$('quizFeedback').textContent='กำลังตรวจคำตอบจากเซิร์ฟเวอร์…';
+      try{
+        const result=await apiRequest('/api/game/'+encodeURIComponent(quizRoundId)+'/answer',{method:'POST',body:{questionId:q.id,choiceIndex:choice}});
+        const correct=!!result.correct;if(correct)quizScore++;
+        quizResults.push({q,choice,correct,correctAnswer:result.correctAnswer,explanation:result.explanation});
+        document.querySelectorAll('input[name="quizChoice"]').forEach(el=>{el.disabled=true;el.closest('.question-option').classList.toggle('answer-correct',Number(el.value)===result.correctIndex);el.closest('.question-option').classList.toggle('answer-wrong',el.checked&&!correct);});
+        if(result.stats)applyServerStats(result.stats);
+        if(result.xpEarned||result.coinsEarned)showRewardToast({xp:result.xpEarned||0,coins:result.coinsEarned||0,message:'📚 ตอบถูก รับ EXP และเหรียญทันที'});
+        $('quizFeedback').textContent=(correct?'ถูกต้อง เก่งมาก':'ยังไม่ถูก ไม่เป็นไรนะ')+(result.xpEarned?' · +'+result.xpEarned+' EXP':'')+' · '+result.explanation;
+        $('quizProgressFill').style.width=(((quizIndex+1)/quizSet.length)*100)+'%';
+        $('quizNext').textContent=quizIndex===quizSet.length-1?'ดูผลและรับโบนัส':'ข้อถัดไป';quizWaiting=true;
+        await refreshDailyPanel();
+      }catch(error){$('quizFeedback').textContent=error.message||'ตรวจคำตอบไม่สำเร็จ กรุณาลองอีกครั้ง';}
+      finally{quizBusy=false;$('quizNext').disabled=false;}
+      return;
     }
     if(quizIndex<quizSet.length-1){quizIndex++;showQuizQuestion();return;}
-    data.quizRuns++;data.quizCorrect+=quizScore;checkBadges();
-    const level=$('quizLevel').value,subject=$('quizSubject').value,difficulty=$('quizDifficulty').value;
-    logActivity('quiz','ทำแบบทดสอบ',`${quizScore}/${quizSet.length} คะแนน · ${levelNames[level]} · ${subjectNames[subject]} · ${difficultyNames[difficulty]}`);
-    saveUserData();$('quizProgress').textContent='สรุปผล';$('quizProgressFill').style.width='100%';$('quizSubjectLabel').textContent='ทำครบแล้ว';
-    const area=$('quizQuestionArea');area.replaceChildren();
-    const result=document.createElement('div');result.className='quiz-placeholder';
-    const icon=document.createElement('div');icon.className='quiz-placeholder-icon';icon.textContent=quizScore===quizSet.length?'🏆':'🌱';
-    const score=document.createElement('div');score.className='score-ring';score.textContent=`${quizScore}/${quizSet.length}`;
-    const title=document.createElement('h3');title.textContent=quizScore===quizSet.length?'ยอดเยี่ยมมาก!':quizScore>=quizSet.length/2?'ทำได้ดีมาก':'ฝึกต่ออีกนิดนะ';title.style.marginTop='12px';
-    const desc=document.createElement('p');desc.textContent='ทบทวนคำอธิบายด้านล่าง แล้วค่อยลองชุดใหม่ในจังหวะของคุณ';
-    result.append(icon,score,title,desc);area.appendChild(result);
-    quizResults.forEach((r,i)=>{
-      const item=document.createElement('div');item.className='card white';item.style.marginTop='9px';
-      const qText=document.createElement('p');qText.className='small';qText.style.fontWeight='700';qText.textContent=`${i+1}. ${r.correct?'✓':'✕'} ${r.q.q}`;
-      const answer=document.createElement('p');answer.className='small muted';answer.style.marginTop='6px';answer.textContent=`คำตอบ: ${r.q.opts[r.q.answer]} · ${r.q.why}`;
-      item.append(qText,answer);area.appendChild(item);
-    });
-    $('quizFeedback').textContent='บันทึกผลการฝึกไว้ในกิจกรรมวันนี้แล้ว';$('quizNext').classList.add('hidden');
+    quizBusy=true;$('quizNext').disabled=true;$('quizFeedback').textContent='กำลังสรุปผลและบันทึกรางวัล…';
+    try{
+      const final=await apiRequest('/api/game/'+encodeURIComponent(quizRoundId)+'/finish',{method:'POST',body:{}});
+      applyServerStats(final.stats);
+      if(final.xpEarned||final.coinsEarned)showRewardToast({xp:final.xpEarned||0,coins:final.coinsEarned||0,message:final.won?'🏆 ทำแบบทดสอบครบ รับโบนัสพิเศษ!':'🎉 รับโบนัสจบแบบทดสอบแล้ว'});
+      quizRoundId=null;data.quizRuns++;data.quizCorrect+=quizScore;checkBadges();
+      const level=$('quizLevel').value,subject=$('quizSubject').value,difficulty=$('quizDifficulty').value;
+      logActivity('quiz','ทำแบบทดสอบ',quizScore+'/'+quizSet.length+' คะแนน · '+levelNames[level]+' · '+subjectNames[subject]+' · '+difficultyNames[difficulty]);
+      saveUserData();$('quizProgress').textContent='สรุปผล';$('quizProgressFill').style.width='100%';$('quizSubjectLabel').textContent='ทำครบแล้ว';
+      const area=$('quizQuestionArea');area.replaceChildren();
+      const result=document.createElement('div');result.className='quiz-placeholder';
+      const icon=document.createElement('div');icon.className='quiz-placeholder-icon';icon.textContent=quizScore===quizSet.length?'🏆':'🌱';
+      const score=document.createElement('div');score.className='score-ring';score.textContent=quizScore+'/'+quizSet.length;
+      const title=document.createElement('h3');title.textContent=quizScore===quizSet.length?'ยอดเยี่ยมมาก!':quizScore>=quizSet.length/2?'ทำได้ดีมาก':'ฝึกต่ออีกนิดนะ';title.style.marginTop='12px';
+      const desc=document.createElement('p');desc.textContent='ได้รับโบนัสจบรอบ +'+(final.xpEarned||0)+' EXP · +'+(final.coinsEarned||0)+' เหรียญ';
+      result.append(icon,score,title,desc);area.appendChild(result);
+      quizResults.forEach((item,i)=>{
+        const card=document.createElement('div');card.className='card white';card.style.marginTop='9px';
+        const qText=document.createElement('p');qText.className='small';qText.style.fontWeight='700';qText.textContent=(i+1)+'. '+(item.correct?'✓':'✕')+' '+item.q.q;
+        const answer=document.createElement('p');answer.className='small muted';answer.style.marginTop='6px';answer.textContent='คำตอบ: '+item.correctAnswer+' · '+item.explanation;
+        card.append(qText,answer);area.appendChild(card);
+      });
+      $('quizFeedback').textContent='ผลการฝึกและรางวัลบันทึกบนเซิร์ฟเวอร์แล้ว';$('quizNext').classList.add('hidden');
+      await refreshDailyPanel();renderLeaderboard();
+    }catch(error){$('quizFeedback').textContent=error.message||'บันทึกผลแบบทดสอบไม่สำเร็จ กรุณาลองอีกครั้ง';}
+    finally{quizBusy=false;$('quizNext').disabled=false;}
   });
   updateQuizAvailability();
-
-  // ---------- Original mindful digital tools ----------
-  $('scrollHours').addEventListener('input',()=>{const h=Math.max(0,Math.min(24,Number($('scrollHours').value)||0)),yr=h*365;$('yearHours').textContent=Math.round(yr);$('books').textContent=Math.floor(yr/20);$('yearDays').textContent=(yr/24).toFixed(1);});
-  const bait=['ด่วน','ช็อก','แชร์ด่วน','ห้ามพลาด','ความลับ','รู้แล้วต้องอึ้ง','เปิดโปง','ก่อนถูกลบ','เหลือเชื่อ','คลิกเลย'];
-  $('analyzeNews').addEventListener('click',()=>{const t=$('newsText').value.trim();if(!t){$('newsText').focus();return;}const found=bait.filter(w=>t.toLowerCase().includes(w.toLowerCase()));const repetitive=['ในยุคปัจจุบัน','โดยสรุปแล้ว','สิ่งสำคัญที่ควรทราบ','นอกจากนี้แล้ว'].filter(w=>t.includes(w));let score=Math.max(0,85-found.length*9-repetitive.length*5-(/!!+|ด่วน!!/.test(t)?10:0));$('newsScore').textContent=score;$('newsFindings').textContent=(found.length?`พบคำเร้าอารมณ์: ${found.join('、')} · `:'ไม่พบคำเร้าอารมณ์ตามรายการ · ')+(repetitive.length?`พบวลีทั่วไปซ้ำ: ${repetitive.join('、')}`:'ไม่พบวลีซ้ำที่กำหนด')+' · ควรตรวจสอบแหล่งข่าว วันที่ และหลักฐานเพิ่มเติม';$('newsResult').classList.remove('hidden');logActivity('tool','วิเคราะห์ข้อความข่าว',`คะแนนเบื้องต้น ${score}/100`);});
-  $('imageFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];$('fileInfo').textContent=f?`${f.name} · ${(f.size/1024).toFixed(1)} KB · ${f.type||'ไม่ระบุชนิด'} · แก้ไขล่าสุด ${new Date(f.lastModified).toLocaleString('th-TH')} · ไม่ได้อัปโหลด`: 'ยังไม่ได้เลือกไฟล์';if(f)logActivity('tool','อ่านข้อมูลไฟล์ภาพ',f.name);});
-  const fillerRx=/(?:สวัสดีครับ|สวัสดีค่ะ|รบกวนช่วย|กรุณาช่วย|ช่วยกรุณา|ได้ไหมครับ|ได้ไหมคะ|please|kindly|if you don't mind)/gi;
-  let optimized='';
-  $('optimizePrompt').addEventListener('click',()=>{const original=$('promptInput').value;if(!original.trim()){$('promptInput').focus();return;}optimized=original.replace(fillerRx,' ').replace(/(?:อย่างละเอียดและเข้าใจง่าย|ในรายละเอียดเพิ่มเติมอีกด้วย)/g,' ').replace(/[ \t]{2,}/g,' ').replace(/\s+([,.!?ๆ])/g,'$1').trim();const before=(original.match(/[\p{L}\p{N}]+/gu)||[]).length,after=(optimized.match(/[\p{L}\p{N}]+/gu)||[]).length,saved=before?Math.round((before-after)/before*100):0;const tokens=Math.max(0,Math.round((before-after)*1.3));$('savedPercent').textContent=saved+'%';$('savedTokens').textContent=tokens;$('savedResourceEstimate').textContent=`${(tokens*0.0002).toFixed(4)} Wh · ${(tokens*0.0005).toFixed(3)} ml (ประมาณการ)`;$('optimizedText').textContent=optimized;$('ecoResult').classList.remove('hidden');logActivity('tool','ปรับพรอมป์ AI',`ลดจำนวนคำประมาณ ${saved}%`);});
-  $('copyPrompt').addEventListener('click',async()=>{if(!optimized)return;try{await navigator.clipboard.writeText(optimized);$('copyPrompt').textContent='คัดลอกแล้ว';}catch{$('copyPrompt').textContent='คัดลอกไม่ได้';}setTimeout(()=>$('copyPrompt').textContent='คัดลอกข้อความ',1400);});
 
   // ---------- Shared server accounts (same account works across devices) ----------
   let authMode='login';
@@ -633,7 +789,7 @@
       currentUser={id:result.user.id,email:result.user.email,name:result.user.name};
       loadUserData();applyServerStats(result.user.stats);updateAuthUI();$('authMessage').textContent='เข้าสู่ระบบสำเร็จ';
       $('authForm').classList.add('hidden');$('accountSummary').classList.remove('hidden');$('accountSummary').textContent=`เข้าสู่ระบบแล้วในชื่อ ${currentUser.name} · ${currentUser.email}`;$('logoutButton').classList.remove('hidden');
-      renderLeaderboard();
+      renderLeaderboard();refreshDailyPanel();
       window.setTimeout(()=>{if($('authModal').open)$('authModal').close();},250);
     }catch(error){$('authMessage').textContent=error.message||'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่';}
     finally{$('authSubmit').disabled=false;}
@@ -641,7 +797,7 @@
   $('logoutButton').addEventListener('click',async()=>{
     try{await apiRequest('/api/auth/logout',{method:'POST',body:{}});}catch{}
     try { sessionStorage.removeItem(AUTH_TOKEN_KEY); } catch {}
-    currentUser=null;loadUserData();updateAuthUI();$('authForm').classList.remove('hidden');$('accountSummary').classList.add('hidden');$('authModal').close();renderLeaderboard();
+    currentUser=null;loadUserData();updateAuthUI();refreshDailyPanel();$('authForm').classList.remove('hidden');$('accountSummary').classList.add('hidden');$('authModal').close();renderLeaderboard();
   });
   async function restoreSession(){
     try {
@@ -657,12 +813,12 @@
       currentUser={id:result.user.id,email:result.user.email,name:result.user.name};
       loadUserData();applyServerStats(result.user.stats);
     }catch{currentUser=null;loadUserData();}
-    updateAuthUI();renderLeaderboard();
+    updateAuthUI();renderLeaderboard();await refreshDailyPanel();
   }
 
   // ---------- Initial render ----------
   restoreSession();updateGameAvailability();renderLeaderboard();
   // Supabase Free uses lightweight polling instead of a paid realtime subscription.
-  window.setInterval(()=>{if(document.visibilityState==='visible')renderLeaderboard({announce:true});},15000);
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')renderLeaderboard();});
-  window.addEventListener('beforeunload',()=>{if(calmTimer){clearInterval(calmTimer);stopAmbient();}if(focusTimer)clearInterval(focusTimer);stopGameMusic();});
+  window.setInterval(()=>{if(document.visibilityState==='visible'){renderLeaderboard({announce:true});refreshDailyPanel();}},15000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){renderLeaderboard();refreshDailyPanel();}});
+  window.addEventListener('beforeunload',()=>{stopMoodCamera();if(calmTimer){clearInterval(calmTimer);cancelRewardSession(calmSessionId);stopAmbient();}if(focusTimer){clearInterval(focusTimer);cancelRewardSession(focusSessionId);}stopGameMusic();});

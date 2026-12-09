@@ -581,3 +581,47 @@ html[data-theme="dark"] .quiz-banner h3 { color:#EAF1D2; }
   .quiz-paper { min-height: 420px; }
   .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+
+/* ---------- Daily gamification, rewards and camera ---------- */
+.gamification-panel{margin:0 0 18px;padding:18px}
+.gamification-head,.quest-heading,.checkin-row,.xp-meta{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.level-chip{display:inline-flex;align-items:center;justify-content:center;min-width:76px;padding:9px 13px;border-radius:999px;background:var(--accent-soft,#e9f2ec);color:var(--accent,#28664a);font-weight:800}
+.gamification-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0}
+.gamification-stats>div{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line,#dce5df);border-radius:13px}
+.gamification-stats strong{font-size:20px}
+.xp-meta{font-size:12px;color:var(--muted,#66756d);margin-bottom:7px}
+.xp-track,.quest-progress{height:9px;overflow:hidden;border-radius:999px;background:var(--line,#e2e9e4)}
+.xp-track>div,.quest-progress>div{height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#4d9b72,#83c99b);transition:width .35s ease}
+.checkin-row{margin-top:16px;padding:13px;border-radius:14px;background:var(--surface-soft,#f3f7f4)}
+.checkin-row p{margin-top:4px}
+.quest-heading{margin-bottom:10px}
+.daily-quest-list{display:grid;gap:9px}
+.quest-item{padding:12px;border:1px solid var(--line,#e0e7e2);border-radius:13px;background:var(--surface,#fff)}
+.quest-item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.quest-item-title{font-weight:700;font-size:14px}
+.quest-item-description{margin-top:3px;color:var(--muted,#66756d);font-size:12px}
+.quest-item-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;font-size:12px;color:var(--muted,#66756d)}
+.quest-item .quest-progress{margin-top:8px;height:7px}
+.quest-claim{padding:6px 11px;font-size:12px;white-space:nowrap}
+.quest-done{color:#29845b;font-weight:700;font-size:12px;white-space:nowrap}
+.mood-camera-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px}
+.mood-camera-tools p{flex:1 1 180px}
+.mood-photo-preview,.diary-photo{display:block;max-width:100%;max-height:340px;object-fit:cover;border-radius:14px;margin-top:10px}
+.mood-photo-preview{width:180px;height:180px}
+.diary-photo{width:100%;margin:14px 0}
+.camera-video{display:block;width:100%;max-height:60vh;min-height:220px;object-fit:cover;background:#111;border-radius:14px}
+.reward-toast{position:fixed;z-index:9999;left:50%;bottom:22px;transform:translate(-50%,18px);width:min(92vw,440px);padding:14px 17px;border-radius:16px;background:#183d2e;color:#fff;box-shadow:0 12px 36px #0003;text-align:center;font-weight:700;opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease}
+.reward-toast.visible{opacity:1;transform:translate(-50%,0)}
+.rank-level{display:inline-flex;align-items:center;margin-right:8px;padding:3px 7px;border-radius:99px;background:var(--accent-soft,#e9f2ec);color:var(--accent,#28664a);font-size:11px;font-weight:800;white-space:nowrap}
+.rank-score{white-space:nowrap}
+@media(max-width:600px){
+ .gamification-panel{padding:14px}
+ .gamification-stats{gap:7px}
+ .gamification-stats>div{padding:9px}
+ .gamification-stats strong{font-size:17px}
+ .checkin-row{align-items:flex-start;flex-direction:column}
+ .checkin-row button{width:100%}
+ .quest-item-head{gap:6px}
+ .mood-photo-preview{width:100%;height:auto;max-height:280px}
+}

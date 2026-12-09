@@ -16,11 +16,24 @@ const authClient=createClient(url,anon,{auth:{persistSession:false}});
 const levels=["primary","secondary","university"];
 const subjects=["math","science","english","thai","social","iq","all"];
 const difficulties=["easy","medium","hard","all"];
+const bangkokDate=()=>{
+ const parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+ const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ return `${p.year}-${p.month}-${p.day}`;
+};
+const levelForXp=(xp:number)=>Math.floor(Math.sqrt(Math.max(0,xp)/100))+1;
+const dailyQuests=[
+ {id:"focus_25",title:"โฟกัส 25 นาที",description:"ทำ Focus Mode ให้ครบ 25 นาที",target:25,unit:"นาที",rewardXp:20,rewardCoins:10},
+ {id:"calm_10",title:"พักใจ 10 นาที",description:"ใช้ Calm Mode ให้ครบ 10 นาที",target:10,unit:"นาที",rewardXp:15,rewardCoins:8},
+ {id:"quiz_5",title:"ตอบถูก 5 ข้อ",description:"ตอบแบบทดสอบถูกต้อง 5 ข้อ",target:5,unit:"ข้อ",rewardXp:20,rewardCoins:10},
+ {id:"game_1",title:"เล่นเกมดาว 1 รอบ",description:"เล่นเกมดาวให้จบอย่างน้อย 1 รอบ",target:1,unit:"รอบ",rewardXp:15,rewardCoins:10},
+ {id:"mood_1",title:"เช็กอินอารมณ์",description:"บันทึกอารมณ์ของวันนี้",target:1,unit:"ครั้ง",rewardXp:10,rewardCoins:5}
+];
 Deno.serve(async req=>{
  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
  const path=new URL(req.url).searchParams.get("path")||"/";
  try {
-  if(path==="/api/health"&&req.method==="GET") return json({ok:true,service:"Solomon Supabase",version:"5.0.0",database:"connected"});
+  if(path==="/api/health"&&req.method==="GET") return json({ok:true,service:"Solomon Supabase",version:"5.3.0",database:"connected"});
   if(path==="/api/auth/register"&&req.method==="POST"){
    const b=await req.json(); const email=String(b.email||"").trim().toLowerCase(); const password=String(b.password||"");
    if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8||password.length>128)return fail("กรุณาตรวจสอบอีเมลและรหัสผ่าน (อย่างน้อย 8 ตัวอักษร)");
@@ -37,12 +50,53 @@ Deno.serve(async req=>{
   }
   const token=req.headers.get("authorization")?.replace(/^Bearer\s+/i,"");
   const {data:{user},error:authError}=await authClient.auth.getUser(token||"");
-  const protectedPath=path.startsWith("/api/game/")||path==="/api/me"||path==="/api/auth/logout";
+  const protectedPath=path.startsWith("/api/game/")||path==="/api/me"||path==="/api/auth/logout"||path==="/api/daily"||path==="/api/checkin"||path==="/api/activity"||path.startsWith("/api/session/")||path.startsWith("/api/quests/");
   if(protectedPath&&(!user||authError))return fail("กรุณาเข้าสู่ระบบก่อนใช้งาน",401);
   if(path==="/api/auth/logout"&&req.method==="POST")return json({ok:true});
   if(path==="/api/me"&&req.method==="GET"){
    const {data:p}=await admin.from("profiles").select("*").eq("id",user!.id).single();
    return json({user:{id:user!.id,email:user!.email,name:p.display_name,stats:p}});
+  }
+  if(path==="/api/daily"&&req.method==="GET"){
+   const date=bangkokDate();
+   const [{data:p,error:pe},{data:a,error:ae},{data:claims,error:ce}]=await Promise.all([
+    admin.from("profiles").select("*").eq("id",user!.id).single(),
+    admin.from("daily_activity").select("*").eq("user_id",user!.id).eq("activity_date",date).maybeSingle(),
+    admin.from("daily_quest_claims").select("quest_key").eq("user_id",user!.id).eq("quest_date",date)
+   ]);
+   if(pe)throw pe;if(ae)throw ae;if(ce)throw ce;
+   const claimed=new Set((claims||[]).map((x:any)=>x.quest_key));
+   const quests=dailyQuests.map(q=>{
+    const progress=q.id==="focus_25"?Number(a?.focus_minutes||0):q.id==="calm_10"?Number(a?.calm_minutes||0):q.id==="quiz_5"?Number(a?.quiz_correct||0):q.id==="game_1"?Number(a?.game_rounds_completed||0):Number(a?.mood_entries||0);
+    return {...q,progress:Math.min(progress,q.target),completed:progress>=q.target,claimed:claimed.has(q.id)};
+   });
+   return json({date,profile:{totalXp:p.total_xp,totalCoins:p.total_coins,totalStars:p.total_stars,level:levelForXp(Number(p.total_xp||0)),loginStreak:p.login_streak,bestLoginStreak:p.best_login_streak},checkinAvailable:p.last_checkin_date!==date,quests});
+  }
+  if(path==="/api/checkin"&&req.method==="POST"){
+   const {data,error}=await admin.rpc("claim_solomon_checkin",{p_user_id:user!.id});if(error)throw error;return json(data);
+  }
+  if(path.startsWith("/api/quests/")&&path.endsWith("/claim")&&req.method==="POST"){
+   const questKey=path.split("/")[3];const {data,error}=await admin.rpc("claim_solomon_quest",{p_user_id:user!.id,p_quest_key:questKey});if(error)throw error;if(!data.ok)return fail(data.error||"รับรางวัลภารกิจไม่สำเร็จ",400);return json(data);
+  }
+  if(path==="/api/activity"&&req.method==="POST"){
+   const b=await req.json();if(b.type!=="mood")return fail("กิจกรรมนี้ไม่รองรับ");
+   const date=bangkokDate();
+   const {data,error}=await admin.rpc("apply_solomon_reward",{p_user_id:user!.id,p_event_key:"mood:"+date,p_event_type:"mood_checkin",p_xp:5,p_coins:2,p_activity_type:"mood",p_amount:1});
+   if(error)throw error;return json(data);
+  }
+  if(path==="/api/session/start"&&req.method==="POST"){
+   const b=await req.json(),kind=String(b.type||""),minutes=Number(b.minutes);
+   if(!["focus","calm"].includes(kind)||!Number.isInteger(minutes)||minutes<1||minutes>180)return fail("รูปแบบเวลาไม่ถูกต้อง");
+   const {data,error}=await admin.from("activity_sessions").insert({user_id:user!.id,session_type:kind,target_seconds:minutes*60}).select("id").single();
+   if(error)throw error;return json({sessionId:data.id,targetMinutes:minutes},201);
+  }
+  const sessionMatch=path.match(/^\/api\/session\/([0-9a-f-]+)\/(finish|cancel)$/i);
+  if(sessionMatch&&req.method==="POST"){
+   if(sessionMatch[2]==="cancel"){
+    const {data,error}=await admin.from("activity_sessions").update({status:"abandoned"}).eq("id",sessionMatch[1]).eq("user_id",user!.id).eq("status","started").select("id").maybeSingle();
+    if(error)throw error;return json({ok:true,cancelled:!!data});
+   }
+   const {data,error}=await admin.rpc("complete_solomon_session",{p_user_id:user!.id,p_session_id:sessionMatch[1]});if(error)throw error;if(!data.ok)return fail(data.error||"บันทึกช่วงกิจกรรมไม่สำเร็จ",400);return json(data);
   }
   if(path==="/api/leaderboard"&&req.method==="GET"){
    const period=new URL(req.url).searchParams.get("period")==="weekly"?"weekly":"alltime";
@@ -57,13 +111,13 @@ Deno.serve(async req=>{
    const {data,error}=await q;if(error)throw error;return json({count:data.length});
   }
   if(path==="/api/game/start"&&req.method==="POST"){
-   const b=await req.json();const {level,subject="all",difficulty="all",count=5}=b;
-   if(!levels.includes(level)||!subjects.includes(subject)||!difficulties.includes(difficulty)||![5,10,15].includes(Number(count)))return fail("กรุณาเลือกระดับ วิชา ความยาก และจำนวนข้อให้ถูกต้อง");
+   const b=await req.json();const {level,subject="all",difficulty="all",count=5,mode="star"}=b;
+   if(!["star","quiz"].includes(mode)||!levels.includes(level)||!subjects.includes(subject)||!difficulties.includes(difficulty)||![5,10,15].includes(Number(count)))return fail("กรุณาเลือกระดับ วิชา ความยาก และจำนวนข้อให้ถูกต้อง");
    let q=admin.from("questions").select("*").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);
    const {data:pool,error}=await q;if(error)throw error;if(!pool?.length)return fail("ไม่มีโจทย์ในตัวเลือกนี้",404);
    const selected=pool.sort(()=>Math.random()-.5).slice(0,Number(count));
-   const {data:round,error:re}=await admin.from("game_rounds").insert({user_id:user!.id,questions:selected,level,subject,difficulty}).select("id").single();if(re)throw re;
-   return json({roundId:round.id,questions:selected.map((x:any)=>({id:x.id,q:x.q,opts:x.opts,difficulty:x.difficulty,subject:x.subject})),total:selected.length,level,subject,difficulty});
+   const {data:round,error:re}=await admin.from("game_rounds").insert({user_id:user!.id,questions:selected,level,subject,difficulty,game_type:mode}).select("id").single();if(re)throw re;
+   return json({roundId:round.id,mode,questions:selected.map((x:any)=>({id:x.id,q:x.q,opts:x.opts,difficulty:x.difficulty,subject:x.subject})),total:selected.length,level,subject,difficulty});
   }
   const match=path.match(/^\/api\/game\/([0-9a-f-]+)\/(answer|finish)$/i);
   if(match&&req.method==="POST"){
@@ -76,17 +130,30 @@ Deno.serve(async req=>{
     const correct=choice===q.answer;answers.push({correct,choiceIndex:choice});
     const {error:ue}=await admin.from("game_rounds").update({answers}).eq("id",id);if(ue)throw ue;
     let streak=r.streak_at_start;for(const a of answers)streak=a.correct?streak+1:0;
-    let stars=correct?({easy:1,medium:2,hard:3}[q.difficulty]||2):0;if(correct&&streak%3===0)stars+=2;if(correct&&streak%5===0)stars+=3;
-    return json({questionId:q.id,correct,correctIndex:q.answer,correctAnswer:q.opts[q.answer],explanation:q.why,starsEarned:stars,streak,answered:answers.length,total:qs.length,isLast:answers.length===qs.length});
+    let stars=r.game_type==="star"&&correct?({easy:1,medium:2,hard:3}[q.difficulty]||2):0;if(r.game_type==="star"&&correct&&streak%3===0)stars+=2;if(r.game_type==="star"&&correct&&streak%5===0)stars+=3;
+    let xpEarned=0,coinsEarned=0,rewardStats=null;
+    if(correct){
+     xpEarned=5+(streak>0&&streak%3===0?5:0);coinsEarned=2+(streak>0&&streak%5===0?3:0);
+     const {data:reward,error:rewardError}=await admin.rpc("apply_solomon_reward",{p_user_id:user!.id,p_event_key:"answer:"+id+":"+answers.length,p_event_type:r.game_type+"_answer",p_xp:xpEarned,p_coins:coinsEarned,p_activity_type:r.game_type==="quiz"?"quiz_correct":null,p_amount:r.game_type==="quiz"?1:0});
+     if(rewardError)throw rewardError;rewardStats=reward?.stats;
+     if(reward&&!reward.applied){xpEarned=0;coinsEarned=0;}
+    }
+    return json({questionId:q.id,correct,correctIndex:q.answer,correctAnswer:q.opts[q.answer],explanation:q.why,starsEarned:stars,streak,answered:answers.length,total:qs.length,isLast:answers.length===qs.length,xpEarned,coinsEarned,stats:rewardStats});
    }
    if(answers.length!==qs.length)return fail("กรุณาตอบคำถามให้ครบก่อนสรุปรอบ",409);
-   let streak=r.streak_at_start,stars=0,best=0;for(let i=0;i<answers.length;i++){if(answers[i].correct){streak++;best=Math.max(best,streak);stars+=({easy:1,medium:2,hard:3}[qs[i].difficulty]||2);if(streak%3===0)stars+=2;if(streak%5===0)stars+=3;}else streak=0;}
+   let streak=r.streak_at_start,stars=0,best=0;for(let i=0;i<answers.length;i++){if(answers[i].correct){streak++;best=Math.max(best,streak);if(r.game_type==="star"){stars+=({easy:1,medium:2,hard:3}[qs[i].difficulty]||2);if(streak%3===0)stars+=2;if(streak%5===0)stars+=3;}}else streak=0;}
    const correct=answers.filter(a=>a.correct).length;
+   const finishXp=r.game_type==="quiz"&&correct===qs.length?20:10;
+   const finishCoins=r.game_type==="quiz"&&correct===qs.length?10:5;
+   const {data:finishReward,error:finishRewardError}=await admin.rpc("apply_solomon_reward",{p_user_id:user!.id,p_event_key:"round-finish:"+id,p_event_type:r.game_type+"_finish",p_xp:finishXp,p_coins:finishCoins,p_activity_type:r.game_type==="quiz"?"quiz_completed":"game_completed",p_amount:1});
+   if(finishRewardError)throw finishRewardError;
    const {data:p,error:pe}=await admin.from("profiles").select("*").eq("id",user!.id).single();if(pe)throw pe;
-   const {error:up}=await admin.from("profiles").update({total_stars:p.total_stars+stars,current_streak:streak,best_streak:Math.max(p.best_streak,best),total_games:p.total_games+1,total_correct:p.total_correct+correct,total_questions:p.total_questions+qs.length}).eq("id",user!.id);if(up)throw up;
-   const {error:se}=await admin.from("score_events").insert({user_id:user!.id,stars,level:r.level,subject:r.subject,difficulty:r.difficulty,correct,total:qs.length});if(se)throw se;
+   const {data:updated,error:up}=await admin.from("profiles").update({total_stars:p.total_stars+stars,current_streak:streak,best_streak:Math.max(p.best_streak,best),total_games:p.total_games+(r.game_type==="star"?1:0),total_correct:p.total_correct+correct,total_questions:p.total_questions+qs.length}).eq("id",user!.id).select("*").single();if(up)throw up;
+   if(r.game_type==="star"){
+     const {error:se}=await admin.from("score_events").insert({user_id:user!.id,stars,level:r.level,subject:r.subject,difficulty:r.difficulty,correct,total:qs.length});if(se)throw se;
+   }
    await admin.from("game_rounds").delete().eq("id",id);
-   return json({correct,total:qs.length,starsEarned:stars,won:correct>=Math.ceil(qs.length*.8),stats:{totalStars:p.total_stars+stars,currentStreak:streak,bestStreak:Math.max(p.best_streak,best)}});
+   return json({mode:r.game_type,correct,total:qs.length,starsEarned:stars,xpEarned:finishReward?.xpEarned||0,coinsEarned:finishReward?.coinsEarned||0,won:correct>=Math.ceil(qs.length*.8),stats:{totalStars:updated.total_stars,currentStreak:streak,bestStreak:Math.max(updated.best_streak,best),games:updated.total_games,totalXp:updated.total_xp,totalCoins:updated.total_coins,level:levelForXp(Number(updated.total_xp)),loginStreak:updated.login_streak}});
   }
   return fail("ไม่พบ API ที่ร้องขอ",404);
  }catch(e){console.error(e);return fail("ระบบขัดข้องชั่วคราว กรุณาลองใหม่",500);}
