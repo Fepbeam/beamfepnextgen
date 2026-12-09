@@ -201,10 +201,53 @@
     $('moodConfirm').classList.remove('hidden');
   }));
   $('changeMood').addEventListener('click',()=>{$('moodConfirm').classList.add('hidden');pendingMood=null;document.querySelectorAll('.mood-choice').forEach(b=>b.classList.remove('selected'));});
-  $('confirmMood').addEventListener('click',()=>{
+  $('confirmMood').addEventListener('click',async()=>{
     if(!pendingMood)return;
     data.mood={date:todayKey(),value:pendingMood,emoji:moodInfo[pendingMood]};
     logActivity('mood','เช็กอินอารมณ์',`${moodInfo[pendingMood]} ${pendingMood}`);pendingMood=null;renderDashboard();
+    if(currentUser){
+      try{const reward=await apiRequest('/api/activity',{method:'POST',body:{type:'mood'}});
+        if(reward.applied){showRewardToast({xp:reward.xpEarned||0,coins:reward.coinsEarned||0,message:'💚 บันทึกอารมณ์วันนี้แล้ว'});if(reward.stats)applyGamificationStats(reward.stats);}
+        await refreshDailyPanel();
+      }catch(error){showRewardToast({message:error.message||'บันทึกกิจกรรมออนไลน์ไม่สำเร็จ'});}
+    }else{$('dailyAccountHint').textContent='บันทึกอารมณ์ไว้ในอุปกรณ์นี้แล้ว · เข้าสู่ระบบเพื่อรับ EXP และทำภารกิจ';}
+  });
+  let moodCameraStream=null;
+  function stopMoodCamera(){
+    if(moodCameraStream){moodCameraStream.getTracks().forEach(track=>track.stop());moodCameraStream=null;}
+    $('moodCameraVideo').srcObject=null;
+  }
+  $('openMoodCamera').addEventListener('click',()=>{$('cameraConsentModal').showModal();});
+  $('cancelCameraConsent').addEventListener('click',()=>{$('cameraConsentModal').close();});
+  $('confirmCameraConsent').addEventListener('click',async()=>{
+    $('cameraConsentModal').close();$('cameraError').textContent='กำลังขออนุญาตเปิดกล้อง…';
+    if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){
+      $('moodPhotoStatus').textContent='เบราว์เซอร์นี้ไม่รองรับกล้อง หรือไม่ได้เปิดผ่าน HTTPS';return;
+    }
+    try{
+      moodCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+      $('moodCameraVideo').srcObject=moodCameraStream;await $('moodCameraVideo').play();
+      $('cameraError').textContent='จัดตำแหน่งภาพ แล้วกดถ่ายภาพ';$('cameraCaptureModal').showModal();
+    }catch(error){
+      stopMoodCamera();
+      const message=error.name==='NotAllowedError'||error.name==='PermissionDeniedError'?'คุณไม่ได้อนุญาตให้ใช้กล้อง สามารถกลับมาอนุญาตใหม่ได้ทุกเมื่อ':error.name==='NotFoundError'?'ไม่พบกล้องบนอุปกรณ์นี้':'เปิดกล้องไม่ได้ กรุณาตรวจสอบสิทธิ์กล้องและลองอีกครั้ง';
+      $('moodPhotoStatus').textContent=message;
+    }
+  });
+  function closeMoodCamera(){stopMoodCamera();if($('cameraCaptureModal').open)$('cameraCaptureModal').close();}
+  $('closeMoodCamera').addEventListener('click',closeMoodCamera);
+  $('cancelMoodCamera').addEventListener('click',closeMoodCamera);
+  $('captureMoodPhoto').addEventListener('click',()=>{
+    const video=$('moodCameraVideo');
+    if(!video.videoWidth||!video.videoHeight){$('cameraError').textContent='กล้องยังไม่พร้อม ลองอีกครั้ง';return;}
+    const maxSide=900,scale=Math.min(1,maxSide/Math.max(video.videoWidth,video.videoHeight));
+    const canvas=document.createElement('canvas');canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+    const context=canvas.getContext('2d');if(!context){$('cameraError').textContent='บันทึกภาพไม่ได้บนเบราว์เซอร์นี้';return;}
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    const dataUrl=canvas.toDataURL('image/jpeg',0.78);
+    data.moodPhoto={date:todayKey(),dataUrl};const saved=writeJSON(userDataKey(),data);closeMoodCamera();renderDashboard();renderDiary();
+    $('moodPhotoStatus').textContent=saved?'บันทึกภาพวันนี้ไว้ในอุปกรณ์นี้แล้ว':'พื้นที่จัดเก็บไม่เพียงพอ กรุณาลบภาพเก่าหรือถ่ายภาพขนาดเล็กลง';
+    showRewardToast({message:saved?'📷 บันทึกภาพวันนี้แล้ว (เก็บไว้ในอุปกรณ์นี้)':'บันทึกภาพไม่สำเร็จ'});
   });
 
   // ---------- Focus timers ----------
