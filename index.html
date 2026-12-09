@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=5.0.0">
+  <link rel="stylesheet" href="styles.css?v=5.3.0">
 </head>
 <body>
   <header class="wrap">
@@ -37,12 +37,20 @@
       <button role="tab" id="tab-calm" aria-controls="page-calm" aria-selected="false">🌧️ โหมดสงบ</button>
       <button role="tab" id="tab-game" aria-controls="page-game" aria-selected="false">⭐ เกมดาว</button>
       <button role="tab" id="tab-quiz" aria-controls="page-quiz" aria-selected="false">📚 แบบทดสอบ</button>
-      <button role="tab" id="tab-tools" aria-controls="page-tools" aria-selected="false">🧰 เครื่องมือ</button>
     </nav>
 
     <!-- HOME / MOOD -->
     <section class="panel" id="page-home" role="tabpanel" aria-labelledby="tab-home">
       <div class="section-head"><div><p class="eyebrow">YOUR DAY, YOUR PACE</p><h2>วันนี้เป็นอย่างไรบ้าง?</h2><p class="section-desc">ไม่จำเป็นต้องรู้สึกดีตลอดเวลา แค่สังเกตความรู้สึกของตัวเองก็เพียงพอแล้ว</p></div><span class="pill" id="todayDate">วันนี้</span></div>
+      <section class="card white gamification-panel" aria-label="ข้อมูลเลเวลและภารกิจประจำวัน">
+        <div class="gamification-head"><div><p class="eyebrow">LEVEL · DAILY REWARDS</p><h3>การเติบโตของคุณ</h3><p class="small muted" id="dailyAccountHint">เข้าสู่ระบบเพื่อสะสม EXP และรับรางวัลข้ามอุปกรณ์</p></div><span class="level-chip" id="userLevel">LV. 1</span></div>
+        <div class="gamification-stats"><div><span class="small muted">EXP สะสม</span><strong id="totalXp">0</strong></div><div><span class="small muted">เหรียญ</span><strong id="totalCoins">0 🪙</strong></div><div><span class="small muted">เช็กอินต่อเนื่อง</span><strong id="loginStreak">0 วัน</strong></div></div>
+        <div class="xp-meta"><span id="xpProgressLabel">0 / 100 EXP</span><span id="xpNextLevel">อีก 100 EXP เพื่อเลเวลถัดไป</span></div>
+        <div class="xp-track"><div id="xpProgressBar"></div></div>
+        <div class="checkin-row"><div><strong>🎁 ของขวัญประจำวัน</strong><p class="small muted" id="checkinStatus">เข้าสู่ระบบเพื่อรับของวันนี้</p></div><button class="primary-btn" type="button" id="claimDailyCheckin">รับของวันนี้</button></div>
+        <div class="divider"></div><div class="quest-heading"><div><h3>ภารกิจประจำวัน</h3><p class="small muted">ทำกิจกรรมแล้วความคืบหน้าจะอัปเดตให้อัตโนมัติ</p></div><span class="pill" id="questCount">0 / 5</span></div>
+        <div id="dailyQuestList" class="daily-quest-list"><p class="small muted">เข้าสู่ระบบเพื่อดูภารกิจประจำวัน</p></div>
+      </section>
       <div class="card white">
         <div id="moodQuestion"><h3>ตอนนี้อารมณ์โดยรวมของคุณเป็นแบบไหน?</h3><p class="small muted" style="margin-top:5px">ลองหยุดสักครู่ แล้วเลือกความรู้สึกที่ใกล้เคียงที่สุดเพียงหนึ่งอย่าง</p>
           <div class="mood-grid" id="moodGrid">
@@ -55,6 +63,7 @@
           </div>
           <div class="notice hidden" id="moodConfirm" aria-live="polite"><strong>ขอเช็กกับตัวเองอีกครั้งนะ</strong><p id="moodConfirmText" style="margin:5px 0 12px">อารมณ์ที่เลือกตรงกับความรู้สึกจริง ๆ ของคุณใช่ไหม?</p><div class="form-row"><button class="primary-btn" id="confirmMood" type="button">ใช่ บันทึกอารมณ์วันนี้</button><button class="secondary-btn" id="changeMood" type="button">กลับไปเลือกใหม่</button></div></div>
           <div class="notice hidden" id="moodSaved" aria-live="polite"></div>
+          <div class="mood-camera-tools"><button class="secondary-btn" id="openMoodCamera" type="button">📷 ถ่ายภาพบันทึกวันนี้</button><p class="small muted" id="moodPhotoStatus">ภาพจะเก็บไว้ในอุปกรณ์นี้ และไม่อัปโหลดขึ้นเซิร์ฟเวอร์</p><img id="moodPhotoPreview" class="mood-photo-preview hidden" alt="ภาพบันทึกวันนี้"></div>
         </div>
       </div>
       <div class="divider"></div>
@@ -139,8 +148,8 @@
             </div>
             <div class="form-row" style="margin-top:12px"><input class="field" type="number" id="calmCustom" min="1" max="180" placeholder="กำหนดเอง 1–180 นาที"></div>
             <input id="calmMinutes" type="hidden" value="5">
-            <div class="volume-head"><label class="field-label" for="calmVolume" style="margin:0">ระดับเสียง</label><strong id="volumeLabel" class="volume-value">60%</strong></div>
-            <input id="calmVolume" type="range" min="0" max="100" value="60" step="1" style="width:100%" aria-label="ปรับระดับเสียงโหมดสงบ">
+            <div class="volume-head"><label class="field-label" for="calmVolume" style="margin:0">ระดับเสียง</label><strong id="volumeLabel" class="volume-value">80%</strong></div>
+            <input id="calmVolume" type="range" min="0" max="100" value="80" step="1" style="width:100%" aria-label="ปรับระดับเสียงโหมดสงบ">
             <div class="volume-scale"><span>เงียบ</span><span>ดังขึ้น</span><span>100%</span></div>
             <p class="small muted" style="margin-top:8px">เริ่มที่ระดับพอดีและค่อย ๆ ปรับ อย่าเปิดดังจนรบกวนหรือทำให้หูอื้อ</p>
           </div>
@@ -221,7 +230,7 @@
       <div class="game-collections grid2">
         <div><h3>🏅 ตราสะสม</h3><p class="small muted" style="margin:4px 0 12px">ปลดล็อกเมื่อทำภารกิจสำเร็จ</p><div class="badge-grid" id="badgeGrid"></div></div>
         <div class="online-rank-panel">
-          <div class="leaderboard-heading"><div><h3>🏆 อันดับผู้เล่นออนไลน์</h3><p class="small muted" style="margin-top:4px">คะแนนร่วมจากทุกคนบนเซิร์ฟเวอร์เดียวกัน</p></div><span class="live-pill"><i></i> LIVE</span></div>
+          <div class="leaderboard-heading"><div><h3>🏆 อันดับผู้เล่นออนไลน์</h3><p class="small muted" style="margin-top:4px">จัดอันดับจาก EXP รวมของทุกคนบนเซิร์ฟเวอร์เดียวกัน</p></div><span class="live-pill"><i></i> LIVE</span></div>
           <div class="rank-period" role="group" aria-label="เลือกช่วงเวลาอันดับ">
             <button type="button" data-rank-period="weekly" class="active" aria-pressed="true">7 วันที่ผ่านมา</button>
             <button type="button" data-rank-period="alltime" aria-pressed="false">ตลอดกาล</button>
@@ -229,7 +238,7 @@
           <div class="my-rank-card" id="myRank"><span class="small muted">อันดับของคุณ</span><strong>เข้าสู่ระบบเพื่อดูอันดับ</strong></div>
           <div class="rank-notice hidden" id="rankNotice" role="status" aria-live="polite"></div>
           <div class="card white online-leaderboard" id="leaderboard"><p class="small muted">กำลังโหลดอันดับออนไลน์…</p></div>
-          <p class="small muted" id="leaderboardStatus" style="margin-top:8px">อันดับจะอัปเดตแบบเรียลไทม์เมื่อมีผู้เล่นจบรอบเกม</p>
+          <p class="small muted" id="leaderboardStatus" style="margin-top:8px">อันดับและ EXP จะรีเฟรชอัตโนมัติทุก 15 วินาที</p>
         </div>
       </div>
     </section>
@@ -293,26 +302,35 @@
       <div class="notice" style="margin-top:16px">💡 <strong>หมายเหตุ:</strong> แบบทดสอบ IQ ในหน้านี้เป็นโจทย์ฝึกคิดเชิงตรรกะและรูปแบบ ไม่ใช่แบบทดสอบ IQ มาตรฐาน และไม่สามารถใช้วัดระดับสติปัญญาทางคลินิกได้ ส่วนข้อสอบวิชาต่าง ๆ เป็นโจทย์ฝึกที่จัดทำขึ้น ไม่ใช่ข้อสอบทางการ</div>
     </section>
 
-        <!-- TOOLS: original four tools kept -->
-    <section class="panel hidden" id="page-tools" role="tabpanel" aria-labelledby="tab-tools">
-      <div class="section-head"><div><p class="eyebrow">SOLOMON DIGITAL TOOLKIT</p><h2>เครื่องมือดิจิทัลอย่างรู้เท่าทัน</h2><p class="section-desc">เครื่องมือเดิมทั้ง 4 ส่วนยังอยู่ครบ เปิดหัวข้อที่ต้องการใช้งานได้เลย</p></div><span class="pill">ประมวลผลในเบราว์เซอร์</span></div>
-      <details class="card white" open><summary class="card-title" style="cursor:pointer">🌿 หยุดไถฟีด — คำนวณเวลาที่อาจได้คืนมา</summary><div style="padding-top:14px"><label class="field-label" for="scrollHours">ใช้เวลาไถโซเชียลวันละกี่ชั่วโมง?</label><input class="field" type="number" id="scrollHours" min="0" max="24" step="0.5" value="2"><div class="grid3" style="margin-top:12px"><div class="card"><span class="small muted">ชั่วโมงต่อปี</span><div class="metric" id="yearHours">730</div></div><div class="card"><span class="small muted">หนังสือ (20 ชม./เล่ม)</span><div class="metric" id="books">36</div></div><div class="card"><span class="small muted">วันเต็มที่ได้คืน</span><div class="metric" id="yearDays">30.4</div></div></div></div></details>
-      <details class="card white" style="margin-top:12px"><summary class="card-title" style="cursor:pointer">🔎 กรองข่าวปลอม & AI — วิเคราะห์คำเร้าอารมณ์</summary><div style="padding-top:14px"><textarea class="field" id="newsText" rows="4" maxlength="12000" placeholder="วางพาดหัวหรือข้อความที่สงสัย"></textarea><button class="primary-btn" id="analyzeNews" type="button" style="margin-top:9px">วิเคราะห์ข้อความ</button><div class="notice hidden" id="newsResult" style="margin-top:12px"><strong>คะแนนความสงบและความน่าเชื่อถือ: <span id="newsScore"></span>/100</strong><p id="newsFindings" class="small" style="margin-top:6px"></p></div><p class="small muted" style="margin-top:8px">คะแนนเป็นเพียงตัวบ่งชี้ตามคำที่พบ ไม่ได้ยืนยันว่าข่าวจริงหรือปลอม</p></div></details>
-      <details class="card white" style="margin-top:12px"><summary class="card-title" style="cursor:pointer">🖼️ เช็กดีปเฟก — เช็กลิสต์และข้อมูลไฟล์</summary><div style="padding-top:14px"><div class="grid2" id="deepfakeChecks"><label class="checkbox-label"><input type="checkbox"> ดวงตาหรือการกะพริบผิดธรรมชาติ</label><label class="checkbox-label"><input type="checkbox"> แสงเงาบนใบหน้าไม่สัมพันธ์กับฉาก</label><label class="checkbox-label"><input type="checkbox"> ขอบผมหรือหูพร่ามัว</label><label class="checkbox-label"><input type="checkbox"> ฟัน นิ้ว หรือเครื่องประดับผิดรูป</label><label class="checkbox-label"><input type="checkbox"> ปากกับเสียงไม่ตรงกัน</label><label class="checkbox-label"><input type="checkbox"> พื้นหลังบิดเบี้ยว</label></div><label class="field-label" for="imageFile" style="margin-top:15px">เลือกไฟล์ภาพ (อ่านในเครื่องเท่านั้น)</label><input class="field" type="file" id="imageFile" accept="image/*"><p class="small muted" id="fileInfo" style="margin-top:9px">ยังไม่ได้เลือกไฟล์</p></div></details>
-      <details class="card white" style="margin-top:12px"><summary class="card-title" style="cursor:pointer">🌍 AI รักษ์โลก — ปรับพรอมป์ให้กระชับ</summary><div style="padding-top:14px"><textarea class="field" id="promptInput" rows="4" maxlength="12000" placeholder="วางพรอมป์ที่ต้องการปรับให้กระชับ"></textarea><button class="primary-btn" id="optimizePrompt" type="button" style="margin-top:9px">ปรับพรอมป์</button><div class="notice hidden" id="ecoResult" style="margin-top:12px"><p class="small">ลดจำนวนคำโดยประมาณ <strong id="savedPercent"></strong> · ประหยัดโทเคนประมาณ <strong id="savedTokens"></strong></p><p class="small muted" style="margin-top:5px">แบบจำลองทรัพยากรที่อาจลดลง: <strong id="savedResourceEstimate"></strong></p><p id="optimizedText" style="white-space:pre-wrap;margin-top:8px;font-size:13px"></p><button class="secondary-btn" id="copyPrompt" type="button" style="margin-top:9px">คัดลอกข้อความ</button><p class="small muted" style="margin-top:8px">ค่าพลังงาน/น้ำจริงขึ้นกับโมเดลและศูนย์ข้อมูล ไม่สามารถสรุปจากข้อความอย่างเดียวได้</p></div></div></details>
-    </section>
 
-    <footer class="footer"><p style="font-weight:700">✦ Solomon · โซโลมอน</p><p class="small muted" style="margin-top:4px">เติบโตทีละก้าวในแบบของคุณ</p><p style="font-weight:700;margin-top:10px">🌱 ใช้พอดี แล้วให้เวลากับชีวิตจริง</p><p class="small muted" style="margin-top:5px">Daily Limit Reached · คุณใช้เครื่องมือเท่าที่จำเป็นแล้ว ลองปิดแท็บนี้และพักสายตาสักครู่</p></footer>
+    <footer class="footer"><p style="font-weight:700">✦ Solomon · โซโลมอน</p><p class="small muted" style="margin-top:4px">เติบโตทีละก้าวในแบบของคุณ</p><p style="font-weight:700;margin-top:10px">🌱 ใช้พอดี แล้วให้เวลากับชีวิตจริง</p></footer>
     <p class="small muted" style="text-align:center;margin:-12px 0 26px">Solomon โซโลมอน · คะแนนเกมจัดเก็บบนเซิร์ฟเวอร์ร่วมกัน · บันทึกส่วนตัวอยู่ในอุปกรณ์นี้</p>
   </main>
 
   <!-- DAILY LOG MODAL -->
-  <dialog class="modal" id="diaryModal"><div class="modal-inner"><div class="modal-head"><div><p class="eyebrow">YOUR DAILY JOURNAL</p><h2>วันนี้คุณทำอะไรไปบ้าง?</h2></div><button class="close-btn" data-close="diaryModal" type="button">ปิด ✕</button></div><div class="notice" id="diarySummary"></div><div id="diaryEntries" style="margin-top:13px"></div></div></dialog>
+  <dialog class="modal" id="diaryModal"><div class="modal-inner"><div class="modal-head"><div><p class="eyebrow">YOUR DAILY JOURNAL</p><h2>วันนี้คุณทำอะไรไปบ้าง?</h2></div><button class="close-btn" data-close="diaryModal" type="button">ปิด ✕</button></div><div class="notice" id="diarySummary"></div><img id="diaryMoodPhoto" class="diary-photo hidden" alt="ภาพบันทึกวันนี้"><div id="diaryEntries" style="margin-top:13px"></div></div></dialog>
+
+  <dialog class="modal" id="cameraConsentModal">
+    <div class="modal-inner">
+      <div class="modal-head"><div><p class="eyebrow">PRIVACY FIRST</p><h2>ขออนุญาตใช้กล้อง</h2></div><button class="close-btn" data-close="cameraConsentModal" type="button">ปิด ✕</button></div>
+      <p>ระบบขออนุญาตเข้าถึงกล้องเพื่อบันทึกภาพประจำวัน การเปิดกล้องอาจเกี่ยวข้องกับข้อมูลส่วนบุคคล ภาพที่ถ่ายจะเก็บไว้ในอุปกรณ์นี้เท่านั้น และจะไม่ส่งขึ้นเซิร์ฟเวอร์ คุณต้องการอนุญาตให้เปิดใช้งานกล้องหรือไม่?</p>
+      <div class="form-row" style="margin-top:16px"><button class="primary-btn" id="confirmCameraConsent" type="button">ยืนยัน / อนุญาต</button><button class="secondary-btn" id="cancelCameraConsent" type="button">ยกเลิก</button></div>
+    </div>
+  </dialog>
+  <dialog class="modal" id="cameraCaptureModal">
+    <div class="modal-inner">
+      <div class="modal-head"><div><p class="eyebrow">DAILY MOMENT</p><h2>ถ่ายภาพวันนี้</h2></div><button class="close-btn" id="closeMoodCamera" type="button">ปิด ✕</button></div>
+      <video id="moodCameraVideo" class="camera-video" autoplay playsinline muted></video>
+      <p class="small muted" id="cameraError" role="status">จัดตำแหน่งภาพ แล้วกดถ่ายภาพ</p>
+      <div class="form-row" style="margin-top:12px"><button class="primary-btn" id="captureMoodPhoto" type="button">ถ่ายภาพ</button><button class="secondary-btn" id="cancelMoodCamera" type="button">ยกเลิก</button></div>
+    </div>
+  </dialog>
+  <div id="rewardToast" class="reward-toast hidden" role="status" aria-live="polite"></div>
 
   <!-- AUTH MODAL -->
   <dialog class="modal" id="authModal"><div class="modal-inner"><div class="modal-head"><div><p class="eyebrow">SOLOMON ACCOUNT · V4.4</p><h2 id="authTitle">เข้าสู่ระบบ</h2></div><button class="close-btn" data-close="authModal" type="button">ปิด ✕</button></div><div class="segmented" style="margin-bottom:15px"><button class="active" id="loginTab" type="button">เข้าสู่ระบบ</button><button id="registerTab" type="button">สร้างบัญชี</button></div><div class="notice hidden" id="accountSummary" style="margin-bottom:12px"></div><form id="authForm"><div id="nameField" class="hidden" style="margin-bottom:12px"><label class="field-label" for="authName">ชื่อที่ใช้แสดง</label><input class="field" id="authName" maxlength="30" autocomplete="nickname" placeholder="ชื่อเล่น"></div><div style="margin-bottom:12px"><label class="field-label" for="authEmail">อีเมล</label><input class="field" id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com"></div><div style="margin-bottom:12px"><label class="field-label" for="authPassword">รหัสผ่าน</label><input class="field" id="authPassword" type="password" minlength="8" maxlength="128" autocomplete="current-password" required placeholder="อย่างน้อย 8 ตัวอักษร"><div id="confirmPasswordField" class="hidden" style="margin-top:12px"><label class="field-label" for="authPasswordConfirm">ยืนยันรหัสผ่านอีกครั้ง</label><input class="field" id="authPasswordConfirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="พิมพ์รหัสผ่านให้ตรงกัน"></div></div><button class="primary-btn" id="authSubmit" type="submit" style="width:100%">เข้าสู่ระบบ</button><p id="authMessage" class="status-text" role="status"></p></form><div class="notice small" style="margin-top:12px">บัญชี Solomon ใช้ฐานข้อมูลร่วมกันบนเซิร์ฟเวอร์ออนไลน์ รหัสผ่านถูกแฮชก่อนจัดเก็บ และใช้โทเคนแบบ Bearer สำหรับเชื่อมต่อข้ามโดเมนกับ GitHub Pages อันดับอัปเดตแบบเรียลไทม์ ข้อมูลบันทึกอารมณ์และกิจกรรมส่วนตัวอยู่ในอุปกรณ์นี้</div><button class="secondary-btn hidden" id="logoutButton" type="button" style="width:100%;margin-top:13px">ออกจากระบบ</button></div></dialog>
 
-  <script src="config.js?v=5.2.0" defer></script>
-  <script src="app.js?v=5.2.0" defer></script>
+  <script src="config.js?v=5.3.0" defer></script>
+  <script src="app.js?v=5.3.0" defer></script>
 </body>
 </html>
