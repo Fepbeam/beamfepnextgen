@@ -176,7 +176,6 @@ declare
   v_milestone_coins integer;
   v_milestone_event uuid;
   v_awarded_milestones integer[] := array[]::integer[];
-  v_claimed uuid;
   v_elapsed numeric;
 begin
   select * into v_session from public.activity_sessions
@@ -333,7 +332,7 @@ declare
   v_target integer := 1;
   v_xp integer := 0;
   v_coins integer := 0;
-  v_inserted uuid;
+  v_claimed uuid;
 begin
   select * into v_profile from public.profiles where id=p_user_id for update;
   if not found then raise exception 'Profile not found'; end if;
