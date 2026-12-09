@@ -625,3 +625,33 @@ html[data-theme="dark"] .quiz-banner h3 { color:#EAF1D2; }
  .quest-item-head{gap:6px}
  .mood-photo-preview{width:100%;height:auto;max-height:280px}
 }
+
+
+/* Solomon 5.4: blue + sunshine yellow identity and daily collectible shop */
+:root{--accent:#1677c8;--accent-soft:#e5f3ff;--line:#d6e8f5;--surface-soft:#eef7ff}
+body{background:linear-gradient(145deg,#eff8ff 0%,#fffdf2 52%,#f3f9ff 100%)}
+.hero{background:linear-gradient(120deg,#0866b2 0%,#168bd5 58%,#f5c842 150%);color:#fff}
+.hero .eyebrow,.hero .lead{color:#eef8ff}
+.primary-btn{background:linear-gradient(110deg,#1479c7,#0863ad);color:#fff}
+.primary-btn:hover{background:#075da7}
+.nav button[aria-selected="true"]{background:#e8f5ff;border-color:#7cc5f3;color:#075da7}
+.level-chip,.rank-level{background:#fff2b8;color:#775400}
+.xp-track>div,.quest-progress>div{background:linear-gradient(90deg,#1686d2,#ffd34e)}
+.checkin-row{background:#fff8d9;border:1px solid #f3df8a}
+.quest-item{border-color:#d9eafa}
+.quest-claim{background:#ffd84d;color:#4d3900}
+.shop-profile{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(110deg,#e8f5ff,#fff5c8);border:1px solid #c9e4f7}
+.shop-decoration-preview{font-size:30px}
+.shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.shop-item{display:flex;flex-direction:column;gap:9px;border:1px solid #d7e9f7;border-radius:17px;padding:16px;background:#fff;min-width:0}
+.shop-item-top{display:flex;align-items:center;gap:12px}
+.shop-item-icon{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border-radius:14px;background:#eaf6ff;font-size:25px}
+.shop-item h3{margin:0}
+.shop-item p{font-size:12px;color:var(--muted);margin-top:3px}
+.shop-item-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.shop-price{font-weight:800;color:#936b00;white-space:nowrap}
+.shop-owned{font-size:12px;font-weight:700;color:#1677c8}
+body[data-shop-decoration="sky"] .panel:not(#page-shop){box-shadow:0 14px 40px #62b9ed20,0 4px 12px #e8c84c18}
+body[data-shop-decoration="sunshine"] .panel:not(#page-shop){border-top:4px solid #f2c83d}
+body[data-shop-decoration="ocean"]{background:linear-gradient(145deg,#e0f4ff,#f8fcff 55%,#dcefff)}
+@media(max-width:650px){.shop-grid{grid-template-columns:1fr}.shop-profile{gap:8px}}
