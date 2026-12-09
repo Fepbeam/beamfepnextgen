@@ -55,7 +55,8 @@
   function showRewardToast({xp=0,coins=0,stars=0,message='',milestones=[]}={}){
     const bits=[];if(xp)bits.push(`+${xp} EXP`);if(coins)bits.push(`+${coins} 🪙`);if(stars)bits.push(`+${stars} ⭐`);
     if(milestones.length)bits.push(`Milestone ${milestones.map(x=>x.minutes+' นาที').join(' · ')}`);
-    $('rewardToast').textContent=message||(bits.length?`🎉 รับรางวัลแล้ว · ${bits.join(' · ')}`:'🎉 ทำสำเร็จแล้ว!');
+    const details=bits.join(' · ');
+    $('rewardToast').textContent=message?(details?message+' · '+details:message):(details?'🎉 รับรางวัลแล้ว · '+details:'🎉 ทำสำเร็จแล้ว!');
     $('rewardToast').classList.remove('hidden');$('rewardToast').classList.add('visible');
     if(rewardToastTimer)clearTimeout(rewardToastTimer);
     rewardToastTimer=setTimeout(()=>{$('rewardToast').classList.remove('visible');setTimeout(()=>$('rewardToast').classList.add('hidden'),250);},4200);
@@ -290,7 +291,7 @@
   function focusStartCountdown(seconds,phase){focusPhase=phase;focusRemaining=seconds;focusTotal=seconds;focusDeadline=Date.now()+seconds*1000;focusStartedAt=Date.now();renderFocusPhase();renderFocusClock(seconds);$('focusStart').disabled=true;$('focusPause').disabled=false;$('focusPause').textContent='พักชั่วคราว';clearInterval(focusTimer);focusTimer=setInterval(tickFocus,250);}
   function renderFocusPhase(){const labels={warmup:'ตั้งสติก่อนเริ่มงาน',work:'กำลังโฟกัสงาน',pomoWork:'โพโมโดโร่ · ช่วงทำงาน',shortBreak:'พักสั้น',longBreak:'พักยาว',done:'จบช่วงเวลาแล้ว',idle:'พร้อมเริ่มโฟกัส'};$('focusPhase').textContent=labels[focusPhase]||'พร้อมเริ่ม';}
   function tickFocus(){focusRemaining=Math.max(0,Math.ceil((focusDeadline-Date.now())/1000));renderFocusClock(focusRemaining);if(focusRemaining<=0)finishFocusPhase();}
-  async function startWorkAfterWarmup(){const mins=minuteValue('afterWarmupMinutes','afterWarmupCustom');$('focusHint').textContent='ช่วงตั้งสติจบแล้ว ตอนนี้ถึงเวลาทำงานทีละอย่าง';$('focusNext').textContent='ดีมาก คุณได้เตรียมใจไว้แล้ว ช่วงโฟกัสงานเริ่มต่อโดยอัตโนมัติ';focusSessionId=await startRewardSession('focus',mins);focusStartCountdown(mins*60,'work');}
+  async function startWorkAfterWarmup(){const mins=minuteValue('afterWarmupMinutes','afterWarmupCustom');$('focusStart').disabled=true;$('focusHint').textContent='ช่วงตั้งสติจบแล้ว ตอนนี้ถึงเวลาทำงานทีละอย่าง';$('focusNext').textContent='ดีมาก คุณได้เตรียมใจไว้แล้ว ช่วงโฟกัสงานเริ่มต่อโดยอัตโนมัติ';focusSessionId=await startRewardSession('focus',mins);focusStartCountdown(mins*60,'work');}
   function finishFocusPhase(){clearInterval(focusTimer);focusTimer=null;$('focusPause').disabled=true;$('focusStart').disabled=false;
     if(focusPhase==='warmup'){
       logActivity('warmup','ตั้งสติก่อนเริ่มงาน',`${Math.round(focusTotal/60)} นาที`);startWorkAfterWarmup();return;
