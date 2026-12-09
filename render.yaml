@@ -3,21 +3,15 @@ services:
     name: solomon-beamfepnextgen
     runtime: node
     region: singapore
-    plan: starter
+    plan: free
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/health
-    disk:
-      name: solomon-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
         value: 22.16.0
-      - key: DATA_DIR
-        value: /var/data
       - key: TRUST_PROXY
         value: 'true'
       - key: CORS_ORIGINS
