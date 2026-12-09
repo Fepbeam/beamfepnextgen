@@ -7,6 +7,8 @@ const api = fs.readFileSync('supabase/functions/solomon-api/index.ts','utf8');
 const sql = fs.readFileSync('supabase/migrations/006_daily_shop.sql','utf8');
 for (const [name,ok] of [
  ['shop navigation',html.includes('tab-shop')&&html.includes('page-shop')],
+ ['equipped Title is visible and restored',html.includes('id="activeTitleBadge"')&&app.includes('function applyEquippedCosmetics')],
+ ['equipped cosmetics restore after login and shop refresh',app.includes('applyEquippedCosmetics(stats)')&&app.includes('applyEquippedCosmetics(result.profile)')],
  ['blue yellow theme',css.includes('#1677c8')&&css.includes('#ffd84d')],
  ['shop client routes',app.includes('/api/shop')&&app.includes('refreshCollectibleShop')],
  ['random daily missions',api.includes('questMode:"random-daily"')&&api.includes('questsForDate(date)')],
