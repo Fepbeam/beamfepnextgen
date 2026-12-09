@@ -813,7 +813,7 @@
       currentUser={id:result.user.id,email:result.user.email,name:result.user.name};
       loadUserData();applyServerStats(result.user.stats);
     }catch{currentUser=null;loadUserData();}
-    updateAuthUI();renderLeaderboard();
+    updateAuthUI();renderLeaderboard();await refreshDailyPanel();
   }
 
   // ---------- Initial render ----------
