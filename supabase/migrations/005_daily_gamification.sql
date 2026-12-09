@@ -196,7 +196,7 @@ begin
   end if;
 
   v_elapsed := extract(epoch from (now()-v_session.started_at));
-  if v_elapsed < v_session.target_seconds * 0.90 then
+  if v_elapsed < v_session.target_seconds then
     return jsonb_build_object('ok',false,'error','ยังใช้เวลาไม่ครบตามเป้าหมาย');
   end if;
 
