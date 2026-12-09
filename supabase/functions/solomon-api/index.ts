@@ -38,7 +38,7 @@ Deno.serve(async req=>{
  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
  const path=new URL(req.url).searchParams.get("path")||"/";
  try {
-  if(path==="/api/health"&&req.method==="GET") return json({ok:true,service:"Solomon Supabase",version:"5.4.0",database:"connected"});
+  if(path==="/api/health"&&req.method==="GET") return json({ok:true,service:"Solomon Supabase",version:"5.5.3",database:"connected",routes:["/api/daily","/api/checkin","/api/quests","/api/shop"]});
   if(path==="/api/auth/register"&&req.method==="POST"){
    const b=await req.json(); const email=String(b.email||"").trim().toLowerCase(); const password=String(b.password||"");
    if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8||password.length>128)return fail("กรุณาตรวจสอบอีเมลและรหัสผ่าน (อย่างน้อย 8 ตัวอักษร)");
