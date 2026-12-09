@@ -102,6 +102,10 @@
   let serverOnline = false;
   let leaderboardPeriod = 'weekly';
   let liveStream = null;
+  let realtimeClient = null;
+  let realtimeRefreshTimer = null;
+  let realtimeConnected = false;
+  let lastLeaderboardSnapshot = { period: null, ids: new Set() };
   let lastRankSnapshot = { period: null, rank: null, points: null };
   let rankNoticeTimer = null;
   const safeText = (value) => String(value ?? '');
@@ -569,9 +573,56 @@
     badge.classList.toggle('disconnected',!connected);
     badge.innerHTML=connected?'<i></i> ออนไลน์':'<i></i> ออฟไลน์';
   }
-  // Free-plan compatible realtime fallback: refresh shared rankings periodically.
+  function updateLeaderboardLiveStatus(connected,label){
+    realtimeConnected=connected;
+    const status=$('leaderboardStatus');
+    if(status)status.textContent=label;
+    const pill=document.querySelector('.leaderboard-heading .live-pill');
+    if(pill){
+      pill.classList.toggle('live-connected',connected);
+      pill.classList.toggle('live-disconnected',!connected);
+      pill.title=connected?'รับการเปลี่ยนแปลงคะแนนทันที':'กำลังใช้การรีเฟรชสำรอง';
+      pill.innerHTML=connected?'<i></i> REALTIME':'<i></i> กำลังเชื่อมต่อ';
+    }
+  }
+  function scheduleRealtimeLeaderboardRefresh(){
+    if(realtimeRefreshTimer)clearTimeout(realtimeRefreshTimer);
+    realtimeRefreshTimer=setTimeout(()=>{
+      realtimeRefreshTimer=null;
+      if(document.visibilityState==='visible')renderLeaderboard({announce:true});
+    },450);
+  }
+  function startLeaderboardRealtime(){
+    if(!SUPABASE_URL||!SUPABASE_KEY||!window.supabase?.createClient){
+      updateLeaderboardLiveStatus(false,'Realtime ยังไม่พร้อม · ใช้การรีเฟรชสำรองทุก 60 วินาที');
+      return;
+    }
+    try{
+      realtimeClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+        auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+        realtime:{params:{eventsPerSecond:5}}
+      });
+      if(liveStream){realtimeClient.removeChannel(liveStream).catch(()=>{});liveStream=null;}
+      liveStream=realtimeClient.channel('solomon-leaderboard-live')
+        .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>{
+          scheduleRealtimeLeaderboardRefresh();
+        })
+        .subscribe((state)=>{
+          if(state==='SUBSCRIBED'){
+            updateLeaderboardLiveStatus(true,'เชื่อมต่อเรียลไทม์แล้ว · อันดับจะเปลี่ยนทันทีเมื่อมีคะแนนใหม่');
+            renderLeaderboard();
+          }else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'||state==='CLOSED'){
+            updateLeaderboardLiveStatus(false,'Realtime ขัดข้อง · ใช้การรีเฟรชสำรองทุก 60 วินาที');
+          }
+        });
+    }catch(error){
+      console.warn('Leaderboard realtime unavailable',error);
+      updateLeaderboardLiveStatus(false,'Realtime ยังไม่พร้อม · ใช้การรีเฟรชสำรองทุก 60 วินาที');
+    }
+  }
   updateOnlineBadge(true);
   renderLeaderboard();
+  startLeaderboardRealtime();
 
 
   async function startGameMusic(){
@@ -649,6 +700,18 @@
     try{
       const result=await leaderboardRequest(leaderboardPeriod);
       renderLeaderboardRows(result.entries);
+      const currentIds=new Set((result.entries||[]).map(item=>String(item.userId||item.id||'')).filter(Boolean));
+      if(announce&&lastLeaderboardSnapshot.period===leaderboardPeriod){
+        const newcomers=(result.entries||[]).filter(item=>{
+          const id=String(item.userId||item.id||'');
+          return id&&!lastLeaderboardSnapshot.ids.has(id);
+        });
+        if(newcomers.length){
+          const entrant=newcomers[0];
+          showRankNotice(`🎉 ${entrant.name||'ผู้เล่นใหม่'} เข้าสู่ตารางอันดับแล้ว · อันดับ ${entrant.rank}`);
+        }
+      }
+      lastLeaderboardSnapshot={period:leaderboardPeriod,ids:currentIds};
       const me=$('myRank');
       if(result.me && result.me.points>0){me.innerHTML='';const label=document.createElement('span');label.className='small muted';label.textContent=leaderboardPeriod==='weekly'?'อันดับรายสัปดาห์ของคุณ':'อันดับตลอดกาลของคุณ';const value=document.createElement('strong');value.textContent=`อันดับ ${result.me.rank} · ${Number(result.me.points).toLocaleString('th-TH')} EXP`;me.append(label,value);}
       else {me.innerHTML='';const label=document.createElement('span');label.className='small muted';label.textContent='อันดับของคุณ';const value=document.createElement('strong');value.textContent=currentUser?'ยังไม่มีคะแนน':'เข้าสู่ระบบเพื่อดูอันดับ';me.append(label,value);}
@@ -1050,7 +1113,18 @@
 
   // ---------- Initial render ----------
   restoreSession();updateGameAvailability();renderLeaderboard();
-  // Supabase Free uses lightweight polling instead of a paid realtime subscription.
-  window.setInterval(()=>{if(document.visibilityState==='visible'){renderLeaderboard({announce:true});refreshDailyPanel();}},15000);
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){renderLeaderboard();refreshDailyPanel();}});
+  // Realtime is primary; polling is only a lightweight recovery path if the socket drops.
+  window.setInterval(()=>{
+    if(document.visibilityState==='visible'&&!realtimeConnected){
+      renderLeaderboard({announce:true});
+      refreshDailyPanel();
+    }
+  },60000);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible'){
+      renderLeaderboard();
+      refreshDailyPanel();
+      if(!realtimeConnected&&realtimeClient)startLeaderboardRealtime();
+    }
+  });
   window.addEventListener('beforeunload',()=>{stopMoodCamera();if(calmTimer){clearInterval(calmTimer);cancelRewardSession(calmSessionId);stopAmbient();}if(focusTimer){clearInterval(focusTimer);cancelRewardSession(focusSessionId);}stopGameMusic();});
