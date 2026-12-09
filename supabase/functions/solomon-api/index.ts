@@ -90,8 +90,12 @@ Deno.serve(async req=>{
    const {data,error}=await admin.from("activity_sessions").insert({user_id:user!.id,session_type:kind,target_seconds:minutes*60}).select("id").single();
    if(error)throw error;return json({sessionId:data.id,targetMinutes:minutes},201);
   }
-  const sessionMatch=path.match(/^\/api\/session\/([0-9a-f-]+)\/finish$/i);
+  const sessionMatch=path.match(/^\/api\/session\/([0-9a-f-]+)\/(finish|cancel)$/i);
   if(sessionMatch&&req.method==="POST"){
+   if(sessionMatch[2]==="cancel"){
+    const {data,error}=await admin.from("activity_sessions").update({status:"abandoned"}).eq("id",sessionMatch[1]).eq("user_id",user!.id).eq("status","started").select("id").maybeSingle();
+    if(error)throw error;return json({ok:true,cancelled:!!data});
+   }
    const {data,error}=await admin.rpc("complete_solomon_session",{p_user_id:user!.id,p_session_id:sessionMatch[1]});if(error)throw error;if(!data.ok)return fail(data.error||"บันทึกช่วงกิจกรรมไม่สำเร็จ",400);return json(data);
   }
   if(path==="/api/leaderboard"&&req.method==="GET"){
