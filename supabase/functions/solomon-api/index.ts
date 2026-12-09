@@ -29,11 +29,16 @@ const dailyQuests=[
  {id:"game_1",title:"เล่นเกมดาว 1 รอบ",description:"เล่นเกมดาวให้จบอย่างน้อย 1 รอบ",target:1,unit:"รอบ",rewardXp:15,rewardCoins:10},
  {id:"mood_1",title:"เช็กอินอารมณ์",description:"บันทึกอารมณ์ของวันนี้",target:1,unit:"ครั้ง",rewardXp:10,rewardCoins:5}
 ];
+const questsForDate=(date:string)=>{
+ const seed=[...date].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7);
+ const hash=(id:string)=>[...(`${seed}:${id}`)].reduce((n,c)=>(n*33+c.charCodeAt(0))>>>0,5381);
+ return [...dailyQuests].sort((a,b)=>hash(a.id)-hash(b.id)).slice(0,3);
+};
 Deno.serve(async req=>{
  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
  const path=new URL(req.url).searchParams.get("path")||"/";
  try {
-  if(path==="/api/health"&&req.method==="GET") return json({ok:true,service:"Solomon Supabase",version:"5.3.0",database:"connected"});
+  if(path==="/api/health"&&req.method==="GET") return json({ok:true,service:"Solomon Supabase",version:"5.4.0",database:"connected"});
   if(path==="/api/auth/register"&&req.method==="POST"){
    const b=await req.json(); const email=String(b.email||"").trim().toLowerCase(); const password=String(b.password||"");
    if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8||password.length>128)return fail("กรุณาตรวจสอบอีเมลและรหัสผ่าน (อย่างน้อย 8 ตัวอักษร)");
@@ -50,7 +55,7 @@ Deno.serve(async req=>{
   }
   const token=req.headers.get("authorization")?.replace(/^Bearer\s+/i,"");
   const {data:{user},error:authError}=await authClient.auth.getUser(token||"");
-  const protectedPath=path.startsWith("/api/game/")||path==="/api/me"||path==="/api/auth/logout"||path==="/api/daily"||path==="/api/checkin"||path==="/api/activity"||path.startsWith("/api/session/")||path.startsWith("/api/quests/");
+  const protectedPath=path.startsWith("/api/game/")||path==="/api/me"||path==="/api/auth/logout"||path==="/api/daily"||path==="/api/checkin"||path==="/api/activity"||path.startsWith("/api/session/")||path.startsWith("/api/quests/")||path==="/api/shop";
   if(protectedPath&&(!user||authError))return fail("กรุณาเข้าสู่ระบบก่อนใช้งาน",401);
   if(path==="/api/auth/logout"&&req.method==="POST")return json({ok:true});
   if(path==="/api/me"&&req.method==="GET"){
@@ -66,17 +71,37 @@ Deno.serve(async req=>{
    ]);
    if(pe)throw pe;if(ae)throw ae;if(ce)throw ce;
    const claimed=new Set((claims||[]).map((x:any)=>x.quest_key));
-   const quests=dailyQuests.map(q=>{
+   const quests=questsForDate(date).map(q=>{
     const progress=q.id==="focus_25"?Number(a?.focus_minutes||0):q.id==="calm_10"?Number(a?.calm_minutes||0):q.id==="quiz_5"?Number(a?.quiz_correct||0):q.id==="game_1"?Number(a?.game_rounds_completed||0):Number(a?.mood_entries||0);
     return {...q,progress:Math.min(progress,q.target),completed:progress>=q.target,claimed:claimed.has(q.id)};
    });
-   return json({date,profile:{totalXp:p.total_xp,totalCoins:p.total_coins,totalStars:p.total_stars,level:levelForXp(Number(p.total_xp||0)),loginStreak:p.login_streak,bestLoginStreak:p.best_login_streak},checkinAvailable:p.last_checkin_date!==date,quests});
+   return json({date,profile:{totalXp:p.total_xp,totalCoins:p.total_coins,totalStars:p.total_stars,level:levelForXp(Number(p.total_xp||0)),loginStreak:p.login_streak,bestLoginStreak:p.best_login_streak},checkinAvailable:p.last_checkin_date!==date,quests,questMode:"random-daily"});
+  }
+
+  if(path==="/api/shop"&&req.method==="GET"){
+   const [{data:items,error:ie},{data:p,error:pe},{data:owned,error:oe}]=await Promise.all([
+    admin.from("shop_items").select("id,kind,name,description,icon,price").eq("active",true).order("sort_order"),
+    admin.from("profiles").select("total_coins,equipped_title,equipped_title_id,equipped_decoration,equipped_decoration_id").eq("id",user!.id).single(),
+    admin.from("user_inventory").select("item_id").eq("user_id",user!.id)
+   ]);
+   if(ie)throw ie;if(pe)throw pe;if(oe)throw oe;
+   return json({items:items||[],owned:(owned||[]).map(x=>x.item_id),profile:{totalCoins:p.total_coins,equippedTitle:p.equipped_title||"นักเดินทางหน้าใหม่",equippedTitleId:p.equipped_title_id,equippedDecoration:p.equipped_decoration,equippedDecorationId:p.equipped_decoration_id}});
+  }
+  if(path==="/api/shop"&&req.method==="POST"){
+   const b=await req.json(),itemId=String(b.itemId||""),action=String(b.action||"");
+   if(!/^[a-z0-9_-]{2,48}$/.test(itemId)||!["buy","equip"].includes(action))return fail("รายการร้านค้าไม่ถูกต้อง");
+   const {data,error}=await admin.rpc(action==="buy"?"purchase_solomon_shop_item":"equip_solomon_shop_item",{p_user_id:user!.id,p_item_id:itemId});
+   if(error)throw error;if(!data?.ok)return fail(data?.error||"ทำรายการไม่สำเร็จ",400);
+   const {data:p,error:pe}=await admin.from("profiles").select("total_xp,total_coins,login_streak").eq("id",user!.id).single();if(pe)throw pe;
+   return json({ok:true,stats:{totalXp:p.total_xp,totalCoins:p.total_coins,loginStreak:p.login_streak}});
   }
   if(path==="/api/checkin"&&req.method==="POST"){
    const {data,error}=await admin.rpc("claim_solomon_checkin",{p_user_id:user!.id});if(error)throw error;return json(data);
   }
   if(path.startsWith("/api/quests/")&&path.endsWith("/claim")&&req.method==="POST"){
-   const questKey=path.split("/")[3];const {data,error}=await admin.rpc("claim_solomon_quest",{p_user_id:user!.id,p_quest_key:questKey});if(error)throw error;if(!data.ok)return fail(data.error||"รับรางวัลภารกิจไม่สำเร็จ",400);return json(data);
+   const questKey=path.split("/")[3];
+   if(!questsForDate(bangkokDate()).some(q=>q.id===questKey))return fail("ภารกิจนี้ไม่ได้อยู่ในชุดของวันนี้",403);
+   const {data,error}=await admin.rpc("claim_solomon_quest",{p_user_id:user!.id,p_quest_key:questKey});if(error)throw error;if(!data.ok)return fail(data.error||"รับรางวัลภารกิจไม่สำเร็จ",400);return json(data);
   }
   if(path==="/api/activity"&&req.method==="POST"){
    const b=await req.json();if(b.type!=="mood")return fail("กิจกรรมนี้ไม่รองรับ");

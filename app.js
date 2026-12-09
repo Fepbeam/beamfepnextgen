@@ -211,6 +211,45 @@
     tab.addEventListener('keydown',e=>{let n=i;if(e.key==='ArrowRight')n=(i+1)%tabButtons.length;else if(e.key==='ArrowLeft')n=(i-1+tabButtons.length)%tabButtons.length;else return;e.preventDefault();openPage(tabButtons[n]);tabButtons[n].focus();});
   });
 
+
+  // ---------- Daily randomized missions and collectible shop ----------
+  async function refreshCollectibleShop(){
+    if(!$('shopItems'))return;
+    if(!currentUser){$('shopStatus').textContent='เข้าสู่ระบบก่อนเพื่อซื้อและเก็บของสะสม';$('shopItems').innerHTML='<div class="card">เข้าสู่ระบบเพื่อใช้ร้านค้า</div>';return;}
+    $('shopStatus').textContent='กำลังโหลดของสะสม…';
+    try{
+      const result=await apiRequest('/api/shop');
+      $('shopWallet').textContent='🪙 '+Number(result.profile?.totalCoins||0).toLocaleString('th-TH');
+      $('shopEquippedTitle').textContent=result.profile?.equippedTitle||'นักเดินทางหน้าใหม่';
+      $('shopEquippedDecoration').textContent=result.profile?.equippedDecoration==='sunshine'?'🌞':result.profile?.equippedDecoration==='ocean'?'🌊':result.profile?.equippedDecoration==='sky'?'☁️':'✨';
+      applyEquippedCosmetics(result.profile);
+      $('shopItems').replaceChildren();
+      result.items.forEach(item=>{
+        const owned=result.owned.includes(item.id),el=document.createElement('article');el.className='shop-item';
+        const top=document.createElement('div');top.className='shop-item-top';
+        const icon=document.createElement('span');icon.className='shop-item-icon';icon.textContent=item.icon;
+        const info=document.createElement('div');const title=document.createElement('h3');title.textContent=item.name;
+        const desc=document.createElement('p');desc.textContent=item.description;info.append(title,desc);top.append(icon,info);
+        const foot=document.createElement('div');foot.className='shop-item-foot';
+        const price=document.createElement('span');price.className='shop-price';price.textContent=owned?'เป็นเจ้าของแล้ว':'🪙 '+Number(item.price).toLocaleString('th-TH');
+        const action=document.createElement('button');action.type='button';action.className=owned?'secondary-btn':'primary-btn';action.textContent=owned?(item.kind==='title'?'ใช้ Title':'ใช้ของตกแต่ง'):'ซื้อ';
+        action.disabled=owned&&((item.kind==='title'&&result.profile?.equippedTitleId===item.id)||(item.kind==='decoration'&&result.profile?.equippedDecorationId===item.id));
+        action.addEventListener('click',()=>shopAction(item.id,owned?'equip':'buy'));
+        foot.append(price,action);el.append(top,foot);$('shopItems').append(el);
+      });
+      $('shopStatus').textContent='ของสะสมที่ซื้อแล้วจะอยู่กับบัญชีของคุณ';
+    }catch(error){$('shopStatus').textContent=error.message||'โหลดร้านค้าไม่สำเร็จ';}
+  }
+  async function shopAction(itemId,action){
+    try{
+      const result=await apiRequest('/api/shop',{method:'POST',body:{itemId,action}});
+      if(result.stats)applyGamificationStats(result.stats);
+      showRewardToast({message:action==='buy'?'🛍️ ซื้อของสะสมเรียบร้อย!':'✨ เปลี่ยนของตกแต่งเรียบร้อย!'});
+      await refreshCollectibleShop();await refreshDailyPanel();
+    }catch(error){showRewardToast({message:error.message||'ทำรายการไม่สำเร็จ'});}
+  }
+  $('tab-shop')?.addEventListener('click',refreshCollectibleShop);
+
   // ---------- Mood check-in: choose once, then confirm ----------
   const moodInfo={สดใส:'😊',สงบ:'😌',มีพลัง:'⚡',เหนื่อย:'😮‍💨',กังวล:'😟',เศร้า:'🌧️'};
   let pendingMood=null;
@@ -477,8 +516,16 @@
     });
     $('gameFeedback').textContent='เลือกคำตอบที่คิดว่าถูก แล้วกดตรวจคำตอบ';$('gameNext').classList.remove('hidden');$('gameNext').textContent='ตรวจคำตอบ';
   }
+  function applyEquippedCosmetics(profile={}){
+    const title=String(profile.equippedTitle??profile.equipped_title??'นักเดินทางหน้าใหม่').trim()||'นักเดินทางหน้าใหม่';
+    const decoration=String(profile.equippedDecoration??profile.equipped_decoration??'').trim();
+    if($('activeTitleBadge'))$('activeTitleBadge').textContent='🏷️ '+title;
+    if(decoration)document.body.dataset.shopDecoration=decoration;
+    else delete document.body.dataset.shopDecoration;
+  }
   function applyServerStats(stats){
     if(!stats)return;
+    applyEquippedCosmetics(stats);
     data.stars=Number(stats.totalStars??stats.total_stars??stats.stars??data.stars)||0;
     data.currentStreak=Number(stats.currentStreak??stats.current_streak??data.currentStreak)||0;
     data.bestStreak=Number(stats.bestStreak??stats.best_streak??data.bestStreak)||0;
@@ -797,7 +844,7 @@
   $('logoutButton').addEventListener('click',async()=>{
     try{await apiRequest('/api/auth/logout',{method:'POST',body:{}});}catch{}
     try { sessionStorage.removeItem(AUTH_TOKEN_KEY); } catch {}
-    currentUser=null;loadUserData();updateAuthUI();refreshDailyPanel();$('authForm').classList.remove('hidden');$('accountSummary').classList.add('hidden');$('authModal').close();renderLeaderboard();
+    currentUser=null;applyEquippedCosmetics({});loadUserData();updateAuthUI();refreshDailyPanel();$('authForm').classList.remove('hidden');$('accountSummary').classList.add('hidden');$('authModal').close();renderLeaderboard();
   });
   async function restoreSession(){
     try {
