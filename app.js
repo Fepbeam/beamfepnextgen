@@ -71,12 +71,12 @@
   }
 
   // Dedicated leaderboard Edge Function; isolated from the main Solomon API.
-  async function leaderboardRequest(period='weekly') {
+  async function leaderboardRequest() {
     if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error('กรุณาตั้งค่า Supabase ก่อนใช้งานระบบจัดอันดับ');
     const headers={ apikey: SUPABASE_KEY, Accept:'application/json' };
     const token=getAuthToken();
     if(token) headers.Authorization=`Bearer ${token}`;
-    const endpoint=`${SUPABASE_URL}/functions/v1/solomon-leaderboard?period=${encodeURIComponent(period)}`;
+    const endpoint=`${SUPABASE_URL}/functions/v1/solomon-leaderboard`;
     let response;
     try {
       response=await fetch(endpoint,{method:'GET',headers,cache:'no-store'});
@@ -84,7 +84,7 @@
       if(response.status===405){
         response=await fetch(`${SUPABASE_URL}/functions/v1/solomon-leaderboard`,{
           method:'POST',headers:{...headers,'Content-Type':'application/json'},
-          body:JSON.stringify({period}),cache:'no-store'
+          body:JSON.stringify({}),cache:'no-store'
         });
       }
     } catch {
@@ -100,7 +100,7 @@
     return payload;
   }
   let serverOnline = false;
-  let leaderboardPeriod = 'weekly';
+  let leaderboardPeriod = 'alltime';
   let liveStream = null;
   let realtimeClient = null;
   let realtimeRefreshTimer = null;
@@ -669,85 +669,33 @@
   function renderLeaderboardRows(entries){
     const box=$('leaderboard');box.replaceChildren();
     if(!entries||!entries.length){
-      const empty=document.createElement('p');empty.className='small muted';empty.textContent='ยังไม่มีคะแนนในช่วงเวลานี้ เริ่มเล่นเกมดาวเพื่อเป็นผู้เล่นคนแรกได้เลย';box.appendChild(empty);return;
+      const empty=document.createElement('p');empty.className='small muted';empty.textContent='ยังไม่มีสมาชิกในระบบจัดอันดับ';box.appendChild(empty);return;
     }
-    const sorted=[...entries].sort((a,b)=>Number(a.rank)-Number(b.rank));
-    const topThree=sorted.filter(item=>Number(item.rank)>=1&&Number(item.rank)<=3);
-    if(topThree.length){
-      const podium=document.createElement('section');podium.className='rank-podium';podium.setAttribute('aria-label','อันดับ 1 ถึง 3');
-      const order=[2,1,3];
-      order.forEach(place=>{
-        const item=topThree.find(entry=>Number(entry.rank)===place);if(!item)return;
-        const card=document.createElement('article');card.className=`rank-podium-card rank-place-${place}`;
-        const medal=document.createElement('div');medal.className='rank-podium-medal';medal.textContent=['🥇','🥈','🥉'][place-1];
-        const label=document.createElement('span');label.className='rank-podium-label';label.textContent=place===1?'อันดับ 1':place===2?'อันดับ 2':'อันดับ 3';
-        const name=document.createElement('strong');name.className='rank-podium-name';name.textContent=item.name+(item.isMe?' · คุณ':'');
-        const score=document.createElement('span');score.className='rank-podium-score';score.textContent=`${Number(item.points).toLocaleString('th-TH')} EXP`;
-        const level=document.createElement('span');level.className='rank-podium-level';level.textContent=`LV. ${Number(item.level)||1}`;
-        card.append(medal,label,name,score,level);podium.appendChild(card);
-      });
-      box.appendChild(podium);
-    }
-    const list=sorted.filter(item=>Number(item.rank)>3).slice(0,17);
-    list.forEach(item=>{
-      const row=document.createElement('div');row.className='rank-row'+(item.isMe?' is-me':'');
-      const rank=document.createElement('strong');rank.textContent=String(item.rank).padStart(2,'0');
-      const name=document.createElement('span');name.className='rank-name';name.textContent=item.name+(item.isMe?' · คุณ':'');
-      const score=document.createElement('strong');score.className='rank-score';score.textContent=`${Number(item.points).toLocaleString('th-TH')} EXP · LV.${Number(item.level)||1}`;
+    entries.forEach(item=>{
+      const row=document.createElement('div');row.className='rank-row';
+      const rank=document.createElement('strong');rank.className='rank-position';rank.textContent=String(item.rank);
+      const name=document.createElement('span');name.className='rank-name';name.textContent=item.name||'ผู้ใช้งาน';
+      const score=document.createElement('strong');score.className='rank-score';score.textContent=Number(item.totalXp??item.points??0).toLocaleString('th-TH')+' EXP';
       row.append(rank,name,score);box.appendChild(row);
     });
   }
   function showRankNotice(message){
-    const notice=$('rankNotice');
-    notice.textContent=message;
-    notice.classList.remove('hidden');
+    const notice=$('rankNotice');if(!notice)return;
+    notice.textContent=message;notice.classList.remove('hidden');
     if(rankNoticeTimer)clearTimeout(rankNoticeTimer);
     rankNoticeTimer=setTimeout(()=>notice.classList.add('hidden'),7000);
   }
-  async function renderLeaderboard({announce=false}={}){
+  async function renderLeaderboard(){
     try{
-      const result=await leaderboardRequest(leaderboardPeriod);
-      renderLeaderboardRows(result.entries);
-      const currentIds=new Set((result.entries||[]).map(item=>String(item.userId||item.id||'')).filter(Boolean));
-      if(announce&&lastLeaderboardSnapshot.period===leaderboardPeriod){
-        const newcomers=(result.entries||[]).filter(item=>{
-          const id=String(item.userId||item.id||'');
-          return id&&!lastLeaderboardSnapshot.ids.has(id);
-        });
-        if(newcomers.length){
-          const entrant=newcomers[0];
-          showRankNotice(`🎉 ${entrant.name||'ผู้เล่นใหม่'} เข้าสู่ตารางอันดับแล้ว · อันดับ ${entrant.rank}`);
-        }
-      }
-      lastLeaderboardSnapshot={period:leaderboardPeriod,ids:currentIds};
-      const me=$('myRank');
-      if(result.me && result.me.points>0){me.innerHTML='';const label=document.createElement('span');label.className='small muted';label.textContent=leaderboardPeriod==='weekly'?'อันดับรายสัปดาห์ของคุณ':'อันดับตลอดกาลของคุณ';const value=document.createElement('strong');value.textContent=`อันดับ ${result.me.rank} · ${Number(result.me.points).toLocaleString('th-TH')} EXP`;me.append(label,value);}
-      else {me.innerHTML='';const label=document.createElement('span');label.className='small muted';label.textContent='อันดับของคุณ';const value=document.createElement('strong');value.textContent=currentUser?'ยังไม่มีคะแนน':'เข้าสู่ระบบเพื่อดูอันดับ';me.append(label,value);}
-      const currentRank=result.me&&result.me.points>0?Number(result.me.rank):null;
-      const currentPoints=result.me?Number(result.me.points):0;
-      if(announce&&currentUser&&lastRankSnapshot.period===leaderboardPeriod){
-        if(lastRankSnapshot.rank!==null&&currentRank!==null&&currentRank<lastRankSnapshot.rank){
-          showRankNotice(`🎉 ยินดีด้วย! อันดับของคุณขยับขึ้นจาก ${lastRankSnapshot.rank} เป็น ${currentRank}`);
-        }else if(lastRankSnapshot.rank!==null&&currentRank!==null&&currentRank>lastRankSnapshot.rank){
-          showRankNotice(`อันดับมีการเปลี่ยนแปลง ตอนนี้คุณอยู่อันดับ ${currentRank} · สู้ต่อได้เลย`);
-        }else if(currentPoints>Number(lastRankSnapshot.points||0)){
-          showRankNotice(`✨ EXP ของคุณเพิ่มขึ้นเป็น ${currentPoints.toLocaleString('th-TH')} · อันดับ ${currentRank||'—'}`);
-        }else if(lastRankSnapshot.rank===null&&currentRank!==null){
-          showRankNotice(`⭐ คุณเข้าสู่ตารางอันดับแล้ว · อันดับ ${currentRank}`);
-        }
-      }
-      lastRankSnapshot={period:leaderboardPeriod,rank:currentRank,points:currentPoints};
-      $('leaderboardStatus').textContent=`ผู้เล่นที่มีคะแนน ${result.totalPlayers.toLocaleString('th-TH')} คน · ${realtimeConnected?'LIVE ทันที':'รีเฟรชสำรอง'} · อัปเดต ${new Date(result.updatedAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
+      const result=await leaderboardRequest();
+      renderLeaderboardRows(result.entries||[]);
+      $('leaderboardStatus').textContent=`สมาชิกทั้งหมด ${Number(result.totalPlayers||0).toLocaleString('th-TH')} คน · ${realtimeConnected?'REALTIME':'รีเฟรชสำรอง'} · อัปเดต ${new Date(result.updatedAt||Date.now()).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
     }catch(error){
-      $('leaderboardStatus').textContent=`โหลดอันดับไม่สำเร็จ: ${error.message||'กรุณาตรวจสอบการ Deploy solomon-leaderboard และ Migration 007'}`;
-      $('leaderboard').innerHTML='<p class="small muted">ระบบจัดอันดับแยกจากเกมดาว หากเพิ่ง Deploy กรุณารีเฟรชหน้าเว็บอีกครั้ง</p>';
+      $('leaderboardStatus').textContent=`โหลดอันดับไม่สำเร็จ: ${error.message||'กรุณาตรวจสอบการ Deploy solomon-leaderboard และ Migration 013'}`;
+      $('leaderboard').innerHTML='<p class="small muted">ระบบจัดอันดับยังโหลดไม่ได้ กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่</p>';
     }
   }
-  document.querySelectorAll('[data-rank-period]').forEach(button=>button.addEventListener('click',()=>{
-    leaderboardPeriod=button.dataset.rankPeriod;
-    document.querySelectorAll('[data-rank-period]').forEach(b=>{const active=b===button;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
-    renderLeaderboard();
-  }));
+  $('refreshLeaderboard').addEventListener('click',()=>renderLeaderboard());
 
   function showGameQuestion(){
     const q=gameSet[gameIndex];gameAnswered=false;
