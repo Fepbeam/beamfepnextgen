@@ -18,6 +18,9 @@
    - `supabase/migrations/002_seed_questions.sql`
    - `supabase/migrations/003_game_rounds.sql`
    - `supabase/migrations/004_leaderboard_rpc.sql`
+   - `supabase/migrations/005_daily_gamification.sql`
+   - `supabase/migrations/014_exam_question_bank.sql`
+   - `supabase/migrations/015_exam_question_bank_seed.sql`
 3. ไปที่ Authentication → Sign In / Providers → Email แล้วเปิด Email provider
 4. ตั้ง Site URL เป็น `https://fepbeam.github.io` และเพิ่ม Redirect URL `https://fepbeam.github.io/beamfepnextgen/**`
 5. หากต้องการให้สมัครแล้วเข้าใช้ได้ทันที ให้ปิด Confirm email; หากเปิดไว้ ผู้สมัครต้องยืนยันอีเมลก่อนเข้าสู่ระบบ
@@ -78,3 +81,12 @@ npm test
 - Publishable key เป็นคีย์สำหรับ client และไม่ใช่ service role key
 - ตารางคะแนนไม่มี policy ให้ client เขียนคะแนนโดยตรง
 - อย่าเชื่อถือคะแนนที่คำนวณจาก browser; Edge Function เป็นผู้ตรวจและบันทึกคะแนน
+
+
+## คลังข้อสอบ: หมวดวิชา/หัวข้อย่อย/ระดับชั้น
+
+- รัน `014_exam_question_bank.sql` ก่อน แล้วรัน `015_exam_question_bank_seed.sql` ใน SQL Editor
+- มีไฟล์รวมสำหรับ SQL Editor ที่ `supabase/SQL_EDITOR_EXAM_BANK_ALL.sql` (รวมเฉพาะ migration 014 และ seed 015 ไม่ใช่ฐานข้อมูลระบบทั้งหมด)
+- ระบบกรองตามระดับการศึกษา วิชา สนามสอบ ชั้นปี หัวข้อย่อย และความยากจากฐานข้อมูลเดียวกัน
+- API จะนำเข้าคลังข้อสอบเฉพาะรายการที่ `review_status='approved'` เท่านั้น; รายการเก่าที่ไม่มีข้อมูลหัวข้อจะถูกเก็บไว้ในวิชาเดิมและตั้งเป็น `needs_review` เพื่อไม่เดาหมวดให้ผิด
+- ข้อสอบที่เพิ่มใน migration 015 เป็นโจทย์ฝึกที่เขียนขึ้นใหม่ ไม่ได้อ้างว่าเป็นข้อสอบจริงหรือคัดลอกข้อสอบเก่า หากเพิ่มข้อสอบจากแหล่งจริง ต้องใส่ URL/ปี/หมายเหตุแหล่งที่มา ตรวจเฉลย และผ่านการตรวจทานก่อนตั้ง `source_type='official_verified'` และ `review_status='approved'`.
