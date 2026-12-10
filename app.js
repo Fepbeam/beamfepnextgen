@@ -1096,12 +1096,6 @@
       });
       list.append(card);
     });
-    list.addEventListener("change",()=>{
-      if(!activeMockExam)return;
-      const answered=list.querySelectorAll('input[type="radio"]:checked').length;
-      $("mockProgressFill").style.width=(answered/activeMockExam.questions.length*100)+"%";
-      $("mockFeedback").textContent="ตอบแล้ว "+answered+" / "+activeMockExam.questions.length+" ข้อ · สามารถกลับมาแก้คำตอบก่อนส่งได้";
-    },{once:true});
     list.onchange=()=>{
       if(!activeMockExam)return;
       const answered=list.querySelectorAll('input[type="radio"]:checked').length;
@@ -1116,6 +1110,7 @@
       const body={examTrack:$("mockTrack").value,level:$("mockLevel").value,subject:$("mockSubject").value,count:Number($("mockCount").value),durationMinutes:Number($("mockDuration").value),passPercent:Number($("mockPass").value)};
       const result=await apiRequest("/api/mock/start",{method:"POST",body});
       activeMockExam={id:result.attemptId,endsAt:result.endsAt,questions:result.questions,total:result.total,passPercent:result.passPercent,examTrack:result.examTrack,startedAt:result.startedAt};
+      localStorage.setItem("solomon_mock_attempt",result.attemptId);
       $("mockExamPanel").classList.add("hidden");$("mockResult").classList.add("hidden");$("mockExamWorkspace").classList.remove("hidden");
       $("mockTitle").textContent="สนามสอบจำลอง · "+mockTrackLabels[result.examTrack];
       $("mockMeta").textContent=result.total+" ข้อ · คะแนนเต็ม 100 · เกณฑ์ผ่าน "+result.passPercent+"% · เริ่ม "+new Date(result.startedAt).toLocaleString("th-TH");
@@ -1128,6 +1123,20 @@
       $("mockStatus").textContent=(error.message||"เริ่มข้อสอบไม่สำเร็จ")+(error.payload?.available!==undefined?" · มีโจทย์ "+error.payload.available+" ข้อ":"")+(error.payload?.hint?" · "+error.payload.hint:"");
     }finally{$("mockStart").disabled=false;}
   }
+  async function resumeMockExam(){
+    if(!currentUser)return;
+    const attemptId=localStorage.getItem("solomon_mock_attempt");if(!attemptId)return;
+    try{
+      const result=await apiRequest("/api/mock/"+encodeURIComponent(attemptId));
+      if(result.completed){localStorage.removeItem("solomon_mock_attempt");return;}
+      activeMockExam={id:result.attemptId,endsAt:result.endsAt,questions:result.questions,total:result.total,passPercent:result.passPercent,examTrack:$("mockTrack").value,startedAt:result.startedAt};
+      $("mockExamPanel").classList.add("hidden");$("mockExamWorkspace").classList.remove("hidden");
+      $("mockTitle").textContent="ทำข้อสอบต่อ · "+mockTrackLabels[activeMockExam.examTrack];
+      $("mockMeta").textContent=result.total+" ข้อ · คะแนนเต็ม 100 · เกณฑ์ผ่าน "+result.passPercent+"%";
+      renderMockQuestions(result.questions);$("mockSubmit").disabled=false;
+      if(mockTimerHandle)clearInterval(mockTimerHandle);updateMockTimer();mockTimerHandle=setInterval(updateMockTimer,1000);
+    }catch{localStorage.removeItem("solomon_mock_attempt");}
+  }
   async function submitMockExam(auto=false){
     if(!activeMockExam||mockSubmitting)return;
     mockSubmitting=true;$("mockSubmit").disabled=true;$("mockFeedback").textContent=auto?"หมดเวลา · กำลังตรวจข้อสอบ…":"กำลังส่งคำตอบและตรวจคะแนน…";
@@ -1138,7 +1147,7 @@
     try{
       const result=await apiRequest("/api/mock/"+encodeURIComponent(activeMockExam.id)+"/submit",{method:"POST",body:{answers}});
       if(mockTimerHandle)clearInterval(mockTimerHandle);mockTimerHandle=null;
-      activeMockExam=null;
+      activeMockExam=null;localStorage.removeItem("solomon_mock_attempt");
       $("mockExamWorkspace").classList.add("hidden");$("mockResult").classList.remove("hidden");$("mockExamPanel").classList.remove("hidden");
       const box=$("mockResult");box.replaceChildren();
       const heading=document.createElement("p");heading.className="eyebrow";heading.textContent="MOCK EXAM RESULT";
@@ -1235,7 +1244,7 @@
       if(profileUser.stats)applyServerStats(profileUser.stats);
       updateAuthUI();$('authMessage').textContent=authMode==='register'?'สร้างบัญชีและเข้าสู่ระบบสำเร็จ':'เข้าสู่ระบบสำเร็จ';
       $('authForm').classList.add('hidden');$('accountSummary').classList.remove('hidden');$('accountSummary').textContent=`เข้าสู่ระบบแล้วในชื่อ ${currentUser.name} · ${currentUser.email}`;$('logoutButton').classList.remove('hidden');
-      renderLeaderboard();refreshDailyPanel();updateQuizAvailability();
+      renderLeaderboard();refreshDailyPanel();updateQuizAvailability();resumeMockExam();
       window.setTimeout(()=>{if($('authModal').open)$('authModal').close();},250);
     }catch(error){$('authMessage').textContent=error.message||'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่';}
     finally{$('authSubmit').disabled=false;}
@@ -1259,7 +1268,7 @@
       currentUser={id:result.user.id,email:result.user.email,name:result.user.name};
       loadUserData();applyServerStats(result.user.stats);
     }catch{currentUser=null;loadUserData();}
-    updateAuthUI();renderLeaderboard();await refreshDailyPanel();updateQuizAvailability();
+    updateAuthUI();renderLeaderboard();await refreshDailyPanel();updateQuizAvailability();await resumeMockExam();
   }
 
   // ---------- Initial render ----------
