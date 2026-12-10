@@ -1,0 +1,280 @@
+-- Run this file in Supabase SQL Editor after migrations 001–018 have been applied.
+-- This file includes migrations 019–021 only. Do not rerun older migrations.
+-- 019 upgrades the exam bank, 020 seeds reviewed sample questions, 021 adds 50 Physics questions.
+
+-- Solomon Exam Bank upgrade (migration 019)
+-- Run after existing migrations 001-018. Safe to run more than once.
+begin;
+
+alter table public.questions
+  add column if not exists exam_track text not null default 'general',
+  add column if not exists grade text,
+  add column if not exists grade_assignment text not null default 'difficulty_estimate',
+  add column if not exists topic text not null default 'other',
+  add column if not exists exam_source text not null default 'โจทย์ฝึก Solomon',
+  add column if not exists source_type text not null default 'generated_practice',
+  add column if not exists source_url text,
+  add column if not exists source_year integer,
+  add column if not exists source_note text,
+  add column if not exists review_status text not null default 'needs_review',
+  add column if not exists updated_at timestamptz not null default now();
+
+-- Legacy rows have reliable subject/level from the original seed, but no topic evidence.
+-- Keep them in their original subject and mark their topic for review instead of guessing.
+update public.questions
+set topic = 'other',
+    review_status = 'needs_review',
+    source_type = 'generated_practice',
+    exam_track = 'general',
+    updated_at = now()
+where topic is null or btrim(topic) = '';
+
+alter table public.questions drop constraint if exists questions_exam_track_check;
+alter table public.questions add constraint questions_exam_track_check
+  check (exam_track in ('general','highschool','posn','university'));
+alter table public.questions drop constraint if exists questions_grade_assignment_check;
+alter table public.questions add constraint questions_grade_assignment_check
+  check (grade_assignment in ('explicit','difficulty_estimate','unspecified','curriculum_verified','teacher_assigned'));
+alter table public.questions drop constraint if exists questions_source_type_check;
+alter table public.questions add constraint questions_source_type_check
+  check (source_type in ('official_verified','adapted_with_source','generated_practice'));
+alter table public.questions drop constraint if exists questions_review_status_check;
+alter table public.questions add constraint questions_review_status_check
+  check (review_status in ('approved','needs_review','rejected','content_reviewed','answer_reviewed','verified_source'));
+alter table public.questions drop constraint if exists questions_grade_check;
+alter table public.questions add constraint questions_grade_check
+  check (
+    grade is null or
+    (level='primary' and grade in ('p1','p2','p3','p4','p5','p6')) or
+    (level='secondary' and grade in ('m1','m2','m3','m4','m5','m6')) or
+    (level='university' and grade in ('u1','u2','u3','u4','u5','u6'))
+  );
+alter table public.questions drop constraint if exists questions_subject_topic_check;
+alter table public.questions add constraint questions_subject_topic_check
+  check (
+    (subject='math' and topic in ('arithmetic','algebra','geometry','statistics','calculus','linear_algebra','other')) or
+    (subject='science' and topic in ('biology','chemistry','physics','earth_space','other')) or
+    (subject='english' and topic in ('vocabulary','grammar','reading','writing','other')) or
+    (subject='thai' and topic in ('grammar_th','reading_th','literature','other')) or
+    (subject='social' and topic in ('history','geography','civics','economics','other')) or
+    (subject='iq' and topic in ('patterns','logic','spatial','other'))
+  );
+
+alter table public.questions drop constraint if exists questions_options_answer_check;
+alter table public.questions add constraint questions_options_answer_check
+  check (
+    jsonb_typeof(opts)='array' and
+    jsonb_array_length(opts)>=2 and
+    answer>=0 and answer<jsonb_array_length(opts)
+  ) not valid;
+alter table public.questions drop constraint if exists questions_official_source_check;
+alter table public.questions add constraint questions_official_source_check
+  check (source_type<>'official_verified' or source_url is not null) not valid;
+
+create index if not exists questions_filter_idx
+  on public.questions(level, subject, exam_track, grade, topic, difficulty);
+create index if not exists questions_review_idx
+  on public.questions(review_status, subject, topic);
+create index if not exists questions_source_idx
+  on public.questions(source_type, source_year);
+
+-- Question pool is restricted to approved items. The API should apply the same condition.
+create or replace view public.approved_question_bank
+with (security_invoker = true) as
+select id, level, subject, difficulty, q, opts, answer, why,
+       exam_track, grade, grade_assignment, topic, exam_source,
+       source_type, source_url, source_year, source_note, review_status
+from public.questions
+where review_status='approved';
+
+comment on table public.questions is
+  'Question bank. subject/topic must match. Official questions require verifiable source_url and review_status=approved.';
+comment on column public.questions.source_type is
+  'official_verified only for verified public exam source; adapted_with_source for attributed adaptation; generated_practice for original practice.';
+comment on column public.questions.answer is
+  'Zero-based index into opts; must be independently checked before review_status=approved.';
+
+commit;
+
+-- Game and mock-exam tables required by the current Edge Function.
+alter table public.game_rounds
+  add column if not exists exam_track text not null default 'general';
+
+alter table public.game_rounds drop constraint if exists game_rounds_exam_track_check;
+alter table public.game_rounds add constraint game_rounds_exam_track_check
+  check (exam_track in ('general','highschool','posn','university'));
+
+create table if not exists public.mock_exam_attempts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  exam_track text not null check (exam_track in ('general','highschool','posn','university')),
+  level text not null check (level in ('primary','secondary','university')),
+  subject text not null check (subject in ('all','math','science','english','thai','social','iq')),
+  question_ids text[] not null default '{}',
+  question_snapshot jsonb not null,
+  question_count integer not null check (question_count > 0),
+  duration_seconds integer not null check (duration_seconds > 0),
+  pass_percent integer not null check (pass_percent between 50 and 80),
+  started_at timestamptz not null default now(),
+  ends_at timestamptz not null,
+  answers jsonb not null default '[]'::jsonb,
+  submitted_at timestamptz,
+  correct_count integer not null default 0 check (correct_count >= 0),
+  score_percent numeric(5,2),
+  passed boolean not null default false,
+  certificate_code text unique,
+  created_at timestamptz not null default now()
+);
+create index if not exists mock_exam_attempts_user_created_idx
+  on public.mock_exam_attempts(user_id, created_at desc);
+create index if not exists mock_exam_attempts_certificate_idx
+  on public.mock_exam_attempts(certificate_code) where certificate_code is not null;
+alter table public.mock_exam_attempts enable row level security;
+-- No client policies: the Edge Function accesses attempts through service_role.
+
+-- Audit: inspect this result after running. Legacy records intentionally remain needs_review.
+select subject, topic, exam_track, level, review_status, source_type, count(*) as question_count
+from public.questions
+group by subject, topic, exam_track, level, review_status, source_type
+order by subject, topic, level, exam_track;
+
+
+-- Solomon Exam Bank sample set (migration 020)
+-- These are newly written practice questions, not copied official exam questions.
+-- Answer index is zero-based. Each item is mapped to one subject/topic and has a short rationale.
+begin;
+insert into public.questions
+(id,level,subject,difficulty,q,opts,answer,why,exam_track,grade,grade_assignment,topic,exam_source,source_type,source_url,source_year,source_note,review_status)
+values
+('sol-math-arith-001','primary','math','easy','เศษส่วน 3/4 เท่ากับทศนิยมข้อใด?','["0.25","0.5","0.75","1.25"]'::jsonb,2,'3 ÷ 4 = 0.75 จึงตรงกับตัวเลือกที่สาม','general','p5','explicit','arithmetic','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกทักษะ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-math-alg-001','secondary','math','medium','ถ้า 5x + 4 = 29 แล้ว x มีค่าเท่าใด?','["3","4","5","6"]'::jsonb,2,'ลบ 4 ได้ 5x=25 แล้วหาร 5 จึงได้ x=5','general','m2','explicit','algebra','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกทักษะ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-math-geo-001','secondary','math','medium','วงกลมมีรัศมี 7 หน่วย พื้นที่เท่าใด เมื่อใช้ π=22/7?','["44","88","154","308"]'::jsonb,2,'พื้นที่วงกลม = πr² = 22/7 × 7 × 7 = 154','general','m3','explicit','geometry','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกทักษะ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-math-stat-001','secondary','math','medium','ข้อมูล 2, 4, 4, 6, 9 มีมัธยฐานเท่าใด?','["2","4","5","6"]'::jsonb,1,'เรียงข้อมูลแล้ว ค่าตรงกลางลำดับที่สามคือ 4','general','m2','explicit','statistics','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกทักษะ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-math-calc-001','university','math','hard','อนุพันธ์ของ f(x)=3x²−5x+2 คือข้อใด?','["6x−5","3x−5","6x+2","x²−5"]'::jsonb,0,'ใช้กฎกำลัง: d(3x²)/dx=6x และ d(−5x)/dx=−5','general','u1','explicit','calculus','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกทักษะ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-sci-bio-001','primary','science','easy','อวัยวะใดทำหน้าที่สูบฉีดเลือดไปทั่วร่างกาย?','["ปอด","หัวใจ","ตับ","ไต"]'::jsonb,1,'หัวใจบีบตัวเพื่อส่งเลือดไปยังปอดและส่วนต่าง ๆ ของร่างกาย','general','p5','explicit','biology','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกทักษะ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-sci-chem-001','secondary','science','medium','สูตรเคมี H₂O ประกอบด้วยธาตุใดบ้าง?','["ไฮโดรเจนและออกซิเจน","ไฮโดรเจนและคาร์บอน","ออกซิเจนและไนโตรเจน","คาร์บอนและออกซิเจน"]'::jsonb,0,'โมเลกุลน้ำมีไฮโดรเจน 2 อะตอมและออกซิเจน 1 อะตอม','general','m1','explicit','chemistry','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกทักษะ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-sci-phys-001','secondary','science','medium','หน่วย SI ของแรงคือหน่วยใด?','["จูล","วัตต์","นิวตัน","ปาสกาล"]'::jsonb,2,'แรงมีหน่วย SI เป็นนิวตัน (N)','general','m2','explicit','physics','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกทักษะ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-sci-earth-001','primary','science','easy','โลกหมุนรอบตัวเองครบหนึ่งรอบทำให้เกิดปรากฏการณ์ใดเป็นหลัก?','["ฤดูกาล","กลางวันและกลางคืน","ข้างขึ้นข้างแรม","สุริยุปราคา"]'::jsonb,1,'การหมุนรอบแกนโลกทำให้พื้นที่ต่าง ๆ หันเข้าหาและออกจากดวงอาทิตย์','general','p4','explicit','earth_space','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกทักษะ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-eng-vocab-001','primary','english','easy','Choose the closest meaning of “rapid”.','["slow","quick","quiet","weak"]'::jsonb,1,'Rapid means happening at a fast speed; quick is the closest synonym.','general','p6','explicit','vocabulary','Solomon original practice','generated_practice',null,null,'เขียนใหม่เพื่อฝึกคำศัพท์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-eng-grammar-001','secondary','english','medium','Choose the grammatically correct sentence.','["They has finished.","They have finished.","They is finished.","They having finished."]'::jsonb,1,'They เป็นประธานพหูพจน์ จึงใช้ have ใน Present Perfect','general','m3','explicit','grammar','Solomon original practice','generated_practice',null,null,'เขียนใหม่เพื่อฝึกไวยากรณ์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-eng-reading-001','secondary','english','medium','Read: “Mina missed the bus, so she walked to school.” Why did Mina walk to school?','["She missed the bus.","She wanted exercise.","The school was closed.","It was raining."]'::jsonb,0,'ประโยคระบุเหตุผลโดยตรงว่าเธอพลาดรถโดยสาร','general','m2','explicit','reading','Solomon original practice','generated_practice',null,null,'เขียนใหม่เพื่อฝึกอ่าน ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-eng-writing-001','secondary','english','medium','Which sentence is the clearest formal request?','["Give me that now.","I want it.","Could you please send the report by Friday?","Send it, okay?"]'::jsonb,2,'เป็นประโยคสุภาพ ระบุการกระทำและกำหนดเวลาอย่างชัดเจน','general','m4','explicit','writing','Solomon original practice','generated_practice',null,null,'เขียนใหม่เพื่อฝึกเขียน ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-thai-grammar-001','primary','thai','easy','คำใดเป็นคำกริยาในประโยค “น้องอ่านหนังสือทุกวัน”?','["น้อง","อ่าน","หนังสือ","ทุกวัน"]'::jsonb,1,'อ่าน เป็นคำแสดงการกระทำของประธาน','general','p4','explicit','grammar_th','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกภาษาไทย ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-thai-reading-001','secondary','thai','medium','อ่านข้อความ “การปลูกต้นไม้ช่วยเพิ่มพื้นที่สีเขียวและลดความร้อนในชุมชน” ใจความสำคัญคือข้อใด?','["ต้นไม้ต้องรดน้ำทุกวัน","ต้นไม้ช่วยให้ชุมชนร่มรื่นและเย็นลง","ชุมชนมีถนนหลายสาย","การปลูกต้นไม้ทำได้เฉพาะในสวน"]'::jsonb,1,'ข้อความเน้นประโยชน์ของต้นไม้ต่อพื้นที่สีเขียวและอุณหภูมิชุมชน','general','m1','explicit','reading_th','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกอ่านจับใจความ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-thai-lit-001','secondary','thai','medium','การพิจารณาคุณค่าด้านวรรณศิลป์ของวรรณคดีควรพิจารณาสิ่งใด?','["จำนวนหน้าของหนังสือ","การใช้ภาษา ภาพพจน์ และเสียง","ราคาหนังสือ","ขนาดตัวอักษร"]'::jsonb,1,'คุณค่าด้านวรรณศิลป์เกี่ยวข้องกับกลวิธีการใช้ภาษาและความงามของถ้อยคำ','general','m4','explicit','literature','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกวรรณคดี ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-social-history-001','secondary','social','medium','หลักฐานประเภทใดเป็นหลักฐานชั้นต้นสำหรับศึกษาประวัติศาสตร์ร่วมสมัย?','["บทความสรุปที่เขียนภายหลัง","บันทึกหรือจดหมายที่ผู้ร่วมเหตุการณ์เขียนในช่วงเวลานั้น","หนังสือเรียนฉบับใหม่","สารคดีที่เรียบเรียงจากหลายแหล่ง"]'::jsonb,1,'เอกสารที่สร้างขึ้นในช่วงเหตุการณ์โดยผู้เกี่ยวข้องเป็นหลักฐานชั้นต้น','general','m3','explicit','history','โจทย์ฝึก Solomon','generated_practice',null,null,'เขียนใหม่เพื่อฝึกประวัติศาสตร์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-social-geo-001','primary','social','easy','แผนที่ใช้สัญลักษณ์และคำอธิบายสัญลักษณ์เพื่อประโยชน์ใด?','["บอกความหมายของสิ่งที่แสดงบนแผนที่","บอกอายุของผู้วาด","คำนวณเวลาเกิด","แสดงอุณหภูมิร่างกาย"]'::jsonb,0,'คำอธิบายสัญลักษณ์ช่วยให้ผู้อ่านแปลความหมายของข้อมูลบนแผนที่','general','p6','explicit','geography','โจทย์ฝึก Solomon','generated_practice',null,null,'เขียนใหม่เพื่อฝึกภูมิศาสตร์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-social-civic-001','secondary','social','medium','หลักการใดสอดคล้องกับการปกครองระบอบประชาธิปไตย?','["จำกัดสิทธิในการแสดงความคิดเห็น","เคารพเสียงข้างมากพร้อมคุ้มครองสิทธิของเสียงข้างน้อย","ให้บุคคลเดียวตัดสินใจทุกเรื่อง","ห้ามตรวจสอบการใช้อำนาจ"]'::jsonb,1,'ประชาธิปไตยยึดการมีส่วนร่วมและคุ้มครองสิทธิของทุกกลุ่ม','general','m3','explicit','civics','โจทย์ฝึก Solomon','generated_practice',null,null,'เขียนใหม่เพื่อฝึกหน้าที่พลเมือง ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-social-econ-001','secondary','social','medium','เมื่อราคาสินค้าสูงขึ้น โดยปัจจัยอื่นคงที่ ปริมาณความต้องการซื้อโดยทั่วไปเปลี่ยนอย่างไร?','["เพิ่มขึ้น","ลดลง","คงเดิมเสมอ","กลายเป็นศูนย์ทุกกรณี"]'::jsonb,1,'ตามกฎอุปสงค์ เมื่อราคาสูงขึ้น ปริมาณเสนอซื้อโดยทั่วไปลดลงเมื่อปัจจัยอื่นคงที่','general','m2','explicit','economics','โจทย์ฝึก Solomon','generated_practice',null,null,'เขียนใหม่เพื่อฝึกเศรษฐศาสตร์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-iq-pattern-001','primary','iq','easy','ลำดับ 2, 4, 6, 8, ... จำนวนถัดไปคือเท่าใด?','["9","10","11","12"]'::jsonb,1,'ลำดับเพิ่มขึ้นครั้งละ 2','general','p4','explicit','patterns','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกเชาวน์ปัญญา ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-iq-logic-001','secondary','iq','medium','ทุกคนในชมรม A เป็นนักเรียน และมีสมาชิกชมรม A บางคนเป็นนักกีฬา ข้อสรุปใดถูกต้องแน่นอน?','["นักเรียนทุกคนเป็นนักกีฬา","สมาชิกชมรม A บางคนเป็นนักกีฬา","นักกีฬาทุกคนอยู่ชมรม A","ไม่มีสมาชิกชมรม A เป็นนักเรียน"]'::jsonb,1,'ข้อความกำหนดโดยตรงว่าสมาชิกชมรม A บางคนเป็นนักกีฬา','general','m2','explicit','logic','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกตรรกะ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-iq-spatial-001','primary','iq','easy','ลูกบาศก์มีหน้าทั้งหมดกี่หน้า?','["4","5","6","8"]'::jsonb,2,'ลูกบาศก์มี 6 หน้าเป็นรูปสี่เหลี่ยมจัตุรัส','general','p5','explicit','spatial','โจทย์ฝึก Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกมิติสัมพันธ์ ไม่ใช่ข้อสอบทางการ','approved')
+on conflict (id) do update set
+ level=excluded.level,subject=excluded.subject,difficulty=excluded.difficulty,q=excluded.q,
+ opts=excluded.opts,answer=excluded.answer,why=excluded.why,exam_track=excluded.exam_track,
+ grade=excluded.grade,grade_assignment=excluded.grade_assignment,topic=excluded.topic,
+ exam_source=excluded.exam_source,source_type=excluded.source_type,source_url=excluded.source_url,
+ source_year=excluded.source_year,source_note=excluded.source_note,review_status=excluded.review_status,
+ updated_at=now();
+commit;
+
+-- Verify answer indexes and subject/topic grouping.
+select subject,topic,level,difficulty,count(*) as total,
+       count(*) filter (where review_status='approved') as approved
+from public.questions
+group by subject,topic,level,difficulty
+order by subject,topic,level,difficulty;
+
+
+-- Migration 021: a large, strictly categorized Physics practice bank.
+-- Every item below is original practice material, not copied from official exams.
+-- 50 questions; 0-based answer indexes; all items are tagged science/physics/general.
+begin;
+
+-- Conservative cleanup: a question stays in Physics only when its wording contains
+-- an explicit physics concept. Ambiguous records are moved to "other", never guessed.
+update public.questions
+set topic='other', updated_at=now()
+where subject='science' and topic='physics'
+  and not (q ilike any(array[
+    '%หน่วย SI ของแรง%','%แรงโน้มถ่วง%','%แรงเสียดทาน%','%แรงลัพธ์%','%แรงกิริยา%','%แรงปฏิกิริยา%',
+    '%นิวตัน%','%ความเร็ว%','%อัตราเร็ว%','%ความเร่ง%','%การเคลื่อนที่%','%ระยะทาง%','%การกระจัด%',
+    '%โมเมนตัม%','%พลังงานจลน์%','%พลังงานศักย์%','%พลังงานกล%','%งานทางฟิสิกส์%','%กำลัง%',
+    '%ความดัน%','%ความหนาแน่น%','%คลื่น%','%ความถี่%','%คาบ%','%ความยาวคลื่น%','%เสียง%',
+    '%การสะท้อน%','%การหักเห%','%เลนส์%','%กระจกเว้า%','%กระจกนูน%','%แสง%',
+    '%กระแสไฟฟ้า%','%ความต่างศักย์%','%แรงดันไฟฟ้า%','%ความต้านทาน%','%กฎของโอห์ม%',
+    '%วงจรไฟฟ้า%','%กำลังไฟฟ้า%','%ประจุไฟฟ้า%','%สนามแม่เหล็ก%','%แม่เหล็กไฟฟ้า%',
+    '%การนำความร้อน%','%การพาความร้อน%','%การแผ่รังสีความร้อน%','%ความร้อนจำเพาะ%',
+    '%อุณหภูมิ%','%กฎของฮุก%','%แรงสู่ศูนย์กลาง%','%การเคลื่อนที่แบบวงกลม%',
+    '%การเคลื่อนที่แนวตรง%','%การตกอย่างเสรี%','%ความเร่งโน้มถ่วง%','%แรงลอยตัว%'
+  ]));
+
+insert into public.questions
+(id,level,subject,difficulty,q,opts,answer,why,exam_track,grade,grade_assignment,topic,exam_source,source_type,source_url,source_year,source_note,review_status)
+values
+('sol-phys-021-001','secondary','science','easy','หน่วย SI ของแรงคือข้อใด?','["จูล","นิวตัน","วัตต์","ปาสกาล"]'::jsonb,1,'แรงมีหน่วย SI เป็นนิวตัน (N)','general','m1','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-002','secondary','science','easy','อัตราเร็วเฉลี่ยคำนวณจากปริมาณใด?','["ระยะทางหารด้วยเวลา","เวลา หารด้วยระยะทาง","มวลคูณความเร่ง","แรงหารด้วยพื้นที่"]'::jsonb,0,'อัตราเร็วเฉลี่ยเท่ากับระยะทางรวม ÷ เวลารวม','general','m1','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-003','secondary','science','easy','รถเคลื่อนที่ได้ระยะทาง 100 เมตรใน 20 วินาที มีอัตราเร็วเฉลี่ยเท่าใด?','["2 m/s","4 m/s","5 m/s","10 m/s"]'::jsonb,2,'อัตราเร็ว = 100 ÷ 20 = 5 เมตรต่อวินาที','general','m1','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-004','secondary','science','medium','วัตถุเพิ่มความเร็วจาก 2 เป็น 10 m/s ใน 4 s มีความเร่งเฉลี่ยเท่าใด?','["1 m/s²","2 m/s²","3 m/s²","4 m/s²"]'::jsonb,1,'ความเร่งเฉลี่ย = (10−2) ÷ 4 = 2 m/s²','general','m1','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-005','secondary','science','easy','กฎความเฉื่อยของนิวตันกล่าวถึงสิ่งใด?','["วัตถุเปลี่ยนความเร็วเสมอ","วัตถุคงสภาพหยุดนิ่งหรือเคลื่อนที่แนวตรงด้วยความเร็วคงตัวเมื่อแรงลัพธ์เป็นศูนย์","แรงเท่ากับมวลหารความเร่ง","พลังงานสูญหายได้เสมอ"]'::jsonb,1,'เมื่อแรงลัพธ์เป็นศูนย์ วัตถุจะรักษาสภาพการเคลื่อนที่เดิมตามกฎข้อที่หนึ่ง','general','m1','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-006','secondary','science','medium','ตามกฎข้อที่สามของนิวตัน แรงกิริยาและแรงปฏิกิริยามีลักษณะอย่างไร?','["มีทิศเดียวกันและกระทำต่อวัตถุเดียวกัน","มีขนาดเท่ากัน ทิศตรงข้าม และกระทำต่อคนละวัตถุ","แรงปฏิกิริยามีขนาดเป็นศูนย์","เกิดขึ้นคนละเวลาเสมอ"]'::jsonb,1,'แรงทั้งคู่มีขนาดเท่ากัน ทิศตรงข้าม และกระทำต่อวัตถุคนละชิ้น','general','m1','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-007','secondary','science','easy','แรงเสียดทานมีทิศทางโดยทั่วไปอย่างไรเมื่อเทียบกับการเลื่อนที่สัมพัทธ์ของผิวสัมผัส?','["ทิศเดียวกับการเลื่อนที่เสมอ","ตั้งฉากกับผิวสัมผัสเสมอ","ต้านการเลื่อนที่สัมพัทธ์หรือแนวโน้มการเลื่อนที่","ชี้เข้าหาศูนย์กลางโลกเสมอ"]'::jsonb,2,'แรงเสียดทานต้านการเลื่อนที่สัมพัทธ์หรือแนวโน้มที่จะเลื่อนระหว่างผิวสัมผัส','general','m1','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-008','secondary','science','easy','ใกล้ผิวโลก ความเร่งโน้มถ่วงมีค่าประมาณเท่าใด?','["0.98 m/s²","4.9 m/s²","9.8 m/s²","98 m/s²"]'::jsonb,2,'ความเร่งโน้มถ่วงใกล้ผิวโลกมีค่าประมาณ 9.8 m/s²','general','m1','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-009','secondary','science','medium','วัตถุมวล 5 kg อยู่ใกล้ผิวโลก หากใช้ g=9.8 m/s² จะมีน้ำหนักเท่าใด?','["5 N","9.8 N","49 N","98 N"]'::jsonb,2,'น้ำหนัก = mg = 5 × 9.8 = 49 N','general','m1','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-010','secondary','science','medium','ออกแรง 10 N ทำให้วัตถุเคลื่อนที่ไปตามแนวแรง 3 m งานที่ทำมีค่าเท่าใด?','["13 J","20 J","30 J","60 J"]'::jsonb,2,'งาน = แรง × การกระจัดในแนวแรง = 10 × 3 = 30 J','general','m2','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-011','secondary','science','medium','เครื่องจักรทำงาน 120 J ในเวลา 4 s มีกำลังเฉลี่ยเท่าใด?','["20 W","30 W","40 W","480 W"]'::jsonb,1,'กำลัง = งาน ÷ เวลา = 120 ÷ 4 = 30 W','general','m2','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-012','secondary','science','medium','วัตถุมวล 2 kg เคลื่อนที่ด้วยอัตราเร็ว 3 m/s มีพลังงานจลน์เท่าใด?','["3 J","6 J","9 J","18 J"]'::jsonb,2,'พลังงานจลน์ = ½mv² = ½ × 2 × 3² = 9 J','general','m2','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-013','secondary','science','medium','วัตถุมวล 2 kg อยู่สูงจากพื้น 5 m หากใช้ g=10 m/s² พลังงานศักย์โน้มถ่วงเท่าใด?','["25 J","50 J","100 J","200 J"]'::jsonb,2,'พลังงานศักย์โน้มถ่วง = mgh = 2 × 10 × 5 = 100 J','general','m2','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-014','secondary','science','medium','แรง 100 N กระทำตั้งฉากบนพื้นที่ 2 m² ทำให้เกิดความดันเท่าใด?','["25 Pa","50 Pa","100 Pa","200 Pa"]'::jsonb,1,'ความดัน = แรง ÷ พื้นที่ = 100 ÷ 2 = 50 Pa','general','m2','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-015','secondary','science','medium','วัตถุมีมวล 200 g และปริมาตร 50 cm³ มีความหนาแน่นเท่าใด?','["2 g/cm³","4 g/cm³","10 g/cm³","250 g/cm³"]'::jsonb,1,'ความหนาแน่น = มวล ÷ ปริมาตร = 200 ÷ 50 = 4 g/cm³','general','m2','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-016','secondary','science','medium','วัตถุมวล 2 kg เคลื่อนที่ด้วยความเร็ว 4 m/s มีโมเมนตัมเท่าใด?','["2 kg·m/s","4 kg·m/s","8 kg·m/s","16 kg·m/s"]'::jsonb,2,'โมเมนตัม = มวล × ความเร็ว = 2 × 4 = 8 kg·m/s','general','m2','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-017','secondary','science','medium','คลื่นมีความถี่ 5 Hz และความยาวคลื่น 2 m อัตราเร็วคลื่นเท่าใด?','["2.5 m/s","7 m/s","10 m/s","20 m/s"]'::jsonb,2,'อัตราเร็วคลื่น = ความถี่ × ความยาวคลื่น = 5 × 2 = 10 m/s','general','m2','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-018','secondary','science','easy','วัตถุสั่นครบ 20 รอบใน 4 วินาที มีความถี่เท่าใด?','["4 Hz","5 Hz","16 Hz","80 Hz"]'::jsonb,1,'ความถี่ = จำนวนรอบ ÷ เวลา = 20 ÷ 4 = 5 Hz','general','m2','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-019','secondary','science','medium','คลื่นมีความถี่ 10 Hz มีคาบเท่าใด?','["0.01 s","0.1 s","1 s","10 s"]'::jsonb,1,'คาบ = 1 ÷ ความถี่ = 1 ÷ 10 = 0.1 s','general','m3','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-020','secondary','science','easy','เหตุใดเสียงจึงไม่สามารถเดินทางผ่านสุญญากาศได้?','["ไม่มีตัวกลางให้อนุภาคถ่ายทอดการสั่น","สุญญากาศมีแรงโน้มถ่วงมากเกินไป","เสียงเดินทางได้เฉพาะในน้ำ","คลื่นเสียงเป็นคลื่นแม่เหล็กไฟฟ้า"]'::jsonb,0,'เสียงเป็นคลื่นกล จึงต้องอาศัยตัวกลางในการถ่ายทอดการสั่น','general','m3','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-021','secondary','science','easy','คลื่นแสงเดินทางได้เร็วที่สุดในตัวกลางใด?','["น้ำ","แก้ว","อากาศ","สุญญากาศ"]'::jsonb,3,'แสงมีอัตราเร็วสูงสุดในสุญญากาศ ประมาณ 3×10⁸ m/s','general','m3','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-022','secondary','science','medium','ตามกฎการสะท้อน มุมตกกระทบวัดจากเส้นปกติสัมพันธ์กับมุมสะท้อนอย่างไร?','["มุมตกกระทบมากกว่าสองเท่า","มุมตกกระทบเท่ากับมุมสะท้อน","มุมสะท้อนเป็นศูนย์เสมอ","ผลรวมของมุมเท่ากับ 180 องศา"]'::jsonb,1,'กฎการสะท้อนระบุว่ามุมตกกระทบเท่ากับมุมสะท้อนเมื่อวัดจากเส้นปกติ','general','m3','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-023','secondary','science','medium','เลนส์นูนมีสมบัติสำคัญอย่างไรต่อแสงที่ขนานกับแกนหลัก?','["ทำให้แสงขนานแยกออกจากกัน","รวมแสงให้ลู่เข้าหาจุดโฟกัส","ดูดกลืนแสงทั้งหมด","เปลี่ยนแสงเป็นเสียง"]'::jsonb,1,'เลนส์นูนเป็นเลนส์รวมแสง ทำให้รังสีขนานลู่เข้าหาจุดโฟกัส','general','m3','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-024','secondary','science','easy','หน่วย SI ของกระแสไฟฟ้าคือข้อใด?','["โวลต์","โอห์ม","แอมแปร์","วัตต์"]'::jsonb,2,'กระแสไฟฟ้ามีหน่วย SI เป็นแอมแปร์ (A)','general','m3','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-025','secondary','science','easy','หน่วย SI ของความต่างศักย์ไฟฟ้าคือข้อใด?','["แอมแปร์","โวลต์","โอห์ม","คูลอมบ์"]'::jsonb,1,'ความต่างศักย์ไฟฟ้ามีหน่วยเป็นโวลต์ (V)','general','m3','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-026','secondary','science','easy','หน่วยของความต้านทานไฟฟ้าคือข้อใด?','["วัตต์","คูลอมบ์","โอห์ม","โวลต์"]'::jsonb,2,'ความต้านทานไฟฟ้ามีหน่วยเป็นโอห์ม (Ω)','general','m3','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-027','secondary','science','medium','ตัวต้านทาน 4 Ω ต่อกับแหล่งจ่าย 12 V มีกระแสไฟฟ้าเท่าใด?','["2 A","3 A","4 A","48 A"]'::jsonb,1,'กฎของโอห์ม I=V/R=12/4=3 A','general','m4','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-028','secondary','science','medium','วงจรไฟฟ้าแบบอนุกรมมีปริมาณใดเท่ากันในอุปกรณ์ทุกชิ้น?','["กระแสไฟฟ้า","ความต่างศักย์","ความต้านทาน","กำลังไฟฟ้า"]'::jsonb,0,'วงจรอนุกรมมีกระแสไฟฟ้าเท่ากันตลอดเส้นทาง','general','m4','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-029','secondary','science','medium','วงจรไฟฟ้าแบบขนานมีปริมาณใดเท่ากันระหว่างแต่ละแขนง?','["กระแสไฟฟ้าเสมอ","ความต่างศักย์ไฟฟ้า","ความต้านทานรวม","ประจุสะสมทั้งหมด"]'::jsonb,1,'แต่ละแขนงของวงจรขนานต่อคร่อมจุดร่วมเดียวกัน จึงมีความต่างศักย์เท่ากัน','general','m4','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-030','secondary','science','medium','อุปกรณ์ใช้ความต่างศักย์ 12 V และกระแส 2 A มีกำลังไฟฟ้าเท่าใด?','["6 W","12 W","24 W","48 W"]'::jsonb,2,'กำลังไฟฟ้า P=VI=12×2=24 W','general','m4','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-031','secondary','science','medium','มีกระแสไฟฟ้า 2 A ไหลผ่านตัวนำเป็นเวลา 5 s มีประจุไฟฟ้าผ่านหน้าตัดเท่าใด?','["2 C","5 C","10 C","25 C"]'::jsonb,2,'ประจุ Q=It=2×5=10 C','general','m4','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-032','secondary','science','easy','เมื่อนำขั้วแม่เหล็กชนิดเดียวกันเข้าใกล้กัน จะเกิดอะไรขึ้น?','["ดูดกัน","ผลักกัน","ไม่มีแรงระหว่างกัน","หลอมละลาย"]'::jsonb,1,'ขั้วแม่เหล็กชนิดเดียวกันผลักกัน ส่วนขั้วต่างชนิดดึงดูดกัน','general','m4','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-033','secondary','science','medium','หากเพิ่มจำนวนรอบของขดลวดและเพิ่มกระแสไฟฟ้าในแม่เหล็กไฟฟ้า โดยปัจจัยอื่นคงเดิม สนามแม่เหล็กมีแนวโน้มอย่างไร?','["อ่อนลง","เข้มขึ้น","หายไปทันที","ไม่เปลี่ยนแปลงแน่นอน"]'::jsonb,1,'จำนวนรอบขดลวดและกระแสที่มากขึ้นช่วยเพิ่มความเข้มสนามแม่เหล็กของแม่เหล็กไฟฟ้า','general','m4','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-034','secondary','science','easy','การเกิดไฟฟ้าสถิตจากการถูวัตถุเกี่ยวข้องกับการถ่ายโอนสิ่งใดระหว่างวัตถุ?','["โปรตอนระหว่างนิวเคลียส","อิเล็กตรอน","นิวตรอน","อะตอมทั้งก้อนทุกกรณี"]'::jsonb,1,'การถูทำให้อิเล็กตรอนถ่ายโอนระหว่างผิววัตถุ จึงเกิดประจุไฟฟ้าสถิต','general','m4','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-035','secondary','science','easy','การถ่ายโอนความร้อนโดยการนำเกิดเด่นชัดในสถานการณ์ใด?','["ความร้อนผ่านแท่งโลหะจากปลายหนึ่งไปอีกปลาย","ลมร้อนลอยตัวขึ้น","ความร้อนจากดวงอาทิตย์มายังโลก","คลื่นวิทยุเดินทางในอวกาศ"]'::jsonb,0,'การนำความร้อนถ่ายโอนพลังงานผ่านการสัมผัสระหว่างอนุภาค โดยเด่นในของแข็ง','general','m5','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-036','secondary','science','easy','การพาความร้อนเกิดจากกระบวนการใด?','["การเคลื่อนที่เป็นมวลของของไหล","การส่งผ่านโดยคลื่นแม่เหล็กไฟฟ้าเท่านั้น","การสัมผัสโดยตรงของของแข็งเท่านั้น","การสะท้อนของเสียง"]'::jsonb,0,'การพาความร้อนเกิดจากการเคลื่อนที่หมุนเวียนของของไหล เช่น อากาศหรือน้ำ','general','m5','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-037','secondary','science','easy','การแผ่รังสีความร้อนแตกต่างจากการนำและการพาอย่างไร?','["ต้องมีของแข็งสัมผัสกัน","ต้องมีของไหลเสมอ","ถ่ายโอนพลังงานได้โดยไม่ต้องอาศัยตัวกลาง","เกิดได้เฉพาะในน้ำ"]'::jsonb,2,'การแผ่รังสีใช้คลื่นแม่เหล็กไฟฟ้า จึงเดินทางผ่านสุญญากาศได้','general','m5','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-038','secondary','science','hard','น้ำมวล 2 kg มีความร้อนจำเพาะ 4,200 J/(kg·°C) และอุณหภูมิเพิ่ม 5°C ต้องรับพลังงานความร้อนเท่าใด?','["4,200 J","21,000 J","42,000 J","84,000 J"]'::jsonb,2,'Q=mcΔT=2×4,200×5=42,000 J','general','m5','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-039','secondary','science','medium','อุณหภูมิ 0°C มีค่าใกล้เคียงเท่าใดในหน่วยเคลวิน?','["0 K","100 K","273 K","373 K"]'::jsonb,2,'การแปลงโดยประมาณ K=°C+273 จึงได้ 273 K','general','m5','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-040','secondary','science','easy','น้ำบริสุทธิ์เดือดที่อุณหภูมิประมาณเท่าใด ณ ความดันบรรยากาศมาตรฐาน?','["0°C","50°C","100°C","150°C"]'::jsonb,2,'ที่ความดัน 1 บรรยากาศ น้ำบริสุทธิ์เดือดประมาณ 100°C','general','m5','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-041','secondary','science','medium','เมื่อความถี่ของเสียงเพิ่มขึ้น โดยแอมพลิจูดคงเดิม ผู้ฟังรับรู้การเปลี่ยนแปลงใดเป็นหลัก?','["เสียงแหลมขึ้น","เสียงดังขึ้นเสมอ","เสียงเดินทางเร็วขึ้นในอากาศ","เสียงกลายเป็นคลื่นตามขวาง"]'::jsonb,0,'ความถี่สัมพันธ์กับระดับเสียงสูงต่ำ ความถี่มากทำให้เสียงแหลมขึ้น','general','m5','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-042','secondary','science','medium','หากแอมพลิจูดของคลื่นเสียงเพิ่มขึ้น โดยความถี่คงเดิม ผู้ฟังมักรับรู้สิ่งใด?','["เสียงทุ้มลง","เสียงดังขึ้น","เสียงมีความถี่เป็นศูนย์","เสียงเดินทางในสุญญากาศได้"]'::jsonb,1,'แอมพลิจูดของคลื่นเสียงสัมพันธ์กับความเข้มและการรับรู้ความดัง','general','m5','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-043','secondary','science','easy','ความยาวคลื่นวัดระยะระหว่างจุดใดที่มีเฟสตรงกันและอยู่ติดกัน?','["สันคลื่นถึงสันคลื่นถัดไป","สันคลื่นถึงท้องคลื่นถัดไป","จุดใดก็ได้สองจุด","จุดเริ่มต้นถึงจุดสิ้นสุดของตัวกลาง"]'::jsonb,0,'ความยาวคลื่นคือระยะระหว่างจุดที่มีเฟสเดียวกันที่อยู่ติดกัน เช่น สันคลื่นถึงสันคลื่น','general','m6','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-044','secondary','science','medium','คลื่นตามขวางมีทิศการสั่นของอนุภาคตัวกลางสัมพันธ์กับทิศการเคลื่อนที่ของคลื่นอย่างไร?','["ขนานกัน","ตั้งฉากกัน","สวนทางกันเสมอ","ไม่มีการสั่น"]'::jsonb,1,'คลื่นตามขวางมีการสั่นตั้งฉากกับทิศทางการเคลื่อนที่ของคลื่น','general','m6','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-045','secondary','science','medium','คลื่นตามยาวมีทิศการสั่นของอนุภาคตัวกลางสัมพันธ์กับทิศการเคลื่อนที่ของคลื่นอย่างไร?','["ตั้งฉากกัน","ขนานกัน","ทำมุม 45 องศาเสมอ","ไม่มีความสัมพันธ์"]'::jsonb,1,'คลื่นตามยาวมีอนุภาคสั่นขนานกับทิศทางที่คลื่นเคลื่อนที่','general','m6','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-046','secondary','science','medium','การหักเหของแสงเกิดขึ้นเมื่อใด?','["แสงเปลี่ยนทิศทางเมื่อผ่านรอยต่อของตัวกลางที่ทำให้ความเร็วเปลี่ยน","แสงหยุดเคลื่อนที่ทุกครั้ง","แสงสะท้อนกลับในตัวกลางเดิมเท่านั้น","แสงเปลี่ยนเป็นเสียง"]'::jsonb,0,'การหักเหเกิดจากความเร็วแสงเปลี่ยนเมื่อผ่านตัวกลางต่างชนิด ทำให้ทิศทางอาจเปลี่ยน','general','m6','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-047','secondary','science','medium','กระจกนูนให้ภาพของวัตถุจริงที่มีลักษณะอย่างไรเสมอ?','["ภาพจริง กลับหัว และขยาย","ภาพเสมือน หัวตั้ง และเล็กลง","ภาพจริง หัวตั้ง และเท่ากัน","ภาพเสมือน กลับหัว และขยาย"]'::jsonb,1,'กระจกนูนให้ภาพเสมือน หัวตั้ง และมีขนาดเล็กกว่าวัตถุ','general','m6','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-048','secondary','science','medium','คานเป็นเครื่องกลอย่างง่ายที่มีองค์ประกอบสำคัญใด?','["จุดหมุน","ขดลวด","เลนส์","ลูกสูบ"]'::jsonb,0,'คานหมุนรอบจุดหมุนหรือจุดรองรับเพื่อช่วยผ่อนแรงหรือเปลี่ยนทิศทางแรง','general','m6','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-049','secondary','science','hard','ตามกฎของฮุก ภายในขีดจำกัดสภาพยืดหยุ่น แรงที่ใช้ดึงสปริงสัมพันธ์กับระยะยืดอย่างไร?','["แปรผันตรง","แปรผกผัน","ไม่ขึ้นกับระยะยืด","แปรผันตามกำลังสองเสมอ"]'::jsonb,0,'ภายในขีดจำกัดสภาพยืดหยุ่น ขนาดแรงแปรผันตรงกับระยะยืดของสปริง','general','m6','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved'),
+('sol-phys-021-050','secondary','science','hard','แรงสู่ศูนย์กลางของวัตถุที่เคลื่อนที่เป็นวงกลมมีทิศทางอย่างไร?','["สัมผัสวงกลมไปข้างหน้า","ออกจากศูนย์กลาง","เข้าสู่ศูนย์กลางของวงกลม","ตั้งฉากกับระนาบวงกลมเสมอ"]'::jsonb,2,'แรงสู่ศูนย์กลางมีทิศเข้าหาศูนย์กลางของเส้นทางวงกลม','general','m6','difficulty_estimate','physics','โจทย์ฝึกฟิสิกส์ Solomon','generated_practice',null,null,'สร้างใหม่เพื่อฝึกฟิสิกส์ ไม่ใช่ข้อสอบทางการ','approved')
+on conflict (id) do update set
+  level=excluded.level,subject=excluded.subject,difficulty=excluded.difficulty,q=excluded.q,
+  opts=excluded.opts,answer=excluded.answer,why=excluded.why,exam_track=excluded.exam_track,
+  grade=excluded.grade,grade_assignment=excluded.grade_assignment,topic=excluded.topic,
+  exam_source=excluded.exam_source,source_type=excluded.source_type,source_url=excluded.source_url,
+  source_year=excluded.source_year,source_note=excluded.source_note,review_status=excluded.review_status,
+  updated_at=now();
+
+commit;
+
+-- Verify strict physics category size and answer structure.
+select subject,topic,exam_track,level,difficulty,review_status,count(*) as total
+from public.questions
+where subject='science' and topic='physics'
+group by subject,topic,exam_track,level,difficulty,review_status
+order by exam_track,level,difficulty,review_status;
