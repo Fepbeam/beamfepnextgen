@@ -72,7 +72,7 @@ Deno.serve(async req=>{
   }
   const token=req.headers.get("authorization")?.replace(/^Bearer\s+/i,"");
   const {data:{user},error:authError}=await authClient.auth.getUser(token||"");
-  const protectedPath=path.startsWith("/api/game/")||path==="/api/me"||path==="/api/auth/logout"||path==="/api/daily"||path==="/api/checkin"||path==="/api/activity"||path.startsWith("/api/session/")||path.startsWith("/api/quests/")||path==="/api/shop";
+  const protectedPath=path.startsWith("/api/game/")||path.startsWith("/api/mock/")||path==="/api/me"||path==="/api/auth/logout"||path==="/api/daily"||path==="/api/checkin"||path==="/api/activity"||path.startsWith("/api/session/")||path.startsWith("/api/quests/")||path==="/api/shop";
   if(protectedPath&&(!user||authError))return fail("กรุณาเข้าสู่ระบบก่อนใช้งาน",401);
   if(path==="/api/auth/logout"&&req.method==="POST")return json({ok:true});
   if(path==="/api/me"&&req.method==="GET"){
@@ -147,6 +147,65 @@ Deno.serve(async req=>{
    if(!levels.includes(level||"")||!subjects.includes(subject)||!difficulties.includes(difficulty)||!["star","quiz"].includes(mode)||!["general","posn","highschool","university"].includes(examTrack))return fail("ตัวเลือกเกมไม่ถูกต้อง");
    let q=admin.from("questions").select("id").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);if(mode==="quiz")q=q.eq("exam_track",examTrack);
    const {data,error}=await q;if(error)throw error;return json({count:data.length});
+  }
+  if(path==="/api/mock/start"&&req.method==="POST"){
+   const b=await req.json();
+   const examTrack=String(b.examTrack||"general"),level=String(b.level||"secondary"),subject=String(b.subject||"all");
+   const count=Number(b.count||30),durationMinutes=Number(b.durationMinutes||45),passPercent=Number(b.passPercent||60);
+   if(!["general","highschool","posn","university"].includes(examTrack)||!levels.includes(level)||!subjects.includes(subject)||![10,20,30].includes(count)||![15,30,45,60,90,120].includes(durationMinutes)||![50,60,70,80].includes(passPercent))return fail("กรุณาตรวจสอบรูปแบบสนามสอบ จำนวนข้อ เวลา และเกณฑ์ผ่าน");
+   let query=admin.from("questions").select("id,level,subject,difficulty,q,opts,answer,why,exam_source").eq("exam_track",examTrack).eq("level",level);
+   if(subject!=="all")query=query.eq("subject",subject);
+   const {data:pool,error}=await query;if(error)throw error;
+   if(!pool||pool.length<count)return json({error:"คลังข้อสอบในหมวดนี้ยังมีไม่ถึงจำนวนที่เลือก",code:"MOCK_BANK_INSUFFICIENT",available:pool?.length||0,requested:count,hint:"เลือกทุกวิชา หรือจำนวนข้อน้อยลง หรือเพิ่มโจทย์ใน Migration 010"},409);
+   const selected=[...pool].sort(()=>Math.random()-.5).slice(0,count);
+   const startedAt=new Date(),endsAt=new Date(startedAt.getTime()+durationMinutes*60000);
+   const snapshot=selected.map((q:any)=>({id:q.id,level:q.level,subject:q.subject,difficulty:q.difficulty,q:q.q,opts:q.opts,answer:q.answer,why:q.why,examSource:q.exam_source||"Solomon practice"}));
+   const {data:attempt,error:insertError}=await admin.from("mock_exam_attempts").insert({
+    user_id:user!.id,exam_track:examTrack,level,subject,question_ids:selected.map((q:any)=>q.id),question_snapshot:snapshot,
+    question_count:count,duration_seconds:durationMinutes*60,pass_percent:passPercent,started_at:startedAt.toISOString(),ends_at:endsAt.toISOString()
+   }).select("id,started_at,ends_at,question_count,pass_percent").single();
+   if(insertError)throw insertError;
+   return json({attemptId:attempt.id,startedAt:attempt.started_at,endsAt:attempt.ends_at,total:attempt.question_count,passPercent:attempt.pass_percent,examTrack,questions:snapshot.map((q:any)=>({id:q.id,q:q.q,opts:q.opts,subject:q.subject,difficulty:q.difficulty}))},201);
+  }
+  const mockMatch=path.match(/^\\/api\\/mock\\/([0-9a-f-]+)(?:\\/(submit))?$/i);
+  if(mockMatch&&req.method==="GET"&&!mockMatch[2]){
+   const {data:attempt,error}=await admin.from("mock_exam_attempts").select("*").eq("id",mockMatch[1]).eq("user_id",user!.id).single();
+   if(error||!attempt)return fail("ไม่พบข้อสอบจำลองนี้",404);
+   if(attempt.submitted_at)return json({completed:true,score:attempt.score_percent,passed:attempt.passed,certificateCode:attempt.certificate_code,submittedAt:attempt.submitted_at});
+   const snapshot=attempt.question_snapshot as any[];
+   return json({completed:false,attemptId:attempt.id,startedAt:attempt.started_at,endsAt:attempt.ends_at,total:attempt.question_count,passPercent:attempt.pass_percent,questions:snapshot.map((q:any)=>({id:q.id,q:q.q,opts:q.opts,subject:q.subject,difficulty:q.difficulty}))});
+  }
+  if(mockMatch&&req.method==="POST"&&mockMatch[2]==="submit"){
+   const body=await req.json();
+   const {data:attempt,error}=await admin.from("mock_exam_attempts").select("*").eq("id",mockMatch[1]).eq("user_id",user!.id).single();
+   if(error||!attempt)return fail("ไม่พบข้อสอบจำลองนี้",404);
+   if(attempt.submitted_at)return fail("ข้อสอบชุดนี้ถูกส่งคำตอบไปแล้ว",409);
+   const snapshot=attempt.question_snapshot as any[],submitted=Array.isArray(body.answers)?body.answers:[];
+   if(new Date(attempt.ends_at).getTime()<Date.now()-30000)return fail("หมดเวลาสอบแล้ว กรุณาเริ่มชุดใหม่",410);
+   const answerMap=new Map(submitted.map((a:any)=>[String(a.questionId),Number(a.choiceIndex)]));
+   let correct=0;
+   const details=snapshot.map((q:any)=>{
+    const choice=answerMap.get(q.id),valid=Number.isInteger(choice)&&choice>=0&&choice<q.opts.length;
+    const isCorrect=valid&&choice===q.answer;if(isCorrect)correct++;
+    return {questionId:q.id,choiceIndex:valid?choice:null,correct:isCorrect,correctIndex:q.answer,correctAnswer:q.opts[q.answer],explanation:q.why};
+   });
+   const score=Number((correct/snapshot.length*100).toFixed(2)),passed=score>=attempt.pass_percent;
+   const certificateCode=passed?"SOL-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+crypto.randomUUID().slice(0,8).toUpperCase():null;
+   const submittedAt=new Date().toISOString();
+   const {error:updateError}=await admin.from("mock_exam_attempts").update({answers:details,submitted_at:submittedAt,correct_count:correct,score_percent:score,passed,certificate_code:certificateCode}).eq("id",attempt.id).is("submitted_at",null);
+   if(updateError)throw updateError;
+   let reward={xpEarned:0,coinsEarned:0};
+   const xpEarned=correct*3+(passed?50:10),coinsEarned=correct*1+(passed?30:5);
+   const {data:rewardData,error:rewardError}=await admin.rpc("apply_solomon_reward",{p_user_id:user!.id,p_event_key:"mock-exam:"+attempt.id,p_event_type:"mock_exam_completed",p_xp:xpEarned,p_coins:coinsEarned,p_activity_type:"quiz_completed",p_amount:correct});
+   if(rewardError)throw rewardError;
+   reward={xpEarned:rewardData?.xpEarned||0,coinsEarned:rewardData?.coinsEarned||0};
+   return json({attemptId:attempt.id,correct,total:snapshot.length,scorePercent:score,passPercent:attempt.pass_percent,passed,certificateCode,submittedAt,details,reward});
+  }
+  const certificateMatch=path.match(/^\\/api\\/certificates\\/([A-Z0-9-]+)$/i);
+  if(certificateMatch&&req.method==="GET"){
+   const {data:cert,error}=await admin.from("mock_exam_attempts").select("certificate_code,exam_track,level,question_count,correct_count,score_percent,pass_percent,submitted_at,passed,profiles(display_name)").eq("certificate_code",certificateMatch[1]).eq("passed",true).single();
+   if(error||!cert)return fail("ไม่พบใบประกาศหรือรหัสไม่ถูกต้อง",404);
+   return json({valid:true,certificateCode:cert.certificate_code,name:(cert as any).profiles?.display_name||"ผู้เข้าสอบ",examTrack:cert.exam_track,level:cert.level,total:cert.question_count,correct:cert.correct_count,scorePercent:cert.score_percent,passPercent:cert.pass_percent,issuedAt:cert.submitted_at});
   }
   if(path==="/api/game/start"&&req.method==="POST"){
    const b=await req.json();const {level,subject="all",difficulty="all",count=5,mode="star",examTrack="general"}=b;
