@@ -1120,7 +1120,7 @@
       if(profileUser.stats)applyServerStats(profileUser.stats);
       updateAuthUI();$('authMessage').textContent=authMode==='register'?'สร้างบัญชีและเข้าสู่ระบบสำเร็จ':'เข้าสู่ระบบสำเร็จ';
       $('authForm').classList.add('hidden');$('accountSummary').classList.remove('hidden');$('accountSummary').textContent=`เข้าสู่ระบบแล้วในชื่อ ${currentUser.name} · ${currentUser.email}`;$('logoutButton').classList.remove('hidden');
-      renderLeaderboard();refreshDailyPanel();
+      renderLeaderboard();refreshDailyPanel();updateQuizAvailability();
       window.setTimeout(()=>{if($('authModal').open)$('authModal').close();},250);
     }catch(error){$('authMessage').textContent=error.message||'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่';}
     finally{$('authSubmit').disabled=false;}
