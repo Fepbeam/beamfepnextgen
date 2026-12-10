@@ -11,6 +11,7 @@ const leaderboard = fs.readFileSync(path.join(root, 'supabase/functions/solomon-
 const mockMigration = fs.readFileSync(path.join(root, 'supabase/migrations/010_mock_exams_and_question_bank.sql'), 'utf8');
 const extraQuestions = fs.readFileSync(path.join(root, 'supabase/migrations/011_expand_question_bank.sql'), 'utf8');
 const moreQuestions = fs.readFileSync(path.join(root, 'supabase/migrations/012_expand_question_bank_again.sql'), 'utf8');
+const xpLeaderboardMigration = fs.readFileSync(path.join(root, 'supabase/migrations/013_global_xp_leaderboard.sql'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/004_leaderboard_rpc.sql'), 'utf8');
 const gamification = fs.readFileSync(path.join(root, 'supabase/migrations/005_daily_gamification.sql'), 'utf8');
 const checks = [
@@ -32,6 +33,9 @@ const checks = [
   ['Star Game pays XP and coins', app.includes('result.xpEarned') && edge.includes('apply_solomon_reward')],
   ['Audio defaults to 80 percent with increased gain', /<input[^>]*id="calmVolume"[^>]*min="0"[^>]*max="100"[^>]*value="80"/.test(html) && app.includes(')*.95;')],
   ['Leaderboard refreshes and displays player levels', app.includes('},60000)') && html.includes('id="leaderboard"') && app.includes('LV.')],
+  ['Global leaderboard is a separate page outside Star Game', html.includes('id="tab-leaderboard"') && html.includes('id="page-leaderboard"') && !html.slice(html.indexOf('id="page-game"'),html.indexOf('id="page-leaderboard"')).includes('online-rank-panel')],
+  ['Leaderboard displays only rank, registered display name, and lifetime EXP', app.includes('item.totalXp') && app.includes("+' EXP'") && xpLeaderboardMigration.includes('p.display_name') && xpLeaderboardMigration.includes('p.total_xp') && !app.slice(app.indexOf('function renderLeaderboardRows'),app.indexOf('function showGameQuestion')).includes('LV.')],
+  ['Leaderboard RPC includes registered profiles with zero EXP and orders by total EXP', xpLeaderboardMigration.includes('coalesce(p.total_xp, 0)') && xpLeaderboardMigration.includes('from public.profiles p') && xpLeaderboardMigration.includes('order by coalesce(p.total_xp, 0) desc')],
   ['Leaderboard API calls server-side aggregate RPC', leaderboard.includes('admin.rpc("get_solomon_xp_leaderboard"')],
   ['Server accepts Thai and social subjects', edge.includes('"thai","social"')],
   ['Signup requires an immediate Supabase session', edge.includes('if(!data.session)return fail(') && !edge.includes('requiresEmailConfirmation:true')],
