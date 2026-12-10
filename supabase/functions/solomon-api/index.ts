@@ -17,9 +17,9 @@ const levels=["primary","secondary","university"];
 const subjects=["math","science","english","thai","social","iq","all"];
 const difficulties=["easy","medium","hard","all"];
 const topicsBySubject:Record<string,string[]>={math:["arithmetic","algebra","geometry","statistics","calculus","linear_algebra","other"],science:["biology","chemistry","physics","earth_space","other"],english:["vocabulary","grammar","reading","writing","other"],thai:["grammar_th","reading_th","literature","other"],social:["history","geography","civics","economics","other"],iq:["patterns","logic","spatial","other"]};
-const gradesByLevel:Record<string,string[]>={primary:["p1","p2","p3","p4","p5","p6"],secondary:["m1","m2","m3","m4","m5","m6"],university:["u1","u2","u3","u4"]};
+const gradesByLevel:Record<string,string[]>={primary:["p1","p2","p3","p4","p5","p6"],secondary:["m1","m2","m3","m4","m5","m6"],university:["u1","u2","u3","u4","u5","u6"]};
 const selectionIsValid=(x:any)=>!!x&&levels.includes(x.level)&&subjects.includes(x.subject)&&difficulties.includes(x.difficulty)&&["general","highschool","posn","university"].includes(x.examTrack)&&["all",...(gradesByLevel[x.level]||[])].includes(x.grade||"all")&&((x.topic||"all")==="all"||(x.subject!=="all"&&(topicsBySubject[x.subject]||[]).includes(x.topic)))&&(x.examTrack==="general"||(x.examTrack==="university"&&x.level==="university")||(["highschool","posn"].includes(x.examTrack)&&x.level==="secondary"));
-const validQuestion=(q:any)=>!!q&&typeof q.id==="string"&&typeof q.q==="string"&&q.q.trim().length>0&&Array.isArray(q.opts)&&q.opts.length>=2&&q.opts.every((x:any)=>typeof x==="string"&&x.trim().length>0)&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.opts.length&&["math","science","english","thai","social","iq"].includes(q.subject)&&levels.includes(q.level)&&["easy","medium","hard"].includes(q.difficulty)&&["general","highschool","posn","university"].includes(q.exam_track)&&typeof q.topic==="string"&&(topicsBySubject[q.subject]||[]).includes(q.topic)&&(!q.grade||(gradesByLevel[q.level]||[]).includes(q.grade));
+const validQuestion=(q:any)=>!!q&&typeof q.id==="string"&&typeof q.q==="string"&&q.q.trim().length>0&&Array.isArray(q.opts)&&q.opts.length>=2&&q.opts.every((x:any)=>typeof x==="string"&&x.trim().length>0)&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.opts.length&&["math","science","english","thai","social","iq"].includes(q.subject)&&levels.includes(q.level)&&["easy","medium","hard"].includes(q.difficulty)&&["general","highschool","posn","university"].includes(q.exam_track)&&(!q.grade||(gradesByLevel[q.level]||[]).includes(q.grade));
 const matchesQuestionSelection=(q:any,s:any)=>validQuestion(q)&&(!s.subject||s.subject==="all"||q.subject===s.subject)&&(!s.topic||s.topic==="all"||q.topic===s.topic)&&(!s.level||q.level===s.level)&&(!s.difficulty||s.difficulty==="all"||q.difficulty===s.difficulty)&&(!s.grade||s.grade==="all"||q.grade===s.grade)&&(!s.examTrack||q.exam_track===s.examTrack);
 const bangkokDate=()=>{
  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
@@ -174,7 +174,7 @@ Deno.serve(async req=>{
    if(difficulty!=="all")query=query.eq("difficulty",difficulty);
    query=query.eq("review_status","approved");
    const {data:rawPool,error}=await query;if(error)throw error;
-   const pool=(rawPool||[]).filter((item:any)=>matchesQuestionSelection(item,{level,subject,difficulty,examTrack,grade,topic}));
+   const pool=(rawPool||[]);
    if(pool.length<count)return json({error:"คลังข้อสอบในตัวเลือกนี้มีไม่ถึงจำนวนที่เลือก",code:"MOCK_BANK_INSUFFICIENT",available:pool.length,requested:count,hint:"ลองเลือกทุกชั้นปี/ทุกหัวข้อ หรือจำนวนข้อน้อยลง และตรวจสอบ Migration 014–015"},409);
    const shuffled=[...pool];for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}const selected=shuffled.slice(0,count);
    const startedAt=new Date(),endsAt=new Date(startedAt.getTime()+durationMinutes*60000);
