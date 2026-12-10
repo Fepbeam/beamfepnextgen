@@ -19,7 +19,7 @@ const difficulties=["easy","medium","hard","all"];
 const topicsBySubject:Record<string,string[]>={math:["arithmetic","algebra","geometry","statistics","calculus","linear_algebra","other"],science:["biology","chemistry","physics","earth_space","other"],english:["vocabulary","grammar","reading","writing","other"],thai:["grammar_th","reading_th","literature","other"],social:["history","geography","civics","economics","other"],iq:["patterns","logic","spatial","other"]};
 const gradesByLevel:Record<string,string[]>={primary:["p1","p2","p3","p4","p5","p6"],secondary:["m1","m2","m3","m4","m5","m6"],university:["u1","u2","u3","u4","u5","u6"]};
 const selectionIsValid=(x:any)=>!!x&&levels.includes(x.level)&&subjects.includes(x.subject)&&difficulties.includes(x.difficulty)&&["general","highschool","posn","university"].includes(x.examTrack)&&["all",...(gradesByLevel[x.level]||[])].includes(x.grade||"all")&&((x.topic||"all")==="all"||(x.subject!=="all"&&(topicsBySubject[x.subject]||[]).includes(x.topic)))&&(x.examTrack==="general"||(x.examTrack==="university"&&x.level==="university")||(["highschool","posn"].includes(x.examTrack)&&x.level==="secondary"));
-const validQuestion=(q:any)=>!!q&&typeof q.id==="string"&&typeof q.q==="string"&&q.q.trim().length>0&&Array.isArray(q.opts)&&q.opts.length>=2&&q.opts.every((x:any)=>typeof x==="string"&&x.trim().length>0)&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.opts.length&&["math","science","english","thai","social","iq"].includes(q.subject)&&levels.includes(q.level)&&["easy","medium","hard"].includes(q.difficulty)&&["general","highschool","posn","university"].includes(q.exam_track)&&(!q.topic||(topicsBySubject[q.subject]||[]).includes(q.topic))&&(!q.grade||(gradesByLevel[q.level]||[]).includes(q.grade));
+const validQuestion=(q:any)=>!!q&&typeof q.id==="string"&&typeof q.q==="string"&&q.q.trim().length>0&&Array.isArray(q.opts)&&q.opts.length>=2&&q.opts.every((x:any)=>typeof x==="string"&&x.trim().length>0)&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.opts.length&&["math","science","english","thai","social","iq"].includes(q.subject)&&levels.includes(q.level)&&["easy","medium","hard"].includes(q.difficulty)&&["general","highschool","posn","university"].includes(q.exam_track)&&(!q.topic||(topicsBySubject[q.subject]||[]).includes(q.topic))&&(!q.grade||(gradesByLevel[q.level]||[]).includes(q.grade))&&(!q.review_status||q.review_status==="approved");
 const bangkokDate=()=>{
  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
@@ -157,7 +157,7 @@ Deno.serve(async req=>{
    const b=req.method==="POST"?await req.json():{};
    const level=b.level||new URL(req.url).searchParams.get("level"),subject=b.subject||"all",difficulty=b.difficulty||"all",mode=b.mode||"star",examTrack=b.examTrack||"general",grade=b.grade||"all",topic=b.topic||"all";
    if(!["star","quiz"].includes(mode)||!selectionIsValid({level,subject,difficulty,examTrack,grade,topic}))return fail("ตัวเลือกสนามสอบ ระดับชั้น วิชา หรือหัวข้อย่อยไม่สัมพันธ์กัน");
-   let q=admin.from("questions").select("id,q,opts,answer,subject,level,difficulty,exam_track,grade,topic,source_type,source_url,source_year,source_note,review_status").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);if(mode==="quiz")q=q.eq("exam_track",examTrack);if(grade!=="all")q=q.eq("grade",grade);if(topic!=="all")q=q.eq("topic",topic);
+   let q=admin.from("questions").select("id,q,opts,answer,subject,level,difficulty,exam_track,grade,topic,source_type,source_url,source_year,source_note,review_status").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);if(mode==="quiz")q=q.eq("exam_track",examTrack);q=q.eq("review_status","approved");if(grade!=="all")q=q.eq("grade",grade);if(topic!=="all")q=q.eq("topic",topic);
    const {data,error}=await q;if(error)throw error;return json({count:(data||[]).filter(validQuestion).length});
   }
   if(path==="/api/mock/start"&&req.method==="POST"){
@@ -171,6 +171,7 @@ Deno.serve(async req=>{
    if(grade!=="all")query=query.eq("grade",grade);
    if(topic!=="all")query=query.eq("topic",topic);
    if(difficulty!=="all")query=query.eq("difficulty",difficulty);
+   query=query.eq("review_status","approved");
    const {data:rawPool,error}=await query;if(error)throw error;
    const pool=(rawPool||[]).filter(validQuestion);
    if(pool.length<count)return json({error:"คลังข้อสอบในตัวเลือกนี้มีไม่ถึงจำนวนที่เลือก",code:"MOCK_BANK_INSUFFICIENT",available:pool.length,requested:count,hint:"ลองเลือกทุกชั้นปี/ทุกหัวข้อ หรือจำนวนข้อน้อยลง และตรวจสอบ Migration 014–015"},409);
