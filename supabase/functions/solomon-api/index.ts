@@ -54,7 +54,7 @@ Deno.serve(async req=>{
     ]);
     const names=["questions","daily_activity","daily_checkins","shop_items"];
     const tables=Object.fromEntries(checks.map((x,i)=>[names[i],{ready:!x.error,count:x.count??null,error:x.error?.code||null}]));
-    return json({ok:true,service:"Solomon Supabase",version:"5.9.0",database:Object.values(tables).every(x=>x.ready)?"connected":"migration_required",tables,routes:["/api/auth/register","/api/auth/login","/api/me","/api/daily","/api/checkin","/api/quests/:id/claim","/api/shop","/api/activity","/api/session/start","/api/session/:id/finish","/api/game/pool","/api/game/start","/api/game/:id/answer","/api/game/:id/finish"]});
+    return json({ok:true,service:"Solomon Supabase",version:"5.11.0",database:Object.values(tables).every(x=>x.ready)?"connected":"migration_required",tables,routes:["/api/auth/register","/api/auth/login","/api/me","/api/daily","/api/checkin","/api/quests/:id/claim","/api/shop","/api/activity","/api/session/start","/api/session/:id/finish","/api/game/pool","/api/game/start","/api/game/:id/answer","/api/game/:id/finish"]});
    }
   if(path==="/api/auth/register"&&req.method==="POST"){
    const b=await req.json(); const email=String(b.email||"").trim().toLowerCase(); const password=String(b.password||"");
@@ -156,7 +156,7 @@ Deno.serve(async req=>{
    const {data:pool,error}=await q;if(error)throw error;if(!pool?.length)return json({error:"ไม่พบโจทย์ในฐานข้อมูลสำหรับตัวเลือกนี้",code:"QUESTION_BANK_EMPTY",hint:"กรุณารัน supabase/migrations/002_seed_questions.sql ใน Supabase SQL Editor แล้วลองใหม่",level,subject,difficulty,count:0},404);
    const selected=pool.sort(()=>Math.random()-.5).slice(0,Number(count));
    const {data:round,error:re}=await admin.from("game_rounds").insert({user_id:user!.id,questions:selected,level,subject,difficulty,game_type:mode,exam_track:examTrack}).select("id").single();if(re)throw re;
-   return json({roundId:round.id,mode,examTrack,questions:selected.map((x:any)=>({id:x.id,q:x.q,opts:x.opts,difficulty:x.difficulty,subject:x.subject,examSource:x.exam_source||"Solomon practice"})),total:selected.length,level,subject,difficulty});
+   return json({roundId:round.id,mode,examTrack,questions:selected.map((x:any)=>({id:x.id,q:x.q,opts:x.opts,level:x.level,difficulty:x.difficulty,subject:x.subject,examSource:x.exam_source||"Solomon practice"})),total:selected.length,level,subject,difficulty});
   }
   const match=path.match(/^\/api\/game\/([0-9a-f-]+)\/(answer|finish)$/i);
   if(match&&req.method==="POST"){
