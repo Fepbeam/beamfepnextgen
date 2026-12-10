@@ -273,6 +273,7 @@
           <label class="small">ระดับการเรียน<select class="field" id="mockLevel"><option value="primary">ประถมศึกษา</option><option value="secondary" selected>มัธยมศึกษา</option><option value="university">มหาวิทยาลัย</option></select></label>
           <label class="small">หมวดวิชา<select class="field" id="mockSubject"><option value="all">รวมทุกวิชา</option><option value="math">คณิตศาสตร์</option><option value="science">วิทยาศาสตร์</option><option value="english">ภาษาอังกฤษ</option><option value="thai">ภาษาไทย</option><option value="social">สังคมศึกษา</option><option value="iq">เชาวน์ปัญญา (IQ)</option></select></label>
           <label class="small">ระดับชั้น / ปี<select class="field" id="mockGrade"><option value="all">ทุกชั้นปี</option></select></label>
+          <label class="small">หัวข้อย่อย<select class="field" id="mockTopic"><option value="all">ทุกหัวข้อ</option></select></label>
           <label class="small">ความยาก<select class="field" id="mockDifficulty"><option value="all">ทุกระดับ</option><option value="easy">พื้นฐาน</option><option value="medium">ปานกลาง</option><option value="hard">ท้าทาย</option></select></label>
           <label class="small">จำนวนข้อ<select class="field" id="mockCount"><option value="10">10 ข้อ</option><option value="20">20 ข้อ</option><option value="30" selected>30 ข้อ</option><option value="50">50 ข้อ</option><option value="100">100 ข้อ</option></select></label>
           <label class="small">เวลาสอบ<select class="field" id="mockDuration"><option value="15">15 นาที</option><option value="30">30 นาที</option><option value="45" selected>45 นาที</option><option value="60">60 นาที</option><option value="90">90 นาที</option><option value="120">120 นาที</option></select></label>
@@ -324,12 +325,17 @@
             <p class="small muted" style="margin-top:6px">เลือกชั้นเรียนเฉพาะ หรือรวมทุกชั้นปีได้</p>
           </div>
           <div class="quiz-step">
-            <div class="quiz-step-title"><span class="quiz-step-no">4</span> เลือกสนามสอบ</div>
+            <div class="quiz-step-title"><span class="quiz-step-no">4</span> เลือกหัวข้อย่อย</div>
+            <select class="field" id="quizTopic"><option value="all">ทุกหัวข้อในวิชานี้</option></select>
+            <p class="small muted" style="margin-top:6px">เลือกเจาะจงบทเรียน หรือสอบรวมทั้งวิชา</p>
+          </div>
+          <div class="quiz-step">
+            <div class="quiz-step-title"><span class="quiz-step-no">5</span> เลือกสนามสอบ</div>
             <select class="field" id="quizExamTrack"><option value="general">ฝึกทั่วไป</option><option value="highschool">สอบเข้า ม.ปลาย</option><option value="posn">สอวน. / โอลิมปิกวิชาการ</option><option value="university">สอบเข้ามหาวิทยาลัย</option></select>
             <p class="small muted" style="margin-top:6px">เป็นโจทย์ฝึกที่จัดทำขึ้นใหม่ตามแนวและขอบเขตเนื้อหา ไม่ใช่ข้อสอบทางการที่คัดลอกมา</p>
           </div>
           <div class="quiz-step">
-            <div class="quiz-step-title"><span class="quiz-step-no">5</span> เลือกระดับความยาก</div>
+            <div class="quiz-step-title"><span class="quiz-step-no">6</span> เลือกระดับความยาก</div>
             <div class="quiz-difficulty-grid" id="quizDifficultyOptions">
               <button type="button" class="quiz-difficulty-btn active" data-difficulty="all" aria-pressed="true">ทุกระดับ</button>
               <button type="button" class="quiz-difficulty-btn" data-difficulty="easy" aria-pressed="false">พื้นฐาน</button>
