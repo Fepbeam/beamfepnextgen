@@ -13,6 +13,7 @@ const extraQuestions = fs.readFileSync(path.join(root, 'supabase/migrations/011_
 const moreQuestions = fs.readFileSync(path.join(root, 'supabase/migrations/012_expand_question_bank_again.sql'), 'utf8');
 const questionAuditMigration = fs.readFileSync(path.join(root, 'supabase/migrations/016_question_bank_audit_and_filter_alignment.sql'), 'utf8');
 const curatedQuestionsMigration = fs.readFileSync(path.join(root, 'supabase/migrations/017_add_curated_practice_questions.sql'), 'utf8');
+const subtopicQuestionsMigration = fs.readFileSync(path.join(root, 'supabase/migrations/018_expand_subtopic_question_bank.sql'), 'utf8');
 const xpLeaderboardMigration = fs.readFileSync(path.join(root, 'supabase/migrations/013_global_xp_leaderboard.sql'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/004_leaderboard_rpc.sql'), 'utf8');
 const gamification = fs.readFileSync(path.join(root, 'supabase/migrations/005_daily_gamification.sql'), 'utf8');
@@ -62,7 +63,9 @@ const checks = [
   ['Server rejects invalid subject-topic and grade-level combinations', edge.includes('selectionIsValid') && edge.includes('topicsBySubject') && edge.includes('gradesByLevel')],
   ['Question provenance is shown for generated and official content', app.includes('q.sourceNote') && edge.includes('sourceNote:q.source_note') && edge.includes('source_type,source_url,source_year,source_note,review_status')],
   ['Audit migration fixes confirmed answer-key errors and fills grade/topic metadata', questionAuditMigration.includes("mock-general-math-001") && questionAuditMigration.includes("grade_assignment='difficulty_estimate'") && questionAuditMigration.includes("else 'other' end")],
-  ['Question bank adds 36 structured practice questions with explicit sources', (curatedQuestionsMigration.match(/\('practice-017-/g)||[]).length===36 && curatedQuestionsMigration.includes('needs_review') && curatedQuestionsMigration.includes('O-NET')]
+  ['Question bank adds 36 structured practice questions with explicit sources', (curatedQuestionsMigration.match(/\('practice-017-/g)||[]).length===36 && curatedQuestionsMigration.includes('needs_review') && curatedQuestionsMigration.includes('O-NET')],
+  ['Subtopic expansion adds 36 more questions across six subjects', (subtopicQuestionsMigration.match(/\('practice-018-/g)||[]).length===36 && ['math','science','english','thai','social','iq'].every(subject=>subtopicQuestionsMigration.includes('practice-018-'+subject+'-'))],
+  ['Question taxonomy correction preserves uncertain labels and blocks cross-subject topics', subtopicQuestionsMigration.includes('else topic') && subtopicQuestionsMigration.includes("set topic='other'") && subtopicQuestionsMigration.includes("topic not in ('arithmetic','algebra','geometry','statistics','calculus','linear_algebra','other')")]
 ];
 
 let failed = 0;
