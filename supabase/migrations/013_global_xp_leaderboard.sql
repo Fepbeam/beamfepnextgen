@@ -25,7 +25,7 @@ select jsonb_build_object(
       'name', r.display_name,
       'totalXp', r.total_xp
     ) order by r.rank)
-    from (select * from ranked order by rank limit 500) r
+    from (select * from ranked order by rank) r
   ), '[]'::jsonb),
   'totalPlayers', (select count(*) from ranked),
   'updatedAt', now()
