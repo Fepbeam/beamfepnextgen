@@ -247,9 +247,9 @@
 
     <!-- LEARNING / QUIZ -->
     <section class="panel hidden" id="page-quiz" role="tabpanel" aria-labelledby="tab-quiz">
-      <div class="section-head"><div><p class="eyebrow">LEARN AT YOUR OWN PACE</p><h2>พื้นที่เรียนรู้ของคุณ</h2><p class="section-desc">เลือกช่วงชั้น วิชา และระดับความท้าทาย แล้วเริ่มฝึกทีละข้อได้เลย</p></div><span class="pill">เรียนรู้ได้ทุกวัน</span></div>
+      <div class="section-head"><div><p class="eyebrow">EXAM PREPARATION</p><h2>คลังข้อสอบและสนามสอบ</h2><p class="section-desc">ฝึกโจทย์แนวสอบเข้า ม.ปลาย สอวน. และมหาวิทยาลัย พร้อมเฉลยและรางวัลตามระดับความยาก</p></div><span class="pill">เรียนรู้ได้ทุกวัน</span></div>
       <div class="quiz-banner">
-        <div><h3>เก่งขึ้นทีละนิด ในแบบของคุณ ✨</h3><p>เลือกสิ่งที่อยากฝึก ไม่ต้องทำทุกวิชาพร้อมกัน<br>มีเฉลยและคำอธิบายหลังตอบทุกข้อ</p></div>
+        <div><h3>ฝึกจากแนวข้อสอบจริงจัง ✨</h3><p>โจทย์ฝึกที่จัดทำใหม่โดยอิงทักษะและหัวข้อที่พบบ่อยในสนามสอบ<br>ยิ่งโจทย์ยาก ยิ่งได้รับ EXP และเหรียญมากขึ้น</p></div>
         <div class="quiz-banner-icon" aria-hidden="true">📚</div>
       </div>
       <div class="quiz-layout">
@@ -277,7 +277,12 @@
             <select class="field hidden" id="quizSubject" aria-hidden="true" tabindex="-1"><option value="all">รวมทุกวิชา</option><option value="math" selected>คณิตศาสตร์</option><option value="science">วิทยาศาสตร์</option><option value="english">ภาษาอังกฤษ</option><option value="thai">ภาษาไทย</option><option value="social">สังคมศึกษา</option><option value="iq">เชาวน์ปัญญา (IQ)</option></select>
           </div>
           <div class="quiz-step">
-            <div class="quiz-step-title"><span class="quiz-step-no">3</span> เลือกระดับความยาก</div>
+            <div class="quiz-step-title"><span class="quiz-step-no">3</span> เลือกสนามสอบ</div>
+            <select class="field" id="quizExamTrack"><option value="general">ฝึกทั่วไป</option><option value="highschool">สอบเข้า ม.ปลาย</option><option value="posn">สอวน. / โอลิมปิกวิชาการ</option><option value="university">สอบเข้ามหาวิทยาลัย</option></select>
+            <p class="small muted" style="margin-top:6px">เป็นโจทย์ฝึกที่จัดทำขึ้นใหม่ตามแนวและขอบเขตเนื้อหา ไม่ใช่ข้อสอบทางการที่คัดลอกมา</p>
+          </div>
+          <div class="quiz-step">
+            <div class="quiz-step-title"><span class="quiz-step-no">4</span> เลือกระดับความยาก</div>
             <div class="quiz-difficulty-grid" id="quizDifficultyOptions">
               <button type="button" class="quiz-difficulty-btn active" data-difficulty="all" aria-pressed="true">ทุกระดับ</button>
               <button type="button" class="quiz-difficulty-btn" data-difficulty="easy" aria-pressed="false">พื้นฐาน</button>
@@ -289,7 +294,7 @@
               <div><label class="field-label" for="quizCount">จำนวนข้อ</label><select class="field" id="quizCount"><option value="5">5 ข้อ</option><option value="10" selected>10 ข้อ</option><option value="15">15 ข้อ</option></select></div>
               <div><label class="field-label">พร้อมฝึก</label><div class="quiz-summary" style="margin-top:0"><span class="small muted">มีโจทย์ให้เลือก</span><strong id="quizAvailable">— ข้อ</strong></div></div>
             </div>
-            <button class="primary-btn" id="quizStart" type="button" style="margin-top:13px;width:100%">เริ่มฝึกทำข้อสอบ <span aria-hidden="true">→</span></button>
+            <button class="primary-btn" id="quizStart" type="button" style="margin-top:13px;width:100%">เริ่มทำข้อสอบและรับรางวัล <span aria-hidden="true">→</span></button>
             <p class="small muted" id="quizAvailabilityNote" style="margin-top:9px">เลือกวิชาและระดับเพื่อดูจำนวนโจทย์ที่มี</p>
           </div>
         </div>
@@ -301,7 +306,7 @@
           <button class="primary-btn hidden" id="quizNext" type="button" style="margin-top:12px;width:100%">ส่งคำตอบ</button>
         </div>
       </div>
-      <div class="notice" style="margin-top:16px">💡 <strong>หมายเหตุ:</strong> แบบทดสอบ IQ ในหน้านี้เป็นโจทย์ฝึกคิดเชิงตรรกะและรูปแบบ ไม่ใช่แบบทดสอบ IQ มาตรฐาน และไม่สามารถใช้วัดระดับสติปัญญาทางคลินิกได้ ส่วนข้อสอบวิชาต่าง ๆ เป็นโจทย์ฝึกที่จัดทำขึ้น ไม่ใช่ข้อสอบทางการ</div>
+      <div class="notice" style="margin-top:16px">💡 <strong>หมายเหตุ:</strong> แบบทดสอบ IQ ในหน้านี้เป็นโจทย์ฝึกคิดเชิงตรรกะและรูปแบบ ไม่ใช่แบบทดสอบ IQ มาตรฐาน และไม่สามารถใช้วัดระดับสติปัญญาทางคลินิกได้ ข้อสอบทั้งหมดเป็นโจทย์ฝึกที่จัดทำขึ้นใหม่ตามแนวข้อสอบและหลักสูตรที่เกี่ยวข้อง ไม่ใช่การคัดลอกข้อสอบจริงหรือรับประกันว่าจะตรงกับข้อสอบปีใด</div>
     </section>
 
 
