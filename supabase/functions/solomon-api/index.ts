@@ -190,7 +190,7 @@ Deno.serve(async req=>{
    if(answers.length!==qs.length)return fail("กรุณาตอบคำถามให้ครบก่อนสรุปรอบ",409);
    let streak=r.streak_at_start,stars=0,best=0;for(let i=0;i<answers.length;i++){if(answers[i].correct){streak++;best=Math.max(best,streak);if(r.game_type==="star"){stars+=({easy:1,medium:2,hard:3}[qs[i].difficulty]||2);if(streak%3===0)stars+=2;if(streak%5===0)stars+=3;}}else streak=0;}
    const correct=answers.filter(a=>a.correct).length;
-   const quizDifficultyBonus=r.game_type==="quiz"?qs.reduce((sum:number,q:any)=>sum+({easy:2,medium:5,hard:10}[q.difficulty]||2),0):0;
+   const quizDifficultyBonus=r.game_type==="quiz"?qs.reduce((sum:number,q:any,i:number)=>sum+(answers[i]?.correct?({easy:2,medium:5,hard:10}[q.difficulty]||2):0),0):0;
    const finishXp=r.game_type==="quiz"?(correct===qs.length?20:10)+quizDifficultyBonus:10;
    const finishCoins=r.game_type==="quiz"?(correct===qs.length?10:5)+Math.round(quizDifficultyBonus/2):5;
    const {data:finishReward,error:finishRewardError}=await admin.rpc("apply_solomon_reward",{p_user_id:user!.id,p_event_key:"round-finish:"+id,p_event_type:r.game_type+"_finish",p_xp:finishXp,p_coins:finishCoins,p_activity_type:r.game_type==="quiz"?"quiz_completed":"game_completed",p_amount:1});
