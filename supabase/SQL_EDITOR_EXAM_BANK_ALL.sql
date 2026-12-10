@@ -598,10 +598,6 @@ order by subject,topic,level,difficulty;
 
 -- ===== supabase/migrations/023_math_100_question_bank.sql =====
 
-
-
--- ===== supabase/migrations/023_math_100_question_bank.sql =====
-
 -- Migration 023: add 77 approved original Mathematics questions.
 -- Combined with existing approved Math entries in migrations 020 and 022, this reaches at least 100.
 begin;
