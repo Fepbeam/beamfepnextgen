@@ -60,13 +60,21 @@ Deno.serve(async req=>{
    const b=await req.json(); const email=String(b.email||"").trim().toLowerCase(); const password=String(b.password||"");
    if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8||password.length>128)return fail("กรุณาตรวจสอบอีเมลและรหัสผ่าน (อย่างน้อย 8 ตัวอักษร)");
    const {data,error}=await authClient.auth.signUp({email,password,options:{data:{display_name:String(b.name||email.split("@")[0]).slice(0,30)}}});
-   if(error)return fail(error.message,400);
+   if(error){
+    const message=error.message||"สมัครบัญชีไม่สำเร็จ";
+    const translated:Record<string,string>={"User already registered":"อีเมลนี้มีบัญชีอยู่แล้ว กรุณาเข้าสู่ระบบ","Password should be at least 6 characters":"รหัสผ่านสั้นเกินไป","Unable to validate email address: invalid format":"รูปแบบอีเมลไม่ถูกต้อง"};
+    return fail(translated[message]||message,400);
+   }
    if(!data.session)return fail("ระบบยังไม่อนุญาตให้เข้าใช้งานทันที กรุณาตรวจว่า Supabase Authentication > Providers > Email ปิด Confirm email แล้ว จากนั้นลองสมัครอีกครั้ง",503);
    return json({token:data.session.access_token,user:{id:data.user.id,email:data.user.email,name:data.user.user_metadata.display_name,stats:{}}},201);
   }
   if(path==="/api/auth/login"&&req.method==="POST"){
    const b=await req.json(); const {data,error}=await authClient.auth.signInWithPassword({email:String(b.email||"").trim().toLowerCase(),password:String(b.password||"")});
-   if(error||!data.session)return fail("อีเมลหรือรหัสผ่านไม่ถูกต้อง",401);
+   if(error||!data.session){
+    const message=error?.message||"Invalid login credentials";
+    if(message==="Email not confirmed")return fail("กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ",401);
+    return fail("อีเมลหรือรหัสผ่านไม่ถูกต้อง",401);
+   }
    const {data:p}=await admin.from("profiles").select("*").eq("id",data.user.id).maybeSingle();
    return json({token:data.session.access_token,user:{id:data.user.id,email:data.user.email,name:p?.display_name||data.user.email,stats:p||{}}});
   }
