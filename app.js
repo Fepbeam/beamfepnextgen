@@ -850,8 +850,8 @@
   updateGameAvailability();
   let quizAvailabilityRequest=0;
   const examTrackNames={general:'ฝึกทั่วไป',highschool:'สอบเข้า ม.ปลาย',posn:'สอวน. / โอลิมปิกวิชาการ',university:'สอบเข้ามหาวิทยาลัย'};
-  const gradeOptions={primary:[['all','ทุกชั้นปี'],['p1','ป.1'],['p2','ป.2'],['p3','ป.3'],['p4','ป.4'],['p5','ป.5'],['p6','ป.6']],secondary:[['all','ทุกชั้นปี'],['m1','ม.1'],['m2','ม.2'],['m3','ม.3'],['m4','ม.4'],['m5','ม.5'],['m6','ม.6']],university:[['u4','ปี 4']]};
-  function fillSelect(el,items){const old=el.value;el.replaceChildren(...items.map(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o;}));el.value=items.some(x=>x[0]===old)?old:'all';}
+  const gradeOptions={primary:[['all','ทุกชั้นปี'],['p1','ป.1'],['p2','ป.2'],['p3','ป.3'],['p4','ป.4'],['p5','ป.5'],['p6','ป.6']],secondary:[['all','ทุกชั้นปี'],['m1','ม.1'],['m2','ม.2'],['m3','ม.3'],['m4','ม.4'],['m5','ม.5'],['m6','ม.6']],university:[['u1','ปี 1'],['u2','ปี 2'],['u3','ปี 3'],['u4','ปี 4']]};
+  function fillSelect(el,items){const old=el.value;el.replaceChildren(...items.map(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o;}));el.value=items.some(x=>x[0]===old)?old:items[0][0];}
   function refreshQuizSubfilters(){fillSelect($('quizGrade'),gradeOptions[$('quizLevel').value]||gradeOptions.primary);}
   refreshQuizSubfilters();
   async function updateQuizAvailability(){
