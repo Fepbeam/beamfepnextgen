@@ -9,7 +9,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=5.5.3">
+  <link rel="stylesheet" href="styles.css?v=5.5.4">\n  <style>
+  @media print {
+    body * { visibility:hidden !important; }
+    #mockCertificate, #mockCertificate * { visibility:visible !important; }
+    #mockCertificate { position:absolute;left:0;top:0;width:100%;margin:0!important;padding:35px!important;border:8px double #c69b2d!important;box-shadow:none!important;background:#fff!important;color:#172d35!important; }
+    #mockCertificate button { display:none!important; }
+    @page { size:A4 landscape; margin:12mm; }
+  }
+  </style>
+
 </head>
 <body>
   <header class="wrap">
@@ -252,6 +261,35 @@
         <div><h3>ฝึกจากแนวข้อสอบจริงจัง ✨</h3><p>โจทย์ฝึกที่จัดทำใหม่โดยอิงทักษะและหัวข้อที่พบบ่อยในสนามสอบ<br>ยิ่งโจทย์ยาก ยิ่งได้รับ EXP และเหรียญมากขึ้น</p></div>
         <div class="quiz-banner-icon" aria-hidden="true">📚</div>
       </div>
+      <section class="card white" id="mockExamPanel" style="margin:18px 0;padding:20px;border:1px solid #d8e7e9;border-radius:20px;background:linear-gradient(115deg,#eef8ff,#fff9d8)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div><p class="eyebrow">TIMED MOCK EXAM</p><h3 style="margin:4px 0">🕒 สนามสอบจำลองจับเวลา</h3><p class="small muted">ทำข้อสอบเสมือนจริง ตรวจคะแนนอัตโนมัติ และรับใบประกาศเมื่อผ่านเกณฑ์</p></div>
+          <span class="pill">มีระบบจับเวลาจากเซิร์ฟเวอร์</span>
+        </div>
+        <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:15px">
+          <label class="small">สนามสอบ<select class="field" id="mockTrack"><option value="highschool">สอบเข้า ม.ปลาย</option><option value="posn">สอวน. / โอลิมปิกวิชาการ</option><option value="university">สอบเข้ามหาวิทยาลัย</option><option value="general">ฝึกทั่วไป</option></select></label>
+          <label class="small">ระดับการเรียน<select class="field" id="mockLevel"><option value="primary">ประถมศึกษา</option><option value="secondary" selected>มัธยมศึกษา</option><option value="university">มหาวิทยาลัย</option></select></label>
+          <label class="small">หมวดวิชา<select class="field" id="mockSubject"><option value="all">รวมทุกวิชา</option><option value="math">คณิตศาสตร์</option><option value="science">วิทยาศาสตร์</option><option value="english">ภาษาอังกฤษ</option><option value="thai">ภาษาไทย</option><option value="social">สังคมศึกษา</option><option value="iq">เชาวน์ปัญญา (IQ)</option></select></label>
+          <label class="small">จำนวนข้อ<select class="field" id="mockCount"><option value="10">10 ข้อ</option><option value="20">20 ข้อ</option><option value="30" selected>30 ข้อ</option></select></label>
+          <label class="small">เวลาสอบ<select class="field" id="mockDuration"><option value="15">15 นาที</option><option value="30">30 นาที</option><option value="45" selected>45 นาที</option><option value="60">60 นาที</option><option value="90">90 นาที</option><option value="120">120 นาที</option></select></label>
+          <label class="small">เกณฑ์ผ่าน<select class="field" id="mockPass"><option value="50">50%</option><option value="60" selected>60%</option><option value="70">70%</option><option value="80">80%</option></select></label>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px">
+          <button class="primary-btn" id="mockStart" type="button">เริ่มสนามสอบจำลอง →</button>
+          <span class="small muted" id="mockStatus">คะแนนเต็ม 100 คะแนน · ผ่านตามเกณฑ์ที่เลือก · สอบผ่านรับใบประกาศ</span>
+        </div>
+      </section>
+      <section class="card white hidden" id="mockExamWorkspace" style="margin:18px 0;padding:18px;border-radius:18px">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+          <div><p class="eyebrow">EXAM IN PROGRESS</p><h3 id="mockTitle">ข้อสอบจำลอง</h3><p class="small muted" id="mockMeta"></p></div>
+          <div style="padding:10px 16px;border-radius:14px;background:#fff1c2;text-align:center"><span class="small">เวลาคงเหลือ</span><strong id="mockTimer" style="display:block;font-size:25px;font-variant-numeric:tabular-nums">45:00</strong></div>
+        </div>
+        <div class="quiz-progress-track"><div id="mockProgressFill"></div></div>
+        <div id="mockQuestionList" style="display:grid;gap:12px;margin-top:16px"></div>
+        <button class="primary-btn" id="mockSubmit" type="button" style="margin-top:18px">ส่งกระดาษคำตอบ</button>
+        <p class="small muted" id="mockFeedback" role="status" style="margin-top:8px">ระบบจะส่งคำตอบอัตโนมัติเมื่อหมดเวลา</p>
+      </section>
+      <section class="card white hidden" id="mockResult" style="margin:18px 0;padding:22px;border-radius:18px"></section>
       <div class="quiz-layout">
         <div class="quiz-config">
           <div class="quiz-step">
