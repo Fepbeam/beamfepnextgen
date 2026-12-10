@@ -54,7 +54,7 @@ Deno.serve(async req=>{
     ]);
     const names=["questions","daily_activity","daily_checkins","shop_items"];
     const tables=Object.fromEntries(checks.map((x,i)=>[names[i],{ready:!x.error,count:x.count??null,error:x.error?.code||null}]));
-    return json({ok:true,service:"Solomon Supabase",version:"5.11.1",database:Object.values(tables).every(x=>x.ready)?"connected":"migration_required",tables,routes:["/api/auth/register","/api/auth/login","/api/me","/api/daily","/api/checkin","/api/quests/:id/claim","/api/shop","/api/activity","/api/session/start","/api/session/:id/finish","/api/game/pool","/api/game/start","/api/game/:id/answer","/api/game/:id/finish"]});
+    return json({ok:true,service:"Solomon Supabase",version:"5.12.0",database:Object.values(tables).every(x=>x.ready)?"connected":"migration_required",tables,routes:["/api/auth/register","/api/auth/login","/api/me","/api/daily","/api/checkin","/api/quests/:id/claim","/api/shop","/api/activity","/api/session/start","/api/session/:id/finish","/api/game/pool","/api/game/start","/api/game/:id/answer","/api/game/:id/finish"]});
    }
   if(path==="/api/auth/register"&&req.method==="POST"){
    const b=await req.json(); const email=String(b.email||"").trim().toLowerCase(); const password=String(b.password||"");
