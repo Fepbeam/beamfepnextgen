@@ -62,7 +62,7 @@ const checks = [
   ['Server rejects invalid subject-topic and grade-level combinations', edge.includes('selectionIsValid') && edge.includes('topicsBySubject') && edge.includes('gradesByLevel')],
   ['Question provenance is shown for generated and official content', app.includes('q.sourceNote') && edge.includes('sourceNote:q.source_note')],
   ['Audit migration fixes confirmed answer-key errors and fills grade/topic metadata', questionAuditMigration.includes("mock-general-math-001") && questionAuditMigration.includes("grade_assignment='difficulty_estimate'") && questionAuditMigration.includes("else 'other' end")],
-  ['Question bank adds 36 structured practice questions with explicit sources', (curatedQuestionsMigration.match(/\('practice-017-/g)||[]).length===36 && curatedQuestionsMigration.includes('needs_review') && curatedQuestionsMigration.includes('A-Level'))]
+  ['Question bank adds 36 structured practice questions with explicit sources', (curatedQuestionsMigration.match(/\('practice-017-/g)||[]).length===36 && curatedQuestionsMigration.includes('needs_review') && curatedQuestionsMigration.includes('O-NET'))]
 ];
 
 let failed = 0;
