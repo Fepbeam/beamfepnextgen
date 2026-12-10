@@ -10,6 +10,7 @@ const edge = fs.readFileSync(path.join(root, 'supabase/functions/solomon-api/ind
 const leaderboard = fs.readFileSync(path.join(root, 'supabase/functions/solomon-leaderboard/index.ts'), 'utf8');
 const mockMigration = fs.readFileSync(path.join(root, 'supabase/migrations/010_mock_exams_and_question_bank.sql'), 'utf8');
 const extraQuestions = fs.readFileSync(path.join(root, 'supabase/migrations/011_expand_question_bank.sql'), 'utf8');
+const moreQuestions = fs.readFileSync(path.join(root, 'supabase/migrations/012_expand_question_bank_again.sql'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/004_leaderboard_rpc.sql'), 'utf8');
 const gamification = fs.readFileSync(path.join(root, 'supabase/migrations/005_daily_gamification.sql'), 'utf8');
 const checks = [
@@ -40,7 +41,7 @@ const checks = [
   ['Quest claims are limited to one per day', gamification.includes('primary key (user_id, quest_date, quest_key)')],
   ['Timed Mock Exam UI has timer, pass criteria, and result workspace', html.includes('id="mockTimer"') && html.includes('id="mockPass"') && html.includes('id="mockResult"')],
   ['Mock exam uses server-side timing, scoring, and certificate verification', edge.includes('path==="/api/mock/start"') && edge.includes('mock_exam_attempts') && edge.includes('certificateMatch') && edge.includes('mock_exam_completed')],
-  ['Question bank adds 240 questions across six subjects and four tracks', (mockMigration.match(/\('mock-/g)||[]).length===120 && (extraQuestions.match(/\('mock-/g)||[]).length===120],
+  ['Question bank adds 480 questions across six subjects and four tracks', (mockMigration.match(/\('mock-/g)||[]).length===120 && (extraQuestions.match(/\('mock-/g)||[]).length===120 && (moreQuestions.match(/\('mock-/g)||[]).length===240],
   ['Mock exam resumes after refresh and can print certificates', app.includes('resumeMockExam') && app.includes('solomon_mock_attempt') && app.includes('window.print()')],
   ['No service-role key is exposed in frontend config', !/(?:service_role|sb_secret_)\s*[:=]/i.test(config)]
 ];
