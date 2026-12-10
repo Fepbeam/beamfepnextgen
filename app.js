@@ -1084,6 +1084,7 @@
   }
   function renderMockQuestions(questions){
     const list=$("mockQuestionList");list.replaceChildren();
+    let savedAnswers={};try{savedAnswers=JSON.parse(localStorage.getItem("solomon_mock_answers")||"{}");}catch{savedAnswers={};}
     questions.forEach((q,index)=>{
       const card=document.createElement("article");card.className="card white";card.style.padding="15px";card.style.border="1px solid #e0e9e8";card.style.borderRadius="14px";
       const meta=document.createElement("p");meta.className="small muted";meta.textContent="ข้อ "+(index+1)+" · "+(mockSubjectLabels[q.subject]||q.subject)+" · "+({easy:"พื้นฐาน",medium:"ปานกลาง",hard:"ท้าทาย"}[q.difficulty]||"");
@@ -1101,6 +1102,8 @@
       const answered=list.querySelectorAll('input[type="radio"]:checked').length;
       $("mockProgressFill").style.width=(answered/activeMockExam.questions.length*100)+"%";
       $("mockFeedback").textContent="ตอบแล้ว "+answered+" / "+activeMockExam.questions.length+" ข้อ · สามารถกลับมาแก้คำตอบก่อนส่งได้";
+      const saved={};activeMockExam.questions.forEach(q=>{const selected=list.querySelector('input[name="mock_'+q.id+'"]:checked');if(selected)saved[q.id]=Number(selected.value);});
+      localStorage.setItem("solomon_mock_answers",JSON.stringify(saved));
     };
   }
   async function startMockExam(){
@@ -1110,7 +1113,7 @@
       const body={examTrack:$("mockTrack").value,level:$("mockLevel").value,subject:$("mockSubject").value,count:Number($("mockCount").value),durationMinutes:Number($("mockDuration").value),passPercent:Number($("mockPass").value)};
       const result=await apiRequest("/api/mock/start",{method:"POST",body});
       activeMockExam={id:result.attemptId,endsAt:result.endsAt,questions:result.questions,total:result.total,passPercent:result.passPercent,examTrack:result.examTrack,startedAt:result.startedAt};
-      localStorage.setItem("solomon_mock_attempt",result.attemptId);
+      localStorage.setItem("solomon_mock_attempt",result.attemptId);localStorage.setItem("solomon_mock_answers","{}");
       $("mockExamPanel").classList.add("hidden");$("mockResult").classList.add("hidden");$("mockExamWorkspace").classList.remove("hidden");
       $("mockTitle").textContent="สนามสอบจำลอง · "+mockTrackLabels[result.examTrack];
       $("mockMeta").textContent=result.total+" ข้อ · คะแนนเต็ม 100 · เกณฑ์ผ่าน "+result.passPercent+"% · เริ่ม "+new Date(result.startedAt).toLocaleString("th-TH");
@@ -1147,7 +1150,7 @@
     try{
       const result=await apiRequest("/api/mock/"+encodeURIComponent(activeMockExam.id)+"/submit",{method:"POST",body:{answers}});
       if(mockTimerHandle)clearInterval(mockTimerHandle);mockTimerHandle=null;
-      activeMockExam=null;localStorage.removeItem("solomon_mock_attempt");
+      activeMockExam=null;localStorage.removeItem("solomon_mock_attempt");localStorage.removeItem("solomon_mock_answers");
       $("mockExamWorkspace").classList.add("hidden");$("mockResult").classList.remove("hidden");$("mockExamPanel").classList.remove("hidden");
       const box=$("mockResult");box.replaceChildren();
       const heading=document.createElement("p");heading.className="eyebrow";heading.textContent="MOCK EXAM RESULT";
