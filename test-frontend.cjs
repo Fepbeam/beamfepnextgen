@@ -35,7 +35,7 @@ const checks = [
   ['Leaderboard refreshes and displays player levels', app.includes('},60000)') && html.includes('id="leaderboard"') && app.includes('LV.')],
   ['Global leaderboard is a separate page outside Star Game', html.includes('id="tab-leaderboard"') && html.includes('id="page-leaderboard"') && !html.slice(html.indexOf('id="page-game"'),html.indexOf('id="page-leaderboard"')).includes('online-rank-panel')],
   ['Leaderboard displays only rank, registered display name, and lifetime EXP', app.includes('item.totalXp') && app.includes("+' EXP'") && xpLeaderboardMigration.includes('p.display_name') && xpLeaderboardMigration.includes('p.total_xp') && !app.slice(app.indexOf('function renderLeaderboardRows'),app.indexOf('function showGameQuestion')).includes('LV.')],
-  ['Leaderboard RPC includes registered profiles with zero EXP and orders by total EXP', xpLeaderboardMigration.includes('coalesce(p.total_xp, 0)') && xpLeaderboardMigration.includes('from public.profiles p') && xpLeaderboardMigration.includes('order by coalesce(p.total_xp, 0) desc')],
+  ['Leaderboard RPC includes registered profiles with zero EXP and orders by total EXP', xpLeaderboardMigration.includes('coalesce(p.total_xp, 0)') && xpLeaderboardMigration.includes('from public.profiles p') && xpLeaderboardMigration.includes('order by coalesce(p.total_xp, 0) desc') && !xpLeaderboardMigration.includes('limit 500')],
   ['Leaderboard API calls server-side aggregate RPC', leaderboard.includes('admin.rpc("get_solomon_xp_leaderboard"')],
   ['Server accepts Thai and social subjects', edge.includes('"thai","social"')],
   ['Signup requires an immediate Supabase session', edge.includes('if(!data.session)return fail(') && !edge.includes('requiresEmailConfirmation:true')],
