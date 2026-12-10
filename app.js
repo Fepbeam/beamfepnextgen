@@ -1038,10 +1038,11 @@
       const body={examTrack:$("mockTrack").value,level:$("mockLevel").value,subject:$("mockSubject").value,grade:$("mockGrade").value,difficulty:$("mockDifficulty").value,count:Number($("mockCount").value),durationMinutes:Number($("mockDuration").value),passPercent:Number($("mockPass").value)};
       const result=await apiRequest("/api/mock/start",{method:"POST",body});
       activeMockExam={id:result.attemptId,endsAt:result.endsAt,questions:result.questions,total:result.total,passPercent:result.passPercent,examTrack:result.examTrack,startedAt:result.startedAt};
+      const mockFallbackNote=result.fallbackGeneralCount>0?" · ข้อสอบเฉพาะสนามนี้ที่ตรวจแล้วมี "+result.trackQuestionCount+" ข้อ เติมด้วยโจทย์ฝึกทั่วไปที่ตรวจแล้ว "+result.fallbackGeneralCount+" ข้อ":"";
       localStorage.setItem("solomon_mock_attempt",result.attemptId);localStorage.setItem("solomon_mock_answers","{}");
       $("mockExamPanel").classList.add("hidden");$("mockResult").classList.add("hidden");$("mockExamWorkspace").classList.remove("hidden");
       $("mockTitle").textContent="สนามสอบจำลอง · "+mockTrackLabels[result.examTrack];
-      $("mockMeta").textContent=result.total+" ข้อ · คะแนนเต็ม 100 · เกณฑ์ผ่าน "+result.passPercent+"% · เริ่ม "+new Date(result.startedAt).toLocaleString("th-TH");
+      $("mockMeta").textContent=result.total+" ข้อ · คะแนนเต็ม 100 · เกณฑ์ผ่าน "+result.passPercent+"% · เริ่ม "+new Date(result.startedAt).toLocaleString("th-TH")+mockFallbackNote;
       $("mockSubmit").disabled=false;$("mockSubmit").textContent="ส่งกระดาษคำตอบ";$("mockFeedback").textContent="ทำข้อสอบให้ครบก่อนหมดเวลา ระบบจะส่งอัตโนมัติเมื่อเวลาหมด";
       renderMockQuestions(result.questions);updateMockTimer();
       if(mockTimerHandle)clearInterval(mockTimerHandle);
@@ -1058,6 +1059,7 @@
       const result=await apiRequest("/api/mock/"+encodeURIComponent(attemptId));
       if(result.completed){localStorage.removeItem("solomon_mock_attempt");return;}
       activeMockExam={id:result.attemptId,endsAt:result.endsAt,questions:result.questions,total:result.total,passPercent:result.passPercent,examTrack:result.examTrack,startedAt:result.startedAt};
+      const mockFallbackNote=result.fallbackGeneralCount>0?" · ข้อสอบเฉพาะสนามนี้ที่ตรวจแล้วมี "+result.trackQuestionCount+" ข้อ เติมด้วยโจทย์ฝึกทั่วไปที่ตรวจแล้ว "+result.fallbackGeneralCount+" ข้อ":"";
       $("mockExamPanel").classList.add("hidden");$("mockExamWorkspace").classList.remove("hidden");
       $("mockTitle").textContent="ทำข้อสอบต่อ · "+mockTrackLabels[activeMockExam.examTrack];
       $("mockMeta").textContent=result.total+" ข้อ · คะแนนเต็ม 100 · เกณฑ์ผ่าน "+result.passPercent+"%";
