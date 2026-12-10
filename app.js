@@ -119,7 +119,8 @@
   const userDataKey = () => `solomon_data_v2_${currentUser ? encodeURIComponent(currentUser.email) : 'guest'}`;
   function loadUserData(){ const key=userDataKey();let stored=readJSON(key,null);if(!stored){const legacyKey=key.replace(/^solomon_data_v2_/,'mthub_data_v2_');stored=readJSON(legacyKey,null);if(stored)writeJSON(key,stored);}data=Object.assign(defaultData(),stored||{});renderDashboard();renderGameStats(); }
   function saveUserData(){ writeJSON(userDataKey(),data); renderDashboard(); renderGameStats(); }
-  let dailyState=null,dailyRefreshBusy=false,dailyQuestCache=[];
+  let dailyState=null,dailyRefreshBusy=false,dailyQuestCache=[],lastDailyServerDate='';
+  const bangkokDateKey=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   let rewardToastTimer=null;
   function showRewardToast({xp=0,coins=0,stars=0,message='',milestones=[]}={}){
     const bits=[];if(xp)bits.push(`+${xp} EXP`);if(coins)bits.push(`+${coins} 🪙`);if(stars)bits.push(`+${stars} ⭐`);
@@ -192,7 +193,7 @@
     if(!currentUser){dailyState=null;applyGamificationStats({});$('dailyAccountHint').textContent='เข้าสู่ระบบเพื่อสะสม EXP และรับรางวัลข้ามอุปกรณ์';$('checkinStatus').textContent='เข้าสู่ระบบเพื่อรับของวันนี้';$('claimDailyCheckin').disabled=false;$('claimDailyCheckin').textContent='เข้าสู่ระบบ';renderDailyQuests([]);return;}
     if(dailyRefreshBusy)return;dailyRefreshBusy=true;
     try{
-      const result=await apiRequest('/api/daily');dailyState=result;applyGamificationStats(result.profile||{});
+      const result=await apiRequest('/api/daily');dailyState=result;lastDailyServerDate=result.date||lastDailyServerDate;applyGamificationStats(result.profile||{});
       $('dailyAccountHint').textContent='รางวัลและความคืบหน้าบันทึกในบัญชีออนไลน์';$('checkinStatus').classList.remove('checkin-error');$('claimDailyCheckin').removeAttribute('data-retry-daily');$('checkinStatus').textContent=result.checkinAvailable?'กดรับของขวัญประจำวันและนับ Streak':'รับของวันนี้แล้ว · กลับมาใหม่หลังเที่ยงคืน';
       $('claimDailyCheckin').disabled=!result.checkinAvailable;$('claimDailyCheckin').textContent=result.checkinAvailable?'รับของวันนี้':'รับแล้ว ✓';renderDailyQuests(result.quests||[]);
     }catch(error){
@@ -210,6 +211,13 @@
     }
     finally{dailyRefreshBusy=false;}
   }
+  window.setInterval(()=>{
+    if(currentUser&&document.visibilityState==='visible'&&lastDailyServerDate&&bangkokDateKey()!==lastDailyServerDate){
+      lastDailyServerDate=bangkokDateKey();
+      refreshDailyPanel();
+      showRewardToast({message:'🌅 เริ่มวันใหม่แล้ว! ภารกิจประจำวันชุดใหม่พร้อมให้ทำ'});
+    }
+  },30000);
   async function claimDailyQuest(key){
     try{const result=await apiRequest(`/api/quests/${encodeURIComponent(key)}/claim`,{method:'POST',body:{}});
       showRewardToast({xp:result.xpEarned||0,coins:result.coinsEarned||0,message:'🎯 รับรางวัลภารกิจประจำวันแล้ว!'});
@@ -1112,7 +1120,7 @@
   $('logoutButton').addEventListener('click',async()=>{
     try{await apiRequest('/api/auth/logout',{method:'POST',body:{}});}catch{}
     try { sessionStorage.removeItem(AUTH_TOKEN_KEY); } catch {}
-    currentUser=null;applyEquippedCosmetics({});loadUserData();updateAuthUI();refreshDailyPanel();$('authForm').classList.remove('hidden');$('accountSummary').classList.add('hidden');$('authModal').close();renderLeaderboard();
+    currentUser=null;applyEquippedCosmetics({});loadUserData();updateAuthUI();refreshDailyPanel();updateQuizAvailability();$('authForm').classList.remove('hidden');$('accountSummary').classList.add('hidden');$('authModal').close();renderLeaderboard();
   });
   async function restoreSession(){
     try {
@@ -1128,7 +1136,7 @@
       currentUser={id:result.user.id,email:result.user.email,name:result.user.name};
       loadUserData();applyServerStats(result.user.stats);
     }catch{currentUser=null;loadUserData();}
-    updateAuthUI();renderLeaderboard();await refreshDailyPanel();
+    updateAuthUI();renderLeaderboard();await refreshDailyPanel();updateQuizAvailability();
   }
 
   // ---------- Initial render ----------
