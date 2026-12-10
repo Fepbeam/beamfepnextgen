@@ -142,9 +142,9 @@ Deno.serve(async req=>{
   }
   // Leaderboards are intentionally served only by the dedicated solomon-leaderboard function.
   if(path==="/api/game/pool"&&req.method==="GET"){
-   const u=new URL(req.url),level=u.searchParams.get("level"),subject=u.searchParams.get("subject")||"all",difficulty=u.searchParams.get("difficulty")||"all";
-   if(!levels.includes(level||"")||!subjects.includes(subject)||!difficulties.includes(difficulty))return fail("ตัวเลือกเกมไม่ถูกต้อง");
-   let q=admin.from("questions").select("id").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);
+   const u=new URL(req.url),level=u.searchParams.get("level"),subject=u.searchParams.get("subject")||"all",difficulty=u.searchParams.get("difficulty")||"all",mode=u.searchParams.get("mode")||"star",examTrack=u.searchParams.get("examTrack")||"general";
+   if(!levels.includes(level||"")||!subjects.includes(subject)||!difficulties.includes(difficulty)||!["star","quiz"].includes(mode)||!["general","posn","highschool","university"].includes(examTrack))return fail("ตัวเลือกเกมไม่ถูกต้อง");
+   let q=admin.from("questions").select("id").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);if(mode==="quiz")q=q.eq("exam_track",examTrack);
    const {data,error}=await q;if(error)throw error;return json({count:data.length});
   }
   if(path==="/api/game/start"&&req.method==="POST"){
