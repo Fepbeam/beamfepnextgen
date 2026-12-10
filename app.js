@@ -1129,7 +1129,7 @@
     try{
       const result=await apiRequest("/api/mock/"+encodeURIComponent(attemptId));
       if(result.completed){localStorage.removeItem("solomon_mock_attempt");return;}
-      activeMockExam={id:result.attemptId,endsAt:result.endsAt,questions:result.questions,total:result.total,passPercent:result.passPercent,examTrack:$("mockTrack").value,startedAt:result.startedAt};
+      activeMockExam={id:result.attemptId,endsAt:result.endsAt,questions:result.questions,total:result.total,passPercent:result.passPercent,examTrack:result.examTrack,startedAt:result.startedAt};
       $("mockExamPanel").classList.add("hidden");$("mockExamWorkspace").classList.remove("hidden");
       $("mockTitle").textContent="ทำข้อสอบต่อ · "+mockTrackLabels[activeMockExam.examTrack];
       $("mockMeta").textContent=result.total+" ข้อ · คะแนนเต็ม 100 · เกณฑ์ผ่าน "+result.passPercent+"%";
@@ -1186,6 +1186,11 @@
   }
   $("mockStart").addEventListener("click",startMockExam);
   $("mockSubmit").addEventListener("click",()=>submitMockExam(false));
+  $("mockSubject").addEventListener("change",()=>{
+    const single=$("mockSubject").value!=="all";
+    [...$("mockCount").options].forEach(option=>{option.disabled=single&&Number(option.value)>10;});
+    if(single&&Number($("mockCount").value)>10)$("mockCount").value="10";
+  });
   $("mockTrack").addEventListener("change",()=>{
     const track=$("mockTrack").value;
     $("mockLevel").value=track==="general"?"primary":track==="university"?"university":"secondary";
