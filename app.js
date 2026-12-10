@@ -1161,7 +1161,7 @@
         const brand=document.createElement("p");brand.style.cssText="font-size:14px;letter-spacing:3px;color:#8a6a18;font-weight:700";brand.textContent="SOLOMON · CERTIFICATE OF ACHIEVEMENT";
         const certTitle=document.createElement("h2");certTitle.style.cssText="font-size:30px;margin:20px 0;color:#173b48";certTitle.textContent="ประกาศนียบัตร";
         const name=document.createElement("h3");name.style.cssText="font-size:25px;margin:14px 0";name.textContent=currentUser?.name||currentUser?.email||"ผู้เข้าสอบ";
-        const body=document.createElement("p");body.style.cssText="line-height:2";body.textContent="ได้รับประกาศนียบัตรฉบับนี้เพื่อรับรองว่าสอบผ่านสนามสอบ "+mockTrackLabels[$("mockTrack").value]+" ด้วยคะแนน "+result.scorePercent+" จาก 100 คะแนน ซึ่งผ่านเกณฑ์ "+result.passPercent+"%";
+        const body=document.createElement("p");body.style.cssText="line-height:2";body.textContent="ได้รับประกาศนียบัตรฉบับนี้เพื่อรับรองว่าสอบผ่านสนามสอบ "+(mockTrackLabels[result.examTrack]||result.examTrack)+" ด้วยคะแนน "+result.scorePercent+" จาก 100 คะแนน ซึ่งผ่านเกณฑ์ "+result.passPercent+"%";
         const date=document.createElement("p");date.className="small muted";date.textContent="ออกให้ ณ วันที่ "+new Date(result.submittedAt).toLocaleDateString("th-TH",{year:"numeric",month:"long",day:"numeric"});
         const code=document.createElement("p");code.style.cssText="font-size:13px;font-weight:700;letter-spacing:1px;margin-top:18px";code.textContent="รหัสใบประกาศ: "+result.certificateCode;
         const verify=document.createElement("p");verify.style.cssText="font-size:11px;color:#52666d";verify.textContent="ตรวจสอบใบประกาศได้ที่ "+apiUrl("/api/certificates/"+result.certificateCode);
