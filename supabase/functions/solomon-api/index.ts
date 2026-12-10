@@ -54,7 +54,7 @@ Deno.serve(async req=>{
     ]);
     const names=["questions","daily_activity","daily_checkins","shop_items"];
     const tables=Object.fromEntries(checks.map((x,i)=>[names[i],{ready:!x.error,count:x.count??null,error:x.error?.code||null}]));
-    return json({ok:true,service:"Solomon Supabase",version:"5.12.0",database:Object.values(tables).every(x=>x.ready)?"connected":"migration_required",tables,routes:["/api/auth/register","/api/auth/login","/api/me","/api/daily","/api/checkin","/api/quests/:id/claim","/api/shop","/api/activity","/api/session/start","/api/session/:id/finish","/api/game/pool","/api/game/start","/api/game/:id/answer","/api/game/:id/finish"]});
+    return json({ok:true,service:"Solomon Supabase",version:"5.13.0",database:Object.values(tables).every(x=>x.ready)?"connected":"migration_required",tables,routes:["/api/auth/register","/api/auth/login","/api/me","/api/daily","/api/checkin","/api/quests/:id/claim","/api/shop","/api/activity","/api/session/start","/api/session/:id/finish","/api/game/pool","/api/game/start","/api/game/:id/answer","/api/game/:id/finish"]});
    }
   if(path==="/api/auth/register"&&req.method==="POST"){
    const b=await req.json(); const email=String(b.email||"").trim().toLowerCase(); const password=String(b.password||"");
@@ -156,7 +156,7 @@ Deno.serve(async req=>{
    let query=admin.from("questions").select("id,level,subject,difficulty,q,opts,answer,why,exam_source").eq("exam_track",examTrack).eq("level",level);
    if(subject!=="all")query=query.eq("subject",subject);
    const {data:pool,error}=await query;if(error)throw error;
-   if(!pool||pool.length<count)return json({error:"คลังข้อสอบในหมวดนี้ยังมีไม่ถึงจำนวนที่เลือก",code:"MOCK_BANK_INSUFFICIENT",available:pool?.length||0,requested:count,hint:"เลือกทุกวิชา หรือจำนวนข้อน้อยลง หรือเพิ่มโจทย์ใน Migration 011"},409);
+   if(!pool||pool.length<count)return json({error:"คลังข้อสอบในหมวดนี้ยังมีไม่ถึงจำนวนที่เลือก",code:"MOCK_BANK_INSUFFICIENT",available:pool?.length||0,requested:count,hint:"เลือกทุกวิชา หรือจำนวนข้อน้อยลง หรือเพิ่มโจทย์ใน Migration 010–012"},409);
    const selected=[...pool].sort(()=>Math.random()-.5).slice(0,count);
    const startedAt=new Date(),endsAt=new Date(startedAt.getTime()+durationMinutes*60000);
    const snapshot=selected.map((q:any)=>({id:q.id,level:q.level,subject:q.subject,difficulty:q.difficulty,q:q.q,opts:q.opts,answer:q.answer,why:q.why,examSource:q.exam_source||"Solomon practice"}));
