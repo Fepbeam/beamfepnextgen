@@ -914,7 +914,8 @@
     $('quizSubjectLabel').textContent=`${subjectNames[q.subject]} · ${difficultyNames[q.difficulty]}`;
     $('quizProgressFill').style.width=`${(quizIndex/quizSet.length)*100}%`;
     $('quizQuestionArea').replaceChildren();
-    const gradeLabel=q.grade?((gradeOptions[q.level]||[]).find(x=>x[0]===q.grade)?.[1]||q.grade):'ไม่ระบุชั้นปี';
+    const gradeValue=q.grade?((gradeOptions[q.level]||[]).find(x=>x[0]===q.grade)?.[1]||q.grade):'ไม่ระบุชั้นปี';
+    const gradeLabel=q.gradeAssignment==='difficulty_estimate'?'ชั้นแนะนำ '+gradeValue:gradeValue;
     const topicLabel=(topicOptions[q.subject]||[]).find(x=>x[0]===q.topic)?.[1]||q.topic||'ทุกหัวข้อ';
     const sourceLabel=q.sourceType==='official_verified'?'ข้อสอบจริง · ตรวจสอบแหล่งแล้ว':'โจทย์ฝึกจัดทำใหม่ · ไม่ใช่ข้อสอบทางการ';
     const top=document.createElement('div');top.className='small muted';top.textContent=`${levelNames[q.level]||levelNames[$('quizLevel').value]} · ${gradeLabel} · ${subjectNames[q.subject]} · ${topicLabel} · ${difficultyNames[q.difficulty]} · ${examTrackNames[q.examTrack]||examTrackNames[$('quizExamTrack').value]} · ${sourceLabel}`;top.style.marginTop='15px';
@@ -1011,7 +1012,7 @@
     let savedAnswers={};try{savedAnswers=JSON.parse(localStorage.getItem("solomon_mock_answers")||"{}");}catch{savedAnswers={};}
     questions.forEach((q,index)=>{
       const card=document.createElement("article");card.className="card white";card.style.padding="15px";card.style.border="1px solid #e0e9e8";card.style.borderRadius="14px";
-      const meta=document.createElement("p");meta.className="small muted";meta.textContent="ข้อ "+(index+1)+" · "+(mockSubjectLabels[q.subject]||q.subject)+" · "+({easy:"พื้นฐาน",medium:"ปานกลาง",hard:"ท้าทาย"}[q.difficulty]||"");
+      const meta=document.createElement("p");meta.className="small muted";const gradeText=q.grade?(q.gradeAssignment==="difficulty_estimate"?"ชั้นแนะนำ ":"")+((gradeOptions[q.level]||[]).find(x=>x[0]===q.grade)?.[1]||q.grade):"ไม่ระบุชั้นปี";const topicText=(topicOptions[q.subject]||[]).find(x=>x[0]===q.topic)?.[1]||q.topic||"ทุกหัวข้อ";const sourceText=q.sourceType==="official_verified"?"ข้อสอบจริง · ตรวจสอบแหล่งแล้ว":"โจทย์ฝึกจัดทำใหม่ · ไม่ใช่ข้อสอบทางการ";meta.textContent="ข้อ "+(index+1)+" · "+gradeText+" · "+(mockSubjectLabels[q.subject]||q.subject)+" · "+topicText+" · "+({easy:"พื้นฐาน",medium:"ปานกลาง",hard:"ท้าทาย"}[q.difficulty]||"")+" · "+sourceText;
       const title=document.createElement("h4");title.textContent=q.q;title.style.lineHeight="1.7";title.style.margin="6px 0 10px";
       card.append(meta,title);
       q.opts.forEach((option,choiceIndex)=>{
