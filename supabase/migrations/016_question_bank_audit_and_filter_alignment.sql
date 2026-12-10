@@ -54,7 +54,7 @@ source_type='generated_practice',
 source_url=case when exam_track in ('general','highschool') then 'https://www.niets.or.th/th/catalog/view/630'
 when exam_track='posn' then 'https://www.posn.or.th/examination/'
 when exam_track='university' then 'https://www.mytcas.com/answers/' else null end,
-source_year=case when exam_track in ('general','highschool') then 2568 when exam_track='university' then 2569 else null end,
+source_year=case when exam_track in ('general','highschool') then 2025 when exam_track='university' then 2026 else null end,
 source_note=case when exam_track in ('general','highschool') then 'โจทย์ฝึกจัดทำใหม่ ใช้คลังข้อสอบและกรอบเนื้อหา O-NET ของ สทศ. เป็นแหล่งเทียบเคียง ไม่ใช่ข้อสอบจริง'
 when exam_track='posn' then 'โจทย์ฝึกจัดทำใหม่ ใช้คลังข้อสอบและขอบเขตเนื้อหาของมูลนิธิ สอวน. เป็นแหล่งเทียบเคียง ไม่ใช่ข้อสอบจริง'
 when exam_track='university' then 'โจทย์ฝึกจัดทำใหม่ ใช้ข้อสอบพร้อมเฉลย A-Level ของ myTCAS เป็นแหล่งเทียบเคียง ไม่ใช่ข้อสอบจริง'
