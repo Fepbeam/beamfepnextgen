@@ -50,7 +50,7 @@ const checks = [
   ['Quest claims are limited to one per day', gamification.includes('primary key (user_id, quest_date, quest_key)')],
   ['Timed Mock Exam UI has timer, pass criteria, and result workspace', html.includes('id="mockTimer"') && html.includes('id="mockPass"') && html.includes('id="mockResult"')],
   ['Mock exam exposes grade and difficulty filters without subtopic selector', html.includes('id="mockGrade"') && !html.includes('id="mockTopic"') && html.includes('id="mockDifficulty"') && app.includes('grade:$("mockGrade").value') && !app.includes('topic:$("mockTopic").value')],
-  ['Quiz track changes refresh dependent grade options', app.includes("refreshQuizSubfilters();\n    updateQuizAvailability();")],
+  ['Quiz track changes refresh dependent grade options without subtopic controls', app.includes("refreshQuizFilters();\n    updateQuizAvailability();")],
   ['Question bank validates answer structure and tracks provenance', edge.includes('validQuestion=') && edge.includes('source_type') && edge.includes('review_status')],
   ['Question-bank migration distinguishes generated content and estimated grades', fs.existsSync(path.join(root,'supabase/migrations/015_question_bank_quality_and_provenance.sql')) && fs.readFileSync(path.join(root,'supabase/migrations/015_question_bank_quality_and_provenance.sql'),'utf8').includes('difficulty_estimate')],
   ['Mock exam uses server-side timing, scoring, and certificate verification', edge.includes('path==="/api/mock/start"') && edge.includes('mock_exam_attempts') && edge.includes('certificateMatch') && edge.includes('mock_exam_completed')],
