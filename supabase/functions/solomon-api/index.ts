@@ -174,7 +174,7 @@ Deno.serve(async req=>{
    if(difficulty!=="all")query=query.eq("difficulty",difficulty);
    query=query.eq("review_status","approved");
    const {data:rawPool,error}=await query;if(error)throw error;
-   const pool=(rawPool||[]).filter((item:any)=>matchesQuestionSelection(item,{level,subject,difficulty,examTrack:mode==="quiz"?examTrack:undefined,grade,topic}));
+   const pool=(rawPool||[]).filter((item:any)=>matchesQuestionSelection(item,{level,subject,difficulty,examTrack,grade,topic}));
    if(pool.length<count)return json({error:"คลังข้อสอบในตัวเลือกนี้มีไม่ถึงจำนวนที่เลือก",code:"MOCK_BANK_INSUFFICIENT",available:pool.length,requested:count,hint:"ลองเลือกทุกชั้นปี/ทุกหัวข้อ หรือจำนวนข้อน้อยลง และตรวจสอบ Migration 014–015"},409);
    const shuffled=[...pool];for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}const selected=shuffled.slice(0,count);
    const startedAt=new Date(),endsAt=new Date(startedAt.getTime()+durationMinutes*60000);
