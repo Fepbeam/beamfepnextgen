@@ -1,6 +1,221 @@
--- Run this file in Supabase SQL Editor after migrations 001–018 have been applied.
--- This file includes migrations 019–021 only. Do not rerun older migrations.
--- 019 upgrades the exam bank, 020 seeds reviewed sample questions, 021 adds 50 Physics questions.
+-- Solomon question bank upgrade: migrations 016–021.
+-- Use ONLY if your database is currently at migration 015.
+-- Run once in Supabase SQL Editor. Do not rerun if migrations 016–021 were already applied.
+-- Original practice questions are not official past-paper questions.
+
+
+-- ===== supabase/migrations/016_question_bank_audit_and_filter_alignment.sql =====
+
+-- Question bank audit and filter alignment.
+-- Fix confirmed answer-key errors found by comparing stored answers with explanations.
+update public.questions set answer=0 where id in (
+'mock-general-math-001','mock-highschool-math-001','mock-posn-math-001','mock-university-math-001',
+'mock-general-math-015','mock-highschool-math-015','mock-posn-math-015','mock-university-math-015'
+);
+
+-- Classify conservatively; uncertain items remain available under "other".
+update public.questions set topic=case
+when subject='math' and q ilike any(array['%อนุพันธ์%','%อินทิกรัล%','%ลิมิต%']) then 'calculus'
+when subject='math' and q ilike any(array['%เมทริกซ์%','%เวกเตอร์%']) then 'linear_algebra'
+when subject='math' and q ilike any(array['%ความน่าจะเป็น%','%ค่าเฉลี่ย%','%มัธยฐาน%','%สถิติ%','%ลูกเต๋า%']) then 'statistics'
+when subject='math' and q ilike any(array['%สามเหลี่ยม%','%สี่เหลี่ยม%','%วงกลม%','%พื้นที่%','%มุม%','%ปริมาตร%','%พีทาโกรัส%']) then 'geometry'
+when subject='math' and q ilike any(array['%สมการ%','%พหุนาม%','%ฟังก์ชัน%','%อัตราส่วน%','%ร้อยละ%','%log_%','% sin %','% cos %']) then 'algebra'
+when subject='math' and q ilike any(array['%จำนวนเฉพาะ%','%คำนวณ%','%เศษส่วน%','%รากที่สอง%','%หาร%','%บวก%','%ลบ%','%คูณ%']) then 'arithmetic'
+when subject='science' and q ilike any(array['%เซลล์%','%พืช%','%สัตว์%','%ชีว%','%DNA%','%เอนไซม์%','%ระบบนิเวศ%','%สังเคราะห์ด้วยแสง%','%ผู้ผลิต%']) then 'biology'
+when subject='science' and q ilike any(array['%กรด%','%เบส%','%สารละลาย%','%ธาตุ%','%ปฏิกิริยา%','%พันธะ%','%สูตรเคมี%','%H₂O%']) then 'chemistry'
+when subject='science' and q ilike any(array['%แรง%','%นิวตัน%','%พลังงาน%','%ความเร่ง%','%การเคลื่อนที่%','%คลื่น%','%ไฟฟ้า%','%ความต้านทาน%','%โอห์ม%','%กระแส%','%แม่เหล็ก%','%เสียง%']) then 'physics'
+when subject='science' and q ilike any(array['%ดาว%','%โลก%','%ดวงอาทิตย์%','%ดวงจันทร์%','%จักรวาล%','%อวกาศ%','%บรรยากาศ%']) then 'earth_space'
+when subject='english' and q ilike any(array['%sentence%','%tense%','%verb%','%grammar%','%article%','%preposition%','%passive%','%plural%','%conditional%']) then 'grammar'
+when subject='english' and q ilike any(array['%meaning%','%opposite%','%word%','%idiom%']) then 'vocabulary'
+when subject='english' and q ilike any(array['%read%','%passage%','%paragraph%']) then 'reading'
+when subject='thai' and q ilike any(array['%อ่าน%','%ใจความ%','%สรุปความ%','%จับใจความ%']) then 'reading_th'
+when subject='thai' and q ilike any(array['%วรรณคดี%','%วรรณกรรม%','%ภาพพจน์%','%อุปมา%','%อุปลักษณ์%','%กลอน%']) then 'literature'
+when subject='thai' and q ilike any(array['%คำควบกล้ำ%','%คำพ้อง%','%คำซ้อน%','%ประโยค%','%ราชาศัพท์%','%อักษรนำ%','%สำนวน%']) then 'grammar_th'
+when subject='social' and q ilike any(array['%ประวัติศาสตร์%','%สุโขทัย%','%อยุธยา%','%รัตนโกสินทร์%','%สงคราม%']) then 'history'
+when subject='social' and q ilike any(array['%ภูมิประเทศ%','%ภูมิศาสตร์%','%แผนที่%','%ทวีป%','%แม่น้ำ%','%เส้นศูนย์สูตร%','%ภูมิอากาศ%']) then 'geography'
+when subject='social' and q ilike any(array['%อุปสงค์%','%อุปทาน%','%เศรษฐ%','%gdp%','%เงินเฟ้อ%','%ต้นทุนค่าเสียโอกาส%']) then 'economics'
+when subject='social' and q ilike any(array['%รัฐธรรมนูญ%','%หน้าที่พลเมือง%','%สิทธิ%','%รัฐบาล%','%ประชาธิปไตย%','%อาเซียน%']) then 'civics'
+when subject='iq' and q ilike any(array['%รูปแบบ%','%อนุกรม%','%ลำดับ%','%sequence%']) then 'patterns'
+when subject='iq' and q ilike any(array['%ตรรก%','%เหตุผล%','%เงื่อนไข%','%logic%']) then 'logic'
+when subject='iq' and q ilike any(array['%ภาพ%','%ลูกบาศก์%','%มิติ%','%หมุน%','%พับ%']) then 'spatial'
+else 'other' end;
+
+-- Existing grade values were missing. Fill only as an estimate based on level/difficulty;
+-- the UI explicitly labels these as recommended grades, not curriculum-verified grades.
+update public.questions set grade=case
+when level='primary' and difficulty='easy' then 'p4'
+when level='primary' and difficulty='medium' then 'p5'
+when level='primary' and difficulty='hard' then 'p6'
+when level='secondary' and difficulty='easy' then 'm1'
+when level='secondary' and difficulty='medium' then 'm3'
+when level='secondary' and difficulty='hard' then 'm5'
+when level='university' and difficulty='easy' then 'u1'
+when level='university' and difficulty='medium' then 'u2'
+when level='university' and difficulty='hard' then 'u3'
+else grade end, grade_assignment='difficulty_estimate'
+where grade is null or grade_assignment='difficulty_estimate';
+
+-- These are generated practice questions. URLs below point to public exam archives/frameworks,
+-- not to a claim that an individual generated question is an official exam item.
+update public.questions set
+source_type='generated_practice',
+source_url=case when exam_track in ('general','highschool') then 'https://www.niets.or.th/th/catalog/view/630'
+when exam_track='posn' then 'https://www.posn.or.th/examination/'
+when exam_track='university' then 'https://www.mytcas.com/answers/' else null end,
+source_year=case when exam_track in ('general','highschool') then 2025 when exam_track='university' then 2026 else null end,
+source_note=case when exam_track in ('general','highschool') then 'โจทย์ฝึกจัดทำใหม่ ใช้คลังข้อสอบและกรอบเนื้อหา O-NET ของ สทศ. เป็นแหล่งเทียบเคียง ไม่ใช่ข้อสอบจริง'
+when exam_track='posn' then 'โจทย์ฝึกจัดทำใหม่ ใช้คลังข้อสอบและขอบเขตเนื้อหาของมูลนิธิ สอวน. เป็นแหล่งเทียบเคียง ไม่ใช่ข้อสอบจริง'
+when exam_track='university' then 'โจทย์ฝึกจัดทำใหม่ ใช้ข้อสอบพร้อมเฉลย A-Level ของ myTCAS เป็นแหล่งเทียบเคียง ไม่ใช่ข้อสอบจริง'
+else coalesce(source_note,'โจทย์ฝึกจัดทำใหม่') end
+where source_type='generated_practice' or source_type is null;
+
+
+-- ===== supabase/migrations/017_add_curated_practice_questions.sql =====
+
+-- 36 newly authored, structured practice questions for the general practice track.
+-- Each item has an explicit subject/topic, an approximate grade, an explanation and a public framework reference.
+-- These are not copied official questions; answer review status remains needs_review.
+insert into public.questions
+(id,level,subject,difficulty,q,opts,answer,why,exam_track,exam_source,topic,grade,grade_assignment,source_type,source_url,source_year,source_note,review_status)
+values
+('practice-017-math-001','primary','math','easy','3/4 + 1/8 มีค่าเท่าใด?','["5/8","7/8","1","9/8"]'::jsonb,1,'3/4 = 6/8 แล้ว 6/8 + 1/8 = 7/8','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','arithmetic','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อคณิตศาสตร์ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-math-002','primary','math','easy','รูปสี่เหลี่ยมผืนผ้ากว้าง 7 ซม. ยาว 12 ซม. มีพื้นที่เท่าใด?','["19 ตร.ซม.","38 ตร.ซม.","84 ตร.ซม.","96 ตร.ซม."]'::jsonb,2,'พื้นที่ = กว้าง × ยาว = 7 × 12 = 84 ตารางเซนติเมตร','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','geometry','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อคณิตศาสตร์ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-math-003','primary','math','medium','ค่าเฉลี่ยของ 4, 6, 8 และ 10 เท่ากับเท่าใด?','["6","7","8","9"]'::jsonb,1,'ผลรวม 28 หารด้วย 4 ได้ 7','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','statistics','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อคณิตศาสตร์ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-math-004','primary','math','medium','อัตราส่วนนักเรียนชายต่อนักเรียนหญิงเป็น 2:3 ถ้ามีนักเรียนทั้งหมด 25 คน จะมีนักเรียนหญิงกี่คน?','["10 คน","12 คน","15 คน","18 คน"]'::jsonb,2,'รวม 5 ส่วน แต่ละส่วนมี 5 คน นักเรียนหญิงมี 3×5 = 15 คน','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','algebra','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อคณิตศาสตร์ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-math-005','primary','math','medium','ถ้า 5x − 4 = 21 แล้ว x มีค่าเท่าใด?','["3","4","5","6"]'::jsonb,2,'บวก 4 ทั้งสองข้างได้ 5x = 25 ดังนั้น x = 5','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','algebra','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อคณิตศาสตร์ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-math-006','primary','math','easy','จำนวนใดเป็นจำนวนเฉพาะ?','["21","27","29","33"]'::jsonb,2,'29 มีตัวหารบวกเพียง 1 และ 29 ส่วนตัวเลือกอื่นหารด้วย 3 ลงตัว','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','arithmetic','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อคณิตศาสตร์ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-science-001','primary','science','easy','พืชใช้แก๊สใดร่วมกับน้ำในการสังเคราะห์ด้วยแสง?','["ออกซิเจน","คาร์บอนไดออกไซด์","ไนโตรเจน","ฮีเลียม"]'::jsonb,1,'พืชใช้คาร์บอนไดออกไซด์และน้ำ โดยอาศัยพลังงานแสงในการสังเคราะห์ด้วยแสง','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','biology','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อวิทยาศาสตร์ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-science-002','primary','science','easy','สิ่งมีชีวิตใดทำหน้าที่เป็นผู้ผลิตในห่วงโซ่อาหาร?','["เห็ด","หญ้า","กระต่าย","เหยี่ยว"]'::jsonb,1,'หญ้าสร้างอาหารเองได้ด้วยการสังเคราะห์ด้วยแสง จึงเป็นผู้ผลิต','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','biology','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อวิทยาศาสตร์ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-science-003','primary','science','medium','น้ำเปลี่ยนจากของเหลวเป็นแก๊สที่ผิวหน้าได้ด้วยกระบวนการใด?','["การแข็งตัว","การควบแน่น","การระเหย","การหลอมเหลว"]'::jsonb,2,'การระเหยคือการเปลี่ยนสถานะจากของเหลวเป็นแก๊สที่ผิวหน้าของของเหลว','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','chemistry','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อวิทยาศาสตร์ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-science-004','primary','science','medium','เมื่อขั้วเหนือของแม่เหล็กแท่งเข้าใกล้ขั้วเหนือของแม่เหล็กอีกแท่ง จะเกิดอะไรขึ้น?','["ดูดกัน","ผลักกัน","ไม่เกิดแรง","หลอมรวมกัน"]'::jsonb,1,'ขั้วแม่เหล็กชนิดเดียวกันผลักกัน ส่วนขั้วต่างชนิดกันดูดกัน','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','physics','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อวิทยาศาสตร์ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-science-005','primary','science','easy','เสียงไม่สามารถเดินทางผ่านบริเวณใดได้?','["อากาศ","น้ำ","เหล็ก","สุญญากาศ"]'::jsonb,3,'เสียงต้องอาศัยตัวกลางในการส่งผ่าน จึงเดินทางผ่านสุญญากาศไม่ได้','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','physics','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อวิทยาศาสตร์ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-science-006','primary','science','easy','การหมุนรอบตัวเองของโลกทำให้เกิดปรากฏการณ์ใด?','["ฤดูกาล","กลางวันและกลางคืน","ข้างขึ้นข้างแรม","สุริยุปราคา"]'::jsonb,1,'โลกหมุนรอบแกนของตนเอง ทำให้บริเวณต่าง ๆ หันเข้าหาดวงอาทิตย์สลับกับหันออก','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','earth_space','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อวิทยาศาสตร์ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-english-001','primary','english','easy','Choose the correct form: “She ___ a book now.”','["read","reads","is reading","reading"]'::jsonb,2,'“Now” signals the present continuous: is + verb-ing','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','grammar','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อภาษาอังกฤษ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-english-002','primary','english','easy','Choose the correct past form: “Yesterday, we ___ to the park.”','["go","goes","went","going"]'::jsonb,2,'“Yesterday” indicates the past; the past form of go is went','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','grammar','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อภาษาอังกฤษ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-english-003','primary','english','medium','Choose the correct preposition: “I am interested ___ science.”','["at","in","on","for"]'::jsonb,1,'The adjective “interested” is followed by the preposition “in”','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','grammar','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อภาษาอังกฤษ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-english-004','primary','english','easy','What is the plural form of “mouse”?','["mouses","mice","mices","mouse"]'::jsonb,1,'The irregular plural of mouse is mice','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','vocabulary','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อภาษาอังกฤษ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-english-005','primary','english','medium','Which word is closest in meaning to “enormous”?','["tiny","huge","narrow","quiet"]'::jsonb,1,'Enormous means very large; “huge” is the closest meaning','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','vocabulary','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อภาษาอังกฤษ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-english-006','primary','english','medium','Choose the correct article: “He is ___ honest man.”','["a","an","the","no article"]'::jsonb,1,'The h in “honest” is silent, so the word begins with a vowel sound and takes “an”','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','grammar','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อภาษาอังกฤษ O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-thai-001','primary','thai','easy','คำใดเป็นคำพ้องเสียง?','["การ – กาล","บ้าน – เรือน","สูง – ต่ำ","ดี – ชั่ว"]'::jsonb,0,'การ และ กาล ออกเสียงเหมือนกันแต่เขียนและมีความหมายต่างกัน','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','grammar_th','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อภาษาไทย O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-thai-002','primary','thai','medium','ข้อใดเป็นประโยคความรวม?','["ฝนตกหนัก","น้องอ่านหนังสือและพี่ทำการบ้าน","เด็กที่ยิ้มเป็นนักเรียน","เขานอนหลับ"]'::jsonb,1,'มีใจความหลักสองส่วนเชื่อมกันด้วยคำว่า “และ”','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','grammar_th','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อภาษาไทย O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-thai-003','primary','thai','easy','สำนวน “จับปลาสองมือ” หมายถึงข้อใด?','["ทำงานอย่างรอบคอบ","ทำสองอย่างพร้อมกันจนเสี่ยงไม่สำเร็จ","ช่วยเหลือผู้อื่น","อดทนรอเวลา"]'::jsonb,1,'หมายถึงมุ่งทำหรือหวังเอาสองอย่างในเวลาเดียวกัน จนอาจพลาดทั้งคู่','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','grammar_th','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อภาษาไทย O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-thai-004','primary','thai','medium','คำราชาศัพท์ “เสวย” มีความหมายตรงกับคำสามัญข้อใด?','["นอน","เดิน","กิน","พูด"]'::jsonb,2,'“เสวย” เป็นคำราชาศัพท์ที่ใช้ในความหมายว่า กิน','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','grammar_th','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อภาษาไทย O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-thai-005','primary','thai','medium','ข้อใดเป็นคำอุปมา?','["เขาเป็นเสาหลักของบ้าน","เธอสวยเหมือนดอกไม้","เวลาเป็นเงินเป็นทอง","ใจหิน"]'::jsonb,1,'คำว่า “เหมือน” แสดงการเปรียบเทียบอย่างอุปมา','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','literature','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อภาษาไทย O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-thai-006','primary','thai','easy','ข้อใดใช้คำได้กระชับชัดเจนที่สุด?','["เขาทำการเดินไปโรงเรียน","เขาเดินไปโรงเรียน","เขาได้มีการเดินไปโรงเรียน","เขาทำการที่จะเดินไปโรงเรียน"]'::jsonb,1,'ประโยค “เขาเดินไปโรงเรียน” สื่อความตรงและไม่ใช้คำฟุ่มเฟือย','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','grammar_th','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อภาษาไทย O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-social-001','primary','social','easy','ประเทศไทยปกครองในระบอบใด?','["สมบูรณาญาสิทธิราชย์","ประชาธิปไตยอันมีพระมหากษัตริย์ทรงเป็นประมุข","สาธารณรัฐ","เผด็จการทหาร"]'::jsonb,1,'ประเทศไทยปกครองในระบอบประชาธิปไตยอันมีพระมหากษัตริย์ทรงเป็นประมุข','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','civics','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อสังคมศึกษา O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-social-002','primary','social','medium','เมื่อราคาสินค้าสูงขึ้น โดยปัจจัยอื่นคงที่ ปริมาณความต้องการซื้อโดยทั่วไปเป็นอย่างไร?','["เพิ่มขึ้น","ลดลง","คงเดิมเสมอ","กลายเป็นศูนย์ทันที"]'::jsonb,1,'ตามกฎอุปสงค์ เมื่อราคาสูงขึ้น ปริมาณความต้องการซื้อโดยทั่วไปลดลง เมื่อปัจจัยอื่นคงที่','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','economics','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อสังคมศึกษา O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-social-003','primary','social','easy','เส้นศูนย์สูตรแบ่งโลกออกเป็นซีกใด?','["ซีกตะวันออกและตะวันตก","ซีกเหนือและซีกใต้","ซีกแห้งและซีกชื้น","ซีกบกและซีกน้ำ"]'::jsonb,1,'เส้นศูนย์สูตรแบ่งโลกเป็นซีกโลกเหนือและซีกโลกใต้','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','geography','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อสังคมศึกษา O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-social-004','primary','social','medium','อาณาจักรสุโขทัยมีความสำคัญในประวัติศาสตร์ไทยด้านใดอย่างเด่นชัด?','["เป็นศูนย์กลางอาณานิคมยุโรป","เป็นหนึ่งในรัฐไทยยุคต้นที่มีหลักฐานทางประวัติศาสตร์สำคัญ","เป็นเมืองหลวงปัจจุบัน","เป็นที่ตั้งของกรุงศรีอยุธยา"]'::jsonb,1,'สุโขทัยเป็นรัฐสำคัญในประวัติศาสตร์ไทยยุคต้น และมีหลักฐานจารึกที่ใช้ศึกษาสังคมและการปกครอง','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','history','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อสังคมศึกษา O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-social-005','primary','social','easy','ภาษีที่รัฐจัดเก็บมีวัตถุประสงค์สำคัญข้อใด?','["ใช้เป็นรายได้สนับสนุนบริการสาธารณะ","ใช้เฉพาะซื้อสินค้าส่วนตัว","ทำให้ประชาชนไม่ต้องทำงาน","ยกเลิกกฎหมายทั้งหมด"]'::jsonb,0,'รายได้ภาษีใช้สนับสนุนบริการสาธารณะ เช่น การศึกษา สาธารณสุข และโครงสร้างพื้นฐาน','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','economics','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อสังคมศึกษา O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-social-006','primary','social','easy','อาเซียนก่อตั้งขึ้นเพื่อส่งเสริมสิ่งใดเป็นหลัก?','["การแข่งขันทางทหาร","ความร่วมมือระหว่างประเทศในภูมิภาค","การยกเลิกภาษาในภูมิภาค","การรวมทุกประเทศเป็นประเทศเดียว"]'::jsonb,1,'อาเซียนส่งเสริมความร่วมมือด้านเศรษฐกิจ สังคม วัฒนธรรม และความมั่นคงในภูมิภาค','general','โจทย์ฝึกใหม่ตามกรอบ O-NET','civics','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่โดยเทียบเคียงกรอบหัวข้อสังคมศึกษา O-NET ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-017-iq-001','primary','iq','easy','2, 4, 8, 16, ... จำนวนถัดไปคือเท่าใด?','["18","24","30","32"]'::jsonb,3,'แต่ละพจน์คูณ 2 ดังนั้น 16 × 2 = 32','general','โจทย์ฝึกเชาวน์ปัญญาจัดทำใหม่','patterns','p4','difficulty_estimate','generated_practice',null,null,'โจทย์ฝึกใหม่จากรูปแบบลำดับตัวเลข ไม่ใช่ข้อสอบทางการ','needs_review'),
+('practice-017-iq-002','primary','iq','easy','1, 4, 9, 16, ... จำนวนถัดไปคือเท่าใด?','["20","24","25","36"]'::jsonb,2,'เป็นกำลังสองของ 1, 2, 3, 4 ดังนั้นพจน์ถัดไปคือ 5² = 25','general','โจทย์ฝึกเชาวน์ปัญญาจัดทำใหม่','patterns','p4','difficulty_estimate','generated_practice',null,null,'โจทย์ฝึกใหม่จากรูปแบบลำดับตัวเลข ไม่ใช่ข้อสอบทางการ','needs_review'),
+('practice-017-iq-003','primary','iq','medium','ถ้าทุกดอกกุหลาบเป็นดอกไม้ และดอกไม้บางชนิดมีกลิ่นหอม ข้อสรุปใดถูกต้องแน่นอน?','["ดอกกุหลาบทุกดอกหอม","ดอกไม้ทุกชนิดเป็นกุหลาบ","กุหลาบเป็นดอกไม้","ดอกไม้ที่หอมทุกชนิดเป็นกุหลาบ"]'::jsonb,2,'เงื่อนไขแรกยืนยันว่ากุหลาบทุกดอกเป็นดอกไม้ แต่ข้อมูลเรื่องกลิ่นหอมไม่ยืนยันว่ากุหลาบหอม','general','โจทย์ฝึกเชาวน์ปัญญาจัดทำใหม่','logic','p5','difficulty_estimate','generated_practice',null,null,'โจทย์ฝึกใหม่ด้านการให้เหตุผล ไม่ใช่ข้อสอบทางการ','needs_review'),
+('practice-017-iq-004','primary','iq','medium','มีลูกบาศก์เล็กเรียงเป็นแถวตรง 5 ก้อน เมื่อนับหน้าที่มองเห็นจากด้านบน จะเห็นกี่หน้า?','["1","2","4","5"]'::jsonb,3,'ลูกบาศก์แต่ละก้อนมีด้านบนหนึ่งหน้า รวม 5 ก้อนจึงเห็น 5 หน้า','general','โจทย์ฝึกเชาวน์ปัญญาจัดทำใหม่','spatial','p5','difficulty_estimate','generated_practice',null,null,'โจทย์ฝึกใหม่ด้านมิติสัมพันธ์ ไม่ใช่ข้อสอบทางการ','needs_review'),
+('practice-017-iq-005','primary','iq','easy','ถ้าวันนี้เป็นวันอังคาร อีก 10 วันจะเป็นวันอะไร?','["วันพฤหัสบดี","วันศุกร์","วันเสาร์","วันอาทิตย์"]'::jsonb,1,'10 วันเท่ากับ 7 วันกับอีก 3 วัน หลังวันอังคาร 3 วันคือวันศุกร์','general','โจทย์ฝึกเชาวน์ปัญญาจัดทำใหม่','logic','p4','difficulty_estimate','generated_practice',null,null,'โจทย์ฝึกใหม่ด้านตรรกะและการนับ ไม่ใช่ข้อสอบทางการ','needs_review'),
+('practice-017-iq-006','primary','iq','medium','หนังสืออยู่ทางซ้ายของแก้ว และแก้วอยู่ทางซ้ายของแจกัน สิ่งใดอยู่ขวาสุด?','["หนังสือ","แก้ว","แจกัน","สรุปไม่ได้"]'::jsonb,2,'เรียงจากซ้ายไปขวาได้เป็น หนังสือ → แก้ว → แจกัน ดังนั้นแจกันอยู่ขวาสุด','general','โจทย์ฝึกเชาวน์ปัญญาจัดทำใหม่','spatial','p5','difficulty_estimate','generated_practice',null,null,'โจทย์ฝึกใหม่ด้านมิติสัมพันธ์ ไม่ใช่ข้อสอบทางการ','needs_review')
+on conflict (id) do update set q=excluded.q,opts=excluded.opts,answer=excluded.answer,why=excluded.why,topic=excluded.topic,grade=excluded.grade,grade_assignment=excluded.grade_assignment,source_type=excluded.source_type,source_url=excluded.source_url,source_year=excluded.source_year,source_note=excluded.source_note,review_status=excluded.review_status;
+
+
+-- ===== supabase/migrations/018_expand_subtopic_question_bank.sql =====
+
+-- Expand the question bank with clearly tagged subtopic practice items.
+-- Reclassify only when the question text contains a strong subject-specific signal.
+-- Ambiguous or unsupported items remain in "other" instead of being guessed.
+
+update public.questions
+set topic = case
+  when subject='math' and q ilike any(array['%อนุพันธ์%','%อินทิกรัล%','%ลิมิต%','%ดิฟเฟอเรนเชียล%']) then 'calculus'
+  when subject='math' and q ilike any(array['%เมทริกซ์%','%เวกเตอร์%','%ดีเทอร์มิแนนต์%']) then 'linear_algebra'
+  when subject='math' and q ilike any(array['%ความน่าจะเป็น%','%ค่าเฉลี่ย%','%มัธยฐาน%','%ฐานนิยม%','%ส่วนเบี่ยงเบน%','%สถิติ%']) then 'statistics'
+  when subject='math' and q ilike any(array['%สามเหลี่ยม%','%สี่เหลี่ยม%','%วงกลม%','%พื้นที่%','%มุม%','%ปริมาตร%','%พีทาโกรัส%','%เส้นรอบรูป%']) then 'geometry'
+  when subject='math' and q ilike any(array['%สมการ%','%พหุนาม%','%ฟังก์ชัน%','%อัตราส่วน%','%ร้อยละ%','%เลขยกกำลัง%','%ลอการิทึม%']) then 'algebra'
+  when subject='math' and q ilike any(array['%จำนวนเฉพาะ%','%เศษส่วน%','%รากที่สอง%','%บวก%','%ลบ%','%คูณ%','%หาร%','%ห.ร.ม.%','%ค.ร.น.%']) then 'arithmetic'
+  when subject='science' and q ilike any(array['%เซลล์%','%พืช%','%สัตว์%','%ชีว%','%DNA%','%เอนไซม์%','%ระบบนิเวศ%','%สังเคราะห์ด้วยแสง%','%ผู้ผลิต%','%พันธุกรรม%']) then 'biology'
+  when subject='science' and q ilike any(array['%กรด%','%เบส%','%สารละลาย%','%ธาตุ%','%ปฏิกิริยาเคมี%','%พันธะเคมี%','%สูตรเคมี%','%H₂O%','%สารประกอบ%']) then 'chemistry'
+  when subject='science' and q ilike any(array['%แรง%','%นิวตัน%','%พลังงาน%','%ความเร่ง%','%การเคลื่อนที่%','%คลื่น%','%ไฟฟ้า%','%ความต้านทาน%','%โอห์ม%','%กระแสไฟฟ้า%','%แม่เหล็ก%','%เสียง%']) then 'physics'
+  when subject='science' and q ilike any(array['%ดาว%','%โลก%','%ดวงอาทิตย์%','%ดวงจันทร์%','%จักรวาล%','%อวกาศ%','%บรรยากาศ%','%หิน%','%วัฏจักรน้ำ%','%แผ่นธรณี%']) then 'earth_space'
+  when subject='english' and q ilike any(array['%read the passage%','%according to the passage%','%main idea%','%อ่านข้อความ%','%passage%','%paragraph%']) then 'reading'
+  when subject='english' and q ilike any(array['%write%','%writing%','%compose%','%paragraph writing%','%email%','%letter%']) then 'writing'
+  when subject='english' and q ilike any(array['%meaning%','%synonym%','%antonym%','%opposite%','%closest in meaning%','%vocabulary%','%idiom%']) then 'vocabulary'
+  when subject='english' and q ilike any(array['%tense%','%verb%','%grammar%','%article%','%preposition%','%passive%','%plural%','%conditional%','%sentence%','%choose the correct form%']) then 'grammar'
+  when subject='thai' and q ilike any(array['%จับใจความ%','%ใจความสำคัญ%','%สรุปความ%','%อ่านแล้วตอบ%','%อ่านข้อความ%']) then 'reading_th'
+  when subject='thai' and q ilike any(array['%วรรณคดี%','%วรรณกรรม%','%ร้อยกรอง%','%กลอน%','%โคลง%','%ภาพพจน์%','%อุปมา%','%อุปลักษณ์%']) then 'literature'
+  when subject='thai' and q ilike any(array['%คำพ้อง%','%คำควบกล้ำ%','%คำซ้อน%','%คำราชาศัพท์%','%ประโยค%','%อักษรนำ%','%สำนวน%','%ชนิดของคำ%','%คำเป็นคำตาย%']) then 'grammar_th'
+  when subject='social' and q ilike any(array['%สุโขทัย%','%อยุธยา%','%รัตนโกสินทร์%','%ประวัติศาสตร์%','%สงคราม%','%พ.ศ.%','%ศักราช%']) then 'history'
+  when subject='social' and q ilike any(array['%ภูมิประเทศ%','%ภูมิศาสตร์%','%แผนที่%','%ทวีป%','%แม่น้ำ%','%เส้นศูนย์สูตร%','%ภูมิอากาศ%','%ละติจูด%','%ลองจิจูด%']) then 'geography'
+  when subject='social' and q ilike any(array['%อุปสงค์%','%อุปทาน%','%เศรษฐ%','%GDP%','%เงินเฟ้อ%','%ต้นทุนค่าเสียโอกาส%','%ภาษี%','%ตลาด%']) then 'economics'
+  when subject='social' and q ilike any(array['%รัฐธรรมนูญ%','%หน้าที่พลเมือง%','%สิทธิ%','%รัฐบาล%','%ประชาธิปไตย%','%อาเซียน%','%กฎหมาย%','%การเลือกตั้ง%']) then 'civics'
+  when subject='iq' and q ilike any(array['%ลำดับ%','%อนุกรม%','%รูปแบบตัวเลข%','%จำนวนถัดไป%','%sequence%']) then 'patterns'
+  when subject='iq' and q ilike any(array['%ตรรก%','%เหตุผล%','%เงื่อนไข%','%ข้อสรุป%','%logic%']) then 'logic'
+  when subject='iq' and q ilike any(array['%ลูกบาศก์%','%มิติสัมพันธ์%','%ภาพหมุน%','%ด้านซ้าย%','%ด้านขวา%','%มองจากด้าน%','%พับกระดาษ%']) then 'spatial'
+  else topic
+end
+where subject in ('math','science','english','thai','social','iq');
+
+-- Enforce the subject/topic contract; never let a topic from another subject leak into a filter.
+update public.questions
+set topic='other'
+where (subject='math' and topic not in ('arithmetic','algebra','geometry','statistics','calculus','linear_algebra','other'))
+   or (subject='science' and topic not in ('biology','chemistry','physics','earth_space','other'))
+   or (subject='english' and topic not in ('vocabulary','grammar','reading','writing','other'))
+   or (subject='thai' and topic not in ('grammar_th','reading_th','literature','other'))
+   or (subject='social' and topic not in ('history','geography','civics','economics','other'))
+   or (subject='iq' and topic not in ('patterns','logic','spatial','other'));
+
+-- Additional original practice questions, distributed across the actual subtopics.
+insert into public.questions
+(id,level,subject,difficulty,q,opts,answer,why,exam_track,exam_source,topic,grade,grade_assignment,source_type,source_url,source_year,source_note,review_status)
+values
+('practice-018-math-001','primary','math','easy','เศษส่วน 2/5 + 1/5 มีค่าเท่าใด?','["2/5","3/5","3/10","1"]'::jsonb,1,'ตัวส่วนเท่ากัน จึงบวกตัวเศษ 2 + 1 ได้ 3/5','general','โจทย์ฝึกใหม่','arithmetic','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกหัวข้อเลขคณิต ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-math-002','primary','math','medium','ถ้า 3x + 5 = 20 แล้ว x เท่ากับเท่าใด?','["3","5","7","15"]'::jsonb,1,'ลบ 5 ทั้งสองข้างได้ 3x = 15 แล้วหาร 3 ได้ x = 5','general','โจทย์ฝึกใหม่','algebra','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกหัวข้อพีชคณิต ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-math-003','primary','math','easy','รูปสามเหลี่ยมมีฐาน 8 ซม. และสูง 5 ซม. มีพื้นที่เท่าใด?','["13","20","40","80"]'::jsonb,1,'พื้นที่สามเหลี่ยม = 1/2 × ฐาน × สูง = 20 ตารางเซนติเมตร','general','โจทย์ฝึกใหม่','geometry','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกหัวข้อเรขาคณิต ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-math-004','primary','math','medium','ข้อมูล 2, 3, 3, 5, 7 มีฐานนิยมเป็นจำนวนใด?','["2","3","5","7"]'::jsonb,1,'เลข 3 ปรากฏบ่อยที่สุด จึงเป็นฐานนิยม','general','โจทย์ฝึกใหม่','statistics','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกหัวข้อสถิติ ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-math-005','university','math','hard','เมทริกซ์เอกลักษณ์ขนาด 2×2 มีสมาชิกบนแนวทแยงหลักเป็นค่าใด?','["0 และ 0","1 และ 1","1 และ 0","0 และ 1"]'::jsonb,1,'เมทริกซ์เอกลักษณ์มี 1 บนแนวทแยงหลักและ 0 ตำแหน่งอื่น','general','โจทย์ฝึกใหม่','linear_algebra','u1','difficulty_estimate','generated_practice','https://www.mytcas.com/answers/',2026,'แต่งใหม่เพื่อฝึกหัวข้อพีชคณิตเชิงเส้น ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-math-006','university','math','hard','ถ้า f(x)=x² แล้วอนุพันธ์ f′(x) เท่ากับข้อใด?','["x","2x","x²","2"]'::jsonb,1,'ใช้กฎกำลัง d(xⁿ)/dx = nxⁿ⁻¹ จึงได้ 2x','general','โจทย์ฝึกใหม่','calculus','u1','difficulty_estimate','generated_practice','https://www.mytcas.com/answers/',2026,'แต่งใหม่เพื่อฝึกหัวข้อแคลคูลัส ไม่ใช่ข้อสอบจริง','needs_review'),
+
+('practice-018-science-001','primary','science','easy','อวัยวะใดของพืชทำหน้าที่ดูดน้ำและแร่ธาตุจากดินเป็นหลัก?','["ใบ","ดอก","ราก","ผล"]'::jsonb,2,'รากทำหน้าที่ดูดน้ำและแร่ธาตุจากดิน','general','โจทย์ฝึกใหม่','biology','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกหัวข้อชีววิทยา ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-science-002','primary','science','medium','สารใดมีค่า pH น้อยกว่า 7 และจัดเป็นกรด?','["น้ำสบู่","น้ำมะนาว","น้ำกลั่น","สารละลายเบกกิ้งโซดา"]'::jsonb,1,'สารละลายกรดมีค่า pH ต่ำกว่า 7 น้ำมะนาวมีกรดซิตริก','general','โจทย์ฝึกใหม่','chemistry','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกหัวข้อเคมี ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-science-003','primary','science','easy','หน่วย SI ของแรงคือข้อใด?','["จูล","วัตต์","นิวตัน","แอมแปร์"]'::jsonb,2,'แรงมีหน่วย SI เป็นนิวตัน (N)','general','โจทย์ฝึกใหม่','physics','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกหัวข้อฟิสิกส์ ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-science-004','primary','science','medium','โลกใช้เวลาประมาณเท่าใดในการโคจรรอบดวงอาทิตย์ครบหนึ่งรอบ?','["24 ชั่วโมง","30 วัน","365 วัน","12 ชั่วโมง"]'::jsonb,2,'โลกใช้เวลาประมาณ 365 วัน หรือ 1 ปีในการโคจรรอบดวงอาทิตย์','general','โจทย์ฝึกใหม่','earth_space','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกหัวข้อโลกและอวกาศ ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-science-005','secondary','science','medium','หน่วยพื้นฐานที่เล็กที่สุดซึ่งยังคงสมบัติของธาตุคืออะไร?','["โมเลกุล","อะตอม","เซลล์","สารละลาย"]'::jsonb,1,'อะตอมเป็นหน่วยพื้นฐานของธาตุที่ยังคงสมบัติทางเคมีของธาตุนั้น','general','โจทย์ฝึกใหม่','chemistry','m2','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกหัวข้อเคมี ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-science-006','secondary','science','medium','หากระบบนิเวศมีผู้ผลิตลดลงมาก สิ่งใดมีแนวโน้มได้รับผลกระทบเป็นลำดับแรก?','["ผู้บริโภคที่กินพืช","หินและแร่","แสงอาทิตย์","แกนโลก"]'::jsonb,0,'ผู้บริโภคอันดับแรกพึ่งพาพลังงานจากผู้ผลิตโดยตรง','general','โจทย์ฝึกใหม่','biology','m2','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกหัวข้อชีววิทยา ไม่ใช่ข้อสอบจริง','needs_review'),
+
+('practice-018-english-001','primary','english','easy','Choose the correct sentence.','["He go to school.","He goes to school.","He going to school.","He gone to school."]'::jsonb,1,'For he/she/it in the present simple, add -s or -es to the verb','general','โจทย์ฝึกใหม่','grammar','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'Original practice item for grammar; not an official exam question','needs_review'),
+('practice-018-english-002','primary','english','easy','Which word is a synonym of “rapid”?','["slow","quick","weak","late"]'::jsonb,1,'Rapid means fast or quick','general','โจทย์ฝึกใหม่','vocabulary','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'Original practice item for vocabulary; not an official exam question','needs_review'),
+('practice-018-english-003','primary','english','medium','Read: “Mina waters the plants every morning.” What does Mina do every morning?','["She waters the plants.","She buys flowers.","She cuts the trees.","She cleans the room."]'::jsonb,0,'The sentence directly says that Mina waters the plants every morning','general','โจทย์ฝึกใหม่','reading','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'Original practice item for reading; not an official exam question','needs_review'),
+('practice-018-english-004','secondary','english','medium','Which sentence is the most appropriate opening for a formal email?','["Hey! What’s up?","Dear Ms. Lee,","Yo, listen.","See ya!"]'::jsonb,1,'“Dear Ms. Lee,” is a conventional polite salutation for a formal email','general','โจทย์ฝึกใหม่','writing','m2','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'Original practice item for writing; not an official exam question','needs_review'),
+('practice-018-english-005','primary','english','easy','Choose the correct article: “I saw ___ elephant.”','["a","an","the","no article"]'::jsonb,1,'Use “an” before a vowel sound; elephant begins with a vowel sound','general','โจทย์ฝึกใหม่','grammar','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'Original practice item for grammar; not an official exam question','needs_review'),
+('practice-018-english-006','secondary','english','medium','Which word is closest in meaning to “generous”?','["selfish","kind and willing to give","angry","careless"]'::jsonb,1,'Generous describes someone willing to give or share freely','general','โจทย์ฝึกใหม่','vocabulary','m2','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'Original practice item for vocabulary; not an official exam question','needs_review'),
+
+('practice-018-thai-001','primary','thai','easy','คำว่า “แมว” เป็นคำชนิดใด?','["คำนาม","คำกริยา","คำวิเศษณ์","คำบุพบท"]'::jsonb,0,'แมวเป็นชื่อสัตว์ จึงเป็นคำนาม','general','โจทย์ฝึกใหม่','grammar_th','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกหลักภาษาไทย ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-thai-002','primary','thai','medium','อ่านข้อความ “ต้นไม้ช่วยให้ร่มเงาและดูดซับคาร์บอนไดออกไซด์” ใจความสำคัญคือข้อใด?','["ต้นไม้มีประโยชน์ต่อสิ่งแวดล้อม","ต้นไม้ทุกชนิดสูงเท่ากัน","ต้นไม้ไม่ต้องการน้ำ","ต้นไม้มีเฉพาะในป่า"]'::jsonb,0,'ข้อความกล่าวถึงประโยชน์ของต้นไม้ต่อสิ่งแวดล้อมเป็นหลัก','general','โจทย์ฝึกใหม่','reading_th','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกการอ่านจับใจความ ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-thai-003','secondary','thai','medium','ข้อใดเป็นคำอุปลักษณ์?','["เธอวิ่งเร็วเหมือนลม","เขาคือเสาหลักของครอบครัว","เสียงดังราวกับฟ้าผ่า","ขาวเหมือนสำลี"]'::jsonb,1,'“เขาคือเสาหลัก” เปรียบโดยตรงว่าเป็นเสาหลัก โดยไม่ใช้คำเชื่อมแบบอุปมา','general','โจทย์ฝึกใหม่','literature','m2','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกวรรณศิลป์ ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-thai-004','primary','thai','easy','คำใดเป็นคำกริยาในประโยค “นกบินบนท้องฟ้า”?','["นก","บิน","บน","ท้องฟ้า"]'::jsonb,1,'บินแสดงอาการหรือการกระทำ จึงเป็นคำกริยา','general','โจทย์ฝึกใหม่','grammar_th','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกหลักภาษาไทย ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-thai-005','secondary','thai','medium','ข้อใดเป็นลักษณะเด่นของกลอนสุภาพ?','["หนึ่งบทมี 2 วรรค","หนึ่งบทมี 4 วรรค","ไม่มีสัมผัส","ใช้คำได้ไม่จำกัดจำนวน"]'::jsonb,1,'กลอนสุภาพหนึ่งบทมี 4 วรรค และมีแบบแผนสัมผัส','general','โจทย์ฝึกใหม่','literature','m2','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกวรรณคดีและคำประพันธ์ ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-thai-006','primary','thai','easy','คำว่า “กาล” ในคู่คำ “การ–กาล” มีความหมายเกี่ยวกับข้อใด?','["เวลา","บ้าน","อาหาร","การเดิน"]'::jsonb,0,'กาลหมายถึงเวลา ส่วนการหมายถึงงานหรือการกระทำ','general','โจทย์ฝึกใหม่','grammar_th','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกคำพ้องเสียงและความหมาย ไม่ใช่ข้อสอบจริง','needs_review'),
+
+('practice-018-social-001','primary','social','easy','กรุงศรีอยุธยาเป็นราชธานีของไทยในช่วงใด?','["สมัยอยุธยา","สมัยสุโขทัย","สมัยธนบุรี","สมัยรัตนโกสินทร์"]'::jsonb,0,'กรุงศรีอยุธยาเป็นศูนย์กลางการปกครองในสมัยอยุธยา','general','โจทย์ฝึกใหม่','history','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกประวัติศาสตร์ ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-social-002','primary','social','easy','เครื่องมือใดเหมาะสำหรับแสดงตำแหน่งและลักษณะพื้นที่บนพื้นผิวโลก?','["แผนที่","พจนานุกรม","ปฏิทิน","นาฬิกา"]'::jsonb,0,'แผนที่ใช้แสดงตำแหน่งและข้อมูลลักษณะทางภูมิศาสตร์','general','โจทย์ฝึกใหม่','geography','p4','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกภูมิศาสตร์ ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-social-003','secondary','social','medium','การเลือกตั้งมีความสำคัญต่อระบอบประชาธิปไตยอย่างไร?','["เปิดโอกาสให้ประชาชนเลือกผู้แทน","ทำให้ไม่ต้องมีกฎหมาย","ยกเลิกสิทธิประชาชน","ให้คนคนเดียวตัดสินใจทุกเรื่อง"]'::jsonb,0,'การเลือกตั้งเป็นช่องทางให้ประชาชนมีส่วนร่วมเลือกผู้แทนทางการเมือง','general','โจทย์ฝึกใหม่','civics','m2','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกหน้าที่พลเมือง ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-social-004','secondary','social','medium','หากราคาสินค้าสูงขึ้นและปัจจัยอื่นคงที่ ปริมาณเสนอขายโดยทั่วไปมีแนวโน้มอย่างไร?','["ลดลง","เพิ่มขึ้น","เป็นศูนย์","ไม่เกี่ยวข้องกัน"]'::jsonb,1,'ตามกฎอุปทาน ราคาที่สูงขึ้นจูงใจให้ผู้ผลิตเสนอขายมากขึ้น เมื่อปัจจัยอื่นคงที่','general','โจทย์ฝึกใหม่','economics','m3','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกเศรษฐศาสตร์ ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-social-005','primary','social','easy','เส้นเมริเดียนแรกมีค่าองศาลองจิจูดเท่าใด?','["0 องศา","90 องศาเหนือ","180 องศา","90 องศาใต้"]'::jsonb,0,'เส้นเมริเดียนแรกหรือกรีนิชเป็นเส้นลองจิจูด 0 องศา','general','โจทย์ฝึกใหม่','geography','p5','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกภูมิศาสตร์ ไม่ใช่ข้อสอบจริง','needs_review'),
+('practice-018-social-006','secondary','social','medium','ภาษีมูลค่าเพิ่มจัดเป็นรายได้ประเภทใดของภาครัฐ?','["รายได้จากภาษีทางอ้อม","เงินกู้ส่วนบุคคล","เงินบริจาคเท่านั้น","รายได้จากการส่งออกของเอกชน"]'::jsonb,0,'ภาษีมูลค่าเพิ่มเป็นภาษีทางอ้อมที่จัดเก็บจากการบริโภคสินค้าและบริการ','general','โจทย์ฝึกใหม่','economics','m3','difficulty_estimate','generated_practice','https://www.niets.or.th/th/catalog/view/630',2025,'แต่งใหม่เพื่อฝึกเศรษฐศาสตร์ ไม่ใช่ข้อสอบจริง','needs_review'),
+
+('practice-018-iq-001','primary','iq','easy','5, 10, 15, 20, ... จำนวนถัดไปคือเท่าใด?','["22","24","25","30"]'::jsonb,2,'ลำดับเพิ่มครั้งละ 5 ดังนั้นจำนวนถัดไปคือ 25','general','โจทย์ฝึกใหม่','patterns','p4','difficulty_estimate','generated_practice',null,null,'โจทย์ฝึกใหม่ด้านรูปแบบตัวเลข ไม่ใช่ข้อสอบทางการ','needs_review'),
+('practice-018-iq-002','primary','iq','medium','ถ้าทุก A เป็น B และทุก B เป็น C ข้อสรุปใดถูกต้อง?','["ทุก A เป็น C","ทุก C เป็น A","ไม่มี A เป็น C","สรุปไม่ได้ว่า A เกี่ยวกับ C"]'::jsonb,0,'ความเป็นสมาชิกถ่ายทอดผ่าน B ได้ ดังนั้นทุก A จึงเป็น C','general','โจทย์ฝึกใหม่','logic','p5','difficulty_estimate','generated_practice',null,null,'โจทย์ฝึกใหม่ด้านตรรกศาสตร์ ไม่ใช่ข้อสอบทางการ','needs_review'),
+('practice-018-iq-003','primary','iq','easy','รูปสี่เหลี่ยมจัตุรัสมีด้านเท่ากัน 4 ด้าน หากหมุน 90 องศา รูปร่างจะเปลี่ยนหรือไม่?','["เปลี่ยนเป็นวงกลม","ยังเป็นสี่เหลี่ยมจัตุรัส","เปลี่ยนเป็นสามเหลี่ยม","บอกไม่ได้"]'::jsonb,1,'การหมุนเปลี่ยนทิศทางแต่ไม่เปลี่ยนรูปร่างหรือชนิดของรูป','general','โจทย์ฝึกใหม่','spatial','p4','difficulty_estimate','generated_practice',null,null,'โจทย์ฝึกใหม่ด้านมิติสัมพันธ์ ไม่ใช่ข้อสอบทางการ','needs_review'),
+('practice-018-iq-004','secondary','iq','medium','3, 6, 12, 24, ... จำนวนถัดไปคือเท่าใด?','["30","36","48","60"]'::jsonb,2,'แต่ละพจน์คูณ 2 ดังนั้น 24 × 2 = 48','general','โจทย์ฝึกใหม่','patterns','m1','difficulty_estimate','generated_practice',null,null,'โจทย์ฝึกใหม่ด้านรูปแบบตัวเลข ไม่ใช่ข้อสอบทางการ','needs_review'),
+('practice-018-iq-005','secondary','iq','medium','ถ้าประโยค “ถ้าฝนตก ถนนจะเปียก” เป็นจริง และถนนไม่เปียก ข้อสรุปใดสมเหตุสมผลตามเงื่อนไข?','["ฝนตก","ฝนไม่ตก","ถนนเปียก","สรุปอะไรไม่ได้"]'::jsonb,1,'ใช้ modus tollens: เมื่อผลที่ตามมาไม่เกิด เงื่อนไขตั้งต้นย่อมไม่เกิดภายใต้โจทย์นี้','general','โจทย์ฝึกใหม่','logic','m2','difficulty_estimate','generated_practice',null,null,'โจทย์ฝึกใหม่ด้านตรรกศาสตร์ ไม่ใช่ข้อสอบทางการ','needs_review'),
+('practice-018-iq-006','secondary','iq','medium','ลูกบาศก์มีทั้งหมดกี่หน้า?','["4","5","6","8"]'::jsonb,2,'ลูกบาศก์มีหน้ารูปสี่เหลี่ยมจัตุรัสทั้งหมด 6 หน้า','general','โจทย์ฝึกใหม่','spatial','m2','difficulty_estimate','generated_practice',null,null,'โจทย์ฝึกใหม่ด้านมิติสัมพันธ์ ไม่ใช่ข้อสอบทางการ','needs_review')
+on conflict (id) do update set
+  q=excluded.q,opts=excluded.opts,answer=excluded.answer,why=excluded.why,
+  topic=excluded.topic,grade=excluded.grade,grade_assignment=excluded.grade_assignment,
+  source_type=excluded.source_type,source_url=excluded.source_url,source_year=excluded.source_year,
+  source_note=excluded.source_note,review_status=excluded.review_status;
+
+
+-- ===== supabase/migrations/019_exam_question_bank.sql =====
 
 -- Solomon Exam Bank upgrade (migration 019)
 -- Run after existing migrations 001-018. Safe to run more than once.
@@ -139,6 +354,8 @@ group by subject, topic, exam_track, level, review_status, source_type
 order by subject, topic, level, exam_track;
 
 
+-- ===== supabase/migrations/020_exam_question_bank_seed.sql =====
+
 -- Solomon Exam Bank sample set (migration 020)
 -- These are newly written practice questions, not copied official exam questions.
 -- Answer index is zero-based. Each item is mapped to one subject/topic and has a short rationale.
@@ -185,6 +402,8 @@ from public.questions
 group by subject,topic,level,difficulty
 order by subject,topic,level,difficulty;
 
+
+-- ===== supabase/migrations/021_physics_question_bank.sql =====
 
 -- Migration 021: a large, strictly categorized Physics practice bank.
 -- Every item below is original practice material, not copied from official exams.
