@@ -181,8 +181,8 @@ Deno.serve(async req=>{
    if(error||!attempt)return fail("ไม่พบข้อสอบจำลองนี้",404);
    if(attempt.submitted_at)return fail("ข้อสอบชุดนี้ถูกส่งคำตอบไปแล้ว",409);
    const snapshot=attempt.question_snapshot as any[],submitted=Array.isArray(body.answers)?body.answers:[];
-   if(new Date(attempt.ends_at).getTime()<Date.now()-30000)return fail("หมดเวลาสอบแล้ว กรุณาเริ่มชุดใหม่",410);
-   const answerMap=new Map<string,number>(submitted.map((a:any)=>[String(a.questionId),Number(a.choiceIndex)] as [string,number]));
+   const timedOut=new Date(attempt.ends_at).getTime()<Date.now();
+   const answerMap=new Map<string,number>((timedOut?[]:submitted).map((a:any)=>[String(a.questionId),Number(a.choiceIndex)] as [string,number]));
    let correct=0;
    const details=snapshot.map((q:any)=>{
     const choice=answerMap.get(q.id),valid=typeof choice==="number"&&Number.isInteger(choice)&&choice>=0&&choice<q.opts.length;
@@ -199,7 +199,7 @@ Deno.serve(async req=>{
    const {data:rewardData,error:rewardError}=await admin.rpc("apply_solomon_reward",{p_user_id:user!.id,p_event_key:"mock-exam:"+attempt.id,p_event_type:"mock_exam_completed",p_xp:xpEarned,p_coins:coinsEarned,p_activity_type:"quiz_completed",p_amount:correct});
    if(rewardError)throw rewardError;
    reward={xpEarned:rewardData?.xpEarned||0,coinsEarned:rewardData?.coinsEarned||0};
-   return json({attemptId:attempt.id,examTrack:attempt.exam_track,level:attempt.level,subject:attempt.subject,correct,total:snapshot.length,scorePercent:score,passPercent:attempt.pass_percent,passed,certificateCode,submittedAt,details,reward});
+   return json({attemptId:attempt.id,examTrack:attempt.exam_track,level:attempt.level,subject:attempt.subject,correct,total:snapshot.length,scorePercent:score,passPercent:attempt.pass_percent,passed,certificateCode,submittedAt,timedOut,details,reward});
   }
   const certificateMatch=path.match(/^\/api\/certificates\/([A-Z0-9-]+)$/i);
   if(certificateMatch&&req.method==="GET"){
