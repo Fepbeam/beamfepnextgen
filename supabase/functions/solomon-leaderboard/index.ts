@@ -33,14 +33,6 @@ Deno.serve(async (req) => {
       userId = data.user.id;
     }
 
-    const requestUrl = new URL(req.url);
-    let body: Record<string, unknown> = {};
-    if (req.method === "POST") {
-      try { body = await req.json(); } catch { return json({ error: "ข้อมูลคำขอไม่ถูกต้อง" }, 400); }
-    }
-    const requestedPeriod = requestUrl.searchParams.get("period") || body.period;
-    const period = requestedPeriod === "weekly" ? "weekly" : "alltime";
-
     const { data, error } = await admin.rpc("get_solomon_xp_leaderboard");
 
     if (error) {
@@ -49,9 +41,7 @@ Deno.serve(async (req) => {
     }
 
     return json({
-      period,
       entries: Array.isArray(data?.entries) ? data.entries : [],
-      me: data?.me ?? null,
       totalPlayers: Number(data?.totalPlayers || 0),
       updatedAt: data?.updatedAt || new Date().toISOString()
     });
