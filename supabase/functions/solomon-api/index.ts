@@ -16,6 +16,7 @@ const authClient=createClient(url,anon,{auth:{persistSession:false}});
 const levels=["primary","secondary","university"];
 const subjects=["math","science","english","thai","social","iq","all"];
 const difficulties=["easy","medium","hard","all"];
+const validQuestion=(q:any)=>!!q&&typeof q.id==="string"&&typeof q.q==="string"&&q.q.trim().length>0&&Array.isArray(q.opts)&&q.opts.length>=2&&q.opts.every((x:any)=>typeof x==="string"&&x.trim().length>0)&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.opts.length&&subjects.includes(q.subject)&&levels.includes(q.level)&&["easy","medium","hard"].includes(q.difficulty)&&["general","highschool","posn","university"].includes(q.exam_track);
 const bangkokDate=()=>{
  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
@@ -153,27 +154,32 @@ Deno.serve(async req=>{
    const b=req.method==="POST"?await req.json():{};
    const level=b.level||new URL(req.url).searchParams.get("level"),subject=b.subject||"all",difficulty=b.difficulty||"all",mode=b.mode||"star",examTrack=b.examTrack||"general",grade=b.grade||"all",topic=b.topic||"all";
    if(!levels.includes(level||"")||!subjects.includes(subject)||!difficulties.includes(difficulty)||!["star","quiz"].includes(mode)||!["general","posn","highschool","university"].includes(examTrack))return fail("ตัวเลือกเกมไม่ถูกต้อง");
-   let q=admin.from("questions").select("id").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);if(mode==="quiz")q=q.eq("exam_track",examTrack);if(grade!=="all")q=q.eq("grade",grade);if(topic!=="all")q=q.eq("topic",topic);
-   const {data,error}=await q;if(error)throw error;return json({count:data.length});
+   let q=admin.from("questions").select("id,q,opts,answer,subject,level,difficulty,exam_track,grade,topic").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);if(mode==="quiz")q=q.eq("exam_track",examTrack);if(grade!=="all")q=q.eq("grade",grade);if(topic!=="all")q=q.eq("topic",topic);
+   const {data,error}=await q;if(error)throw error;return json({count:(data||[]).filter(validQuestion).length});
   }
   if(path==="/api/mock/start"&&req.method==="POST"){
    const b=await req.json();
    const examTrack=String(b.examTrack||"general"),level=String(b.level||"secondary"),subject=String(b.subject||"all");
+   const grade=String(b.grade||"all"),topic=String(b.topic||"all"),difficulty=String(b.difficulty||"all");
    const count=Number(b.count||30),durationMinutes=Number(b.durationMinutes||45),passPercent=Number(b.passPercent||60);
-   if(!["general","highschool","posn","university"].includes(examTrack)||!levels.includes(level)||!subjects.includes(subject)||![10,20,30].includes(count)||![15,30,45,60,90,120].includes(durationMinutes)||![50,60,70,80].includes(passPercent))return fail("กรุณาตรวจสอบรูปแบบสนามสอบ จำนวนข้อ เวลา และเกณฑ์ผ่าน");
-   let query=admin.from("questions").select("id,level,subject,difficulty,q,opts,answer,why,exam_source").eq("exam_track",examTrack).eq("level",level);
+   if(!["general","highschool","posn","university"].includes(examTrack)||!levels.includes(level)||!subjects.includes(subject)||!difficulties.includes(difficulty)||!["all","p1","p2","p3","p4","p5","p6","m1","m2","m3","m4","m5","m6","u1","u2","u3","u4","u5","u6"].includes(grade)||!(/^[a-z_]{2,32}$/.test(topic)||topic==="all")||![10,20,30].includes(count)||![15,30,45,60,90,120].includes(durationMinutes)||![50,60,70,80].includes(passPercent))return fail("กรุณาตรวจสอบรูปแบบสนามสอบ ระดับชั้น หัวข้อ จำนวนข้อ เวลา และเกณฑ์ผ่าน");
+   let query=admin.from("questions").select("id,level,subject,difficulty,q,opts,answer,why,exam_source,exam_track,grade,grade_assignment,topic,source_type,source_url,source_year,review_status").eq("exam_track",examTrack).eq("level",level);
    if(subject!=="all")query=query.eq("subject",subject);
-   const {data:pool,error}=await query;if(error)throw error;
-   if(!pool||pool.length<count)return json({error:"คลังข้อสอบในหมวดนี้ยังมีไม่ถึงจำนวนที่เลือก",code:"MOCK_BANK_INSUFFICIENT",available:pool?.length||0,requested:count,hint:"เลือกทุกวิชา หรือจำนวนข้อน้อยลง หรือเพิ่มโจทย์ใน Migration 010–012"},409);
+   if(grade!=="all")query=query.eq("grade",grade);
+   if(topic!=="all")query=query.eq("topic",topic);
+   if(difficulty!=="all")query=query.eq("difficulty",difficulty);
+   const {data:rawPool,error}=await query;if(error)throw error;
+   const pool=(rawPool||[]).filter(validQuestion);
+   if(pool.length<count)return json({error:"คลังข้อสอบในตัวเลือกนี้มีไม่ถึงจำนวนที่เลือก",code:"MOCK_BANK_INSUFFICIENT",available:pool.length,requested:count,hint:"ลองเลือกทุกชั้นปี/ทุกหัวข้อ หรือจำนวนข้อน้อยลง และตรวจสอบ Migration 014–015"},409);
    const selected=[...pool].sort(()=>Math.random()-.5).slice(0,count);
    const startedAt=new Date(),endsAt=new Date(startedAt.getTime()+durationMinutes*60000);
-   const snapshot=selected.map((q:any)=>({id:q.id,level:q.level,subject:q.subject,difficulty:q.difficulty,q:q.q,opts:q.opts,answer:q.answer,why:q.why,examSource:q.exam_source||"Solomon practice"}));
+   const snapshot=selected.map((q:any)=>({id:q.id,level:q.level,subject:q.subject,difficulty:q.difficulty,grade:q.grade||null,gradeAssignment:q.grade_assignment||"difficulty_estimate",topic:q.topic||null,q:q.q,opts:q.opts,answer:q.answer,why:q.why,examTrack:q.exam_track,examSource:q.exam_source||"โจทย์ฝึก Solomon",sourceType:q.source_type||"generated_practice",sourceUrl:q.source_url||null,sourceYear:q.source_year||null,reviewStatus:q.review_status||"needs_review"}));
    const {data:attempt,error:insertError}=await admin.from("mock_exam_attempts").insert({
     user_id:user!.id,exam_track:examTrack,level,subject,question_ids:selected.map((q:any)=>q.id),question_snapshot:snapshot,
     question_count:count,duration_seconds:durationMinutes*60,pass_percent:passPercent,started_at:startedAt.toISOString(),ends_at:endsAt.toISOString()
    }).select("id,started_at,ends_at,question_count,pass_percent").single();
    if(insertError)throw insertError;
-   return json({attemptId:attempt.id,startedAt:attempt.started_at,endsAt:attempt.ends_at,total:attempt.question_count,passPercent:attempt.pass_percent,examTrack,questions:snapshot.map((q:any)=>({id:q.id,q:q.q,opts:q.opts,subject:q.subject,difficulty:q.difficulty}))},201);
+   return json({attemptId:attempt.id,startedAt:attempt.started_at,endsAt:attempt.ends_at,total:attempt.question_count,passPercent:attempt.pass_percent,examTrack,questions:snapshot.map((q:any)=>({id:q.id,q:q.q,opts:q.opts,subject:q.subject,difficulty:q.difficulty,level:q.level,grade:q.grade,gradeAssignment:q.gradeAssignment,topic:q.topic,examTrack:q.examTrack,sourceType:q.sourceType,sourceUrl:q.sourceUrl,sourceYear:q.sourceYear,reviewStatus:q.reviewStatus}))},201);
   }
   const mockMatch=path.match(/^\/api\/mock\/([0-9a-f-]+)(?:\/(submit))?$/i);
   if(mockMatch&&req.method==="GET"&&!mockMatch[2]){
@@ -181,7 +187,7 @@ Deno.serve(async req=>{
    if(error||!attempt)return fail("ไม่พบข้อสอบจำลองนี้",404);
    if(attempt.submitted_at)return json({completed:true,score:attempt.score_percent,passed:attempt.passed,certificateCode:attempt.certificate_code,submittedAt:attempt.submitted_at});
    const snapshot=attempt.question_snapshot as any[];
-   return json({completed:false,attemptId:attempt.id,examTrack:attempt.exam_track,level:attempt.level,subject:attempt.subject,startedAt:attempt.started_at,endsAt:attempt.ends_at,total:attempt.question_count,passPercent:attempt.pass_percent,questions:snapshot.map((q:any)=>({id:q.id,q:q.q,opts:q.opts,subject:q.subject,difficulty:q.difficulty}))});
+   return json({completed:false,attemptId:attempt.id,examTrack:attempt.exam_track,level:attempt.level,subject:attempt.subject,startedAt:attempt.started_at,endsAt:attempt.ends_at,total:attempt.question_count,passPercent:attempt.pass_percent,questions:snapshot.map((q:any)=>({id:q.id,q:q.q,opts:q.opts,subject:q.subject,difficulty:q.difficulty,level:q.level,grade:q.grade,gradeAssignment:q.gradeAssignment,topic:q.topic,examTrack:q.examTrack,sourceType:q.sourceType,sourceUrl:q.sourceUrl,sourceYear:q.sourceYear,reviewStatus:q.reviewStatus}))});
   }
   if(mockMatch&&req.method==="POST"&&mockMatch[2]==="submit"){
    const body=await req.json();
@@ -221,10 +227,10 @@ Deno.serve(async req=>{
    const examTracks=["general","posn","highschool","university"];
    if(!["star","quiz"].includes(mode)||!levels.includes(level)||!subjects.includes(subject)||!difficulties.includes(difficulty)||![5,10,15].includes(Number(count))||!examTracks.includes(examTrack)||(mode==="star"&&examTrack!=="general"))return fail("กรุณาเลือกระดับ วิชา ความยาก และชุดข้อสอบให้ถูกต้อง");
    let q=admin.from("questions").select("*").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);if(mode==="quiz")q=q.eq("exam_track",examTrack);if(grade!=="all")q=q.eq("grade",grade);if(topic!=="all")q=q.eq("topic",topic);
-   const {data:pool,error}=await q;if(error)throw error;if(!pool?.length)return json({error:"ไม่พบโจทย์ในฐานข้อมูลสำหรับตัวเลือกนี้",code:"QUESTION_BANK_EMPTY",hint:mode==="quiz"?"กรุณารัน supabase/migrations/009_exam_practice_and_daily_quests.sql และเลือกสนามสอบที่มีโจทย์":"กรุณารัน supabase/migrations/002_seed_questions.sql ใน Supabase SQL Editor แล้วลองใหม่",level,subject,difficulty,examTrack,count:0},404);
-   const selected=pool.sort(()=>Math.random()-.5).slice(0,Number(count));
+   const {data:rawPool,error}=await q;if(error)throw error;const pool=(rawPool||[]).filter(validQuestion);if(!pool.length)return json({error:"ไม่พบโจทย์ที่ผ่านการตรวจโครงสร้างในตัวเลือกนี้",code:"QUESTION_BANK_EMPTY",hint:"ตรวจสอบ Migration 014–015 และข้อมูลในตาราง questions",level,subject,difficulty,examTrack,count:0},404);
+   const selected=[...pool].sort(()=>Math.random()-.5).slice(0,Number(count));
    const {data:round,error:re}=await admin.from("game_rounds").insert({user_id:user!.id,questions:selected,level,subject,difficulty,game_type:mode,exam_track:examTrack}).select("id").single();if(re)throw re;
-   return json({roundId:round.id,mode,examTrack,questions:selected.map((x:any)=>({id:x.id,q:x.q,opts:x.opts,level:x.level,difficulty:x.difficulty,subject:x.subject,examSource:x.exam_source||"Solomon practice"})),total:selected.length,level,subject,difficulty});
+   return json({roundId:round.id,mode,examTrack,questions:selected.map((x:any)=>({id:x.id,q:x.q,opts:x.opts,level:x.level,grade:x.grade||null,gradeAssignment:x.grade_assignment||"difficulty_estimate",topic:x.topic||null,difficulty:x.difficulty,subject:x.subject,examTrack:x.exam_track,examSource:x.exam_source||"โจทย์ฝึก Solomon",sourceType:x.source_type||"generated_practice",sourceUrl:x.source_url||null,sourceYear:x.source_year||null,reviewStatus:x.review_status||"needs_review"})),total:selected.length,level,subject,difficulty});
   }
   const match=path.match(/^\/api\/game\/([0-9a-f-]+)\/(answer|finish)$/i);
   if(match&&req.method==="POST"){

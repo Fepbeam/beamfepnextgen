@@ -904,6 +904,7 @@
       $('quizLevel').value=preferred;
       document.querySelectorAll('#quizLevelOptions [data-level]').forEach(b=>{const active=b.dataset.level===preferred;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
     }
+    refreshQuizSubfilters();
     updateQuizAvailability();
   });
 
@@ -913,9 +914,18 @@
     $('quizSubjectLabel').textContent=`${subjectNames[q.subject]} · ${difficultyNames[q.difficulty]}`;
     $('quizProgressFill').style.width=`${(quizIndex/quizSet.length)*100}%`;
     $('quizQuestionArea').replaceChildren();
-    const top=document.createElement('div');top.className='small muted';top.textContent=`${levelNames[q.level]||levelNames[$('quizLevel').value]} · ${subjectNames[q.subject]} · ${difficultyNames[q.difficulty]} · ${examTrackNames[$('quizExamTrack').value]} · ${q.examSource||'Solomon practice'}`;top.style.marginTop='15px';
+    const gradeValue=q.grade?((gradeOptions[q.level]||[]).find(x=>x[0]===q.grade)?.[1]||q.grade):'ไม่ระบุชั้นปี';
+    const gradeLabel=q.gradeAssignment==='difficulty_estimate'?'ชั้นแนะนำ '+gradeValue:gradeValue;
+    const topicLabel=(topicOptions[q.subject]||[]).find(x=>x[0]===q.topic)?.[1]||q.topic||'ทุกหัวข้อ';
+    const sourceLabel=q.sourceType==='official_verified'?'ข้อสอบจริง · ตรวจสอบแหล่งแล้ว':'โจทย์ฝึกจัดทำใหม่ · ไม่ใช่ข้อสอบทางการ';
+    const top=document.createElement('div');top.className='small muted';top.textContent=`${levelNames[q.level]||levelNames[$('quizLevel').value]} · ${gradeLabel} · ${subjectNames[q.subject]} · ${topicLabel} · ${difficultyNames[q.difficulty]} · ${examTrackNames[q.examTrack]||examTrackNames[$('quizExamTrack').value]} · ${sourceLabel}`;top.style.marginTop='15px';
     const h=document.createElement('h3');h.textContent=q.q;h.style.margin='8px 0 13px';h.style.lineHeight='1.7';
     $('quizQuestionArea').append(top,h);
+    if(q.sourceType==='official_verified'&&q.sourceUrl){
+      const source=document.createElement('a');source.href=q.sourceUrl;source.target='_blank';source.rel='noopener noreferrer';source.textContent='เปิดแหล่งข้อสอบ'+(q.sourceYear?' ปี '+q.sourceYear:'');source.className='small';source.style.display='inline-block';source.style.marginBottom='10px';$('quizQuestionArea').appendChild(source);
+    }else{
+      const provenance=document.createElement('p');provenance.className='small muted';provenance.textContent='ที่มา: '+(q.examSource||'โจทย์ฝึก Solomon')+' · เป็นโจทย์ฝึกจัดทำใหม่ ไม่ใช่ข้อสอบทางการ';$('quizQuestionArea').appendChild(provenance);
+    }
     q.opts.forEach((opt,i)=>{
       const label=document.createElement('label');label.className='question-option';label.style.marginTop='8px';
       const input=document.createElement('input');input.type='radio';input.name='quizChoice';input.value=String(i);
@@ -1007,7 +1017,7 @@
     let savedAnswers={};try{savedAnswers=JSON.parse(localStorage.getItem("solomon_mock_answers")||"{}");}catch{savedAnswers={};}
     questions.forEach((q,index)=>{
       const card=document.createElement("article");card.className="card white";card.style.padding="15px";card.style.border="1px solid #e0e9e8";card.style.borderRadius="14px";
-      const meta=document.createElement("p");meta.className="small muted";meta.textContent="ข้อ "+(index+1)+" · "+(mockSubjectLabels[q.subject]||q.subject)+" · "+({easy:"พื้นฐาน",medium:"ปานกลาง",hard:"ท้าทาย"}[q.difficulty]||"");
+      const meta=document.createElement("p");meta.className="small muted";const gradeText=q.grade?(q.gradeAssignment==="difficulty_estimate"?"ชั้นแนะนำ ":"")+((gradeOptions[q.level]||[]).find(x=>x[0]===q.grade)?.[1]||q.grade):"ไม่ระบุชั้นปี";const topicText=(topicOptions[q.subject]||[]).find(x=>x[0]===q.topic)?.[1]||q.topic||"ทุกหัวข้อ";const sourceText=q.sourceType==="official_verified"?"ข้อสอบจริง · ตรวจสอบแหล่งแล้ว":"โจทย์ฝึกจัดทำใหม่ · ไม่ใช่ข้อสอบทางการ";meta.textContent="ข้อ "+(index+1)+" · "+gradeText+" · "+(mockSubjectLabels[q.subject]||q.subject)+" · "+topicText+" · "+({easy:"พื้นฐาน",medium:"ปานกลาง",hard:"ท้าทาย"}[q.difficulty]||"")+" · "+sourceText;
       const title=document.createElement("h4");title.textContent=q.q;title.style.lineHeight="1.7";title.style.margin="6px 0 10px";
       card.append(meta,title);
       q.opts.forEach((option,choiceIndex)=>{
@@ -1030,7 +1040,7 @@
     if(!currentUser){showAuthMode("login");$("authMessage").textContent="เข้าสู่ระบบก่อนเริ่มสนามสอบจำลอง";$("authModal").showModal();return;}
     $("mockStart").disabled=true;$("mockStatus").textContent="กำลังจัดชุดข้อสอบและเริ่มจับเวลา…";
     try{
-      const body={examTrack:$("mockTrack").value,level:$("mockLevel").value,subject:$("mockSubject").value,count:Number($("mockCount").value),durationMinutes:Number($("mockDuration").value),passPercent:Number($("mockPass").value)};
+      const body={examTrack:$("mockTrack").value,level:$("mockLevel").value,subject:$("mockSubject").value,grade:$("mockGrade").value,topic:$("mockTopic").value,difficulty:$("mockDifficulty").value,count:Number($("mockCount").value),durationMinutes:Number($("mockDuration").value),passPercent:Number($("mockPass").value)};
       const result=await apiRequest("/api/mock/start",{method:"POST",body});
       activeMockExam={id:result.attemptId,endsAt:result.endsAt,questions:result.questions,total:result.total,passPercent:result.passPercent,examTrack:result.examTrack,startedAt:result.startedAt};
       localStorage.setItem("solomon_mock_attempt",result.attemptId);localStorage.setItem("solomon_mock_answers","{}");
@@ -1107,6 +1117,13 @@
       $("mockSubmit").disabled=false;
     }finally{mockSubmitting=false;}
   }
+  function refreshMockFilters(){
+    fillSelect($("mockGrade"),gradeOptions[$("mockLevel").value]||gradeOptions.primary);
+    fillSelect($("mockTopic"),topicOptions[$("mockSubject").value]||topicOptions.all);
+  }
+  refreshMockFilters();
+  $("mockLevel").addEventListener("change",refreshMockFilters);
+  $("mockSubject").addEventListener("change",()=>{refreshMockFilters();const single=$("mockSubject").value!=="all";[...$("mockCount").options].forEach(option=>{option.disabled=single&&Number(option.value)>20;});if(single&&Number($("mockCount").value)>20)$("mockCount").value="10";});
   $("mockStart").addEventListener("click",startMockExam);
   $("mockSubmit").addEventListener("click",()=>submitMockExam(false));
   $("mockSubject").addEventListener("change",()=>{
@@ -1117,6 +1134,7 @@
   $("mockTrack").addEventListener("change",()=>{
     const track=$("mockTrack").value;
     $("mockLevel").value=track==="general"?"primary":track==="university"?"university":"secondary";
+    refreshMockFilters();
   });
 
   updateQuizAvailability();
