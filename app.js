@@ -1191,7 +1191,7 @@
   $("mockSubmit").addEventListener("click",()=>submitMockExam(false));
   $("mockSubject").addEventListener("change",()=>{
     const single=$("mockSubject").value!=="all";
-    [...$("mockCount").options].forEach(option=>{option.disabled=single&&Number(option.value)>10;});
+    [...$("mockCount").options].forEach(option=>{option.disabled=single&&Number(option.value)>20;});
     if(single&&Number($("mockCount").value)>10)$("mockCount").value="10";
   });
   $("mockTrack").addEventListener("change",()=>{
