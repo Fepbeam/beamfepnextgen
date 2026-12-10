@@ -159,7 +159,7 @@ Deno.serve(async req=>{
    const level=b.level||new URL(req.url).searchParams.get("level"),subject=b.subject||"all",difficulty=b.difficulty||"all",mode=b.mode||"star",examTrack=b.examTrack||"general",grade=b.grade||"all";
    if(!["star","quiz"].includes(mode)||!selectionIsValid({level,subject,difficulty,examTrack,grade}))return fail("ตัวเลือกสนามสอบ ระดับชั้น วิชา หรือความยากไม่สัมพันธ์กัน");
    let q=admin.from("questions").select("id,q,opts,answer,subject,level,difficulty,exam_track,grade,topic,source_type,source_url,source_year,source_note,review_status").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);if(mode==="quiz")q=q.eq("exam_track",examTrack).eq("review_status","approved");if(grade!=="all")q=q.eq("grade",grade);
-   const {data,error}=await q;if(error)throw error;return json({count:(data||[]).filter((item:any)=>matchesQuestionSelection(item,{level,subject,difficulty,examTrack:mode==="quiz"?examTrack:undefined,grade})).length});
+   const {data,error}=await q;if(error)throw error;return json({count:(data||[]).filter((item:any)=>matchesQuestionSelection(item,{level,subject,difficulty,examTrack,grade})).length});
   }
   if(path==="/api/mock/start"&&req.method==="POST"){
    const b=await req.json();
@@ -177,13 +177,13 @@ Deno.serve(async req=>{
    if(pool.length<count)return json({error:"คลังข้อสอบในตัวเลือกนี้มีไม่ถึงจำนวนที่เลือก",code:"MOCK_BANK_INSUFFICIENT",available:pool.length,requested:count,hint:"ลองเลือกทุกชั้นปีหรือจำนวนข้อน้อยลง และตรวจสอบจำนวนข้อสอบในคลัง"},409);
    const shuffled=[...pool];for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}const selected=shuffled.slice(0,count);
    const startedAt=new Date(),endsAt=new Date(startedAt.getTime()+durationMinutes*60000);
-   const snapshot=selected.map((q:any)=>({id:q.id,level:q.level,subject:q.subject,difficulty:q.difficulty,grade:q.grade||null,gradeAssignment:q.grade_assignment||"difficulty_estimate",topic:q.topic||null,q:q.q,opts:q.opts,answer:q.answer,why:q.why,examTrack:q.exam_track,examSource:q.exam_source||"โจทย์ฝึก Solomon",sourceType:q.source_type||"generated_practice",sourceUrl:q.source_url||null,sourceYear:q.source_year||null,sourceNote:q.source_note||null,reviewStatus:q.review_status||"needs_review"}));
+   const snapshot=selected.map((q:any)=>({id:q.id,level:q.level,subject:q.subject,difficulty:q.difficulty,grade:q.grade||null,gradeAssignment:q.grade_assignment||"difficulty_estimate",q:q.q,opts:q.opts,answer:q.answer,why:q.why,examTrack:q.exam_track,examSource:q.exam_source||"โจทย์ฝึก Solomon",sourceType:q.source_type||"generated_practice",sourceUrl:q.source_url||null,sourceYear:q.source_year||null,sourceNote:q.source_note||null,reviewStatus:q.review_status||"needs_review"}));
    const {data:attempt,error:insertError}=await admin.from("mock_exam_attempts").insert({
     user_id:user!.id,exam_track:examTrack,level,subject,question_ids:selected.map((q:any)=>q.id),question_snapshot:snapshot,
     question_count:count,duration_seconds:durationMinutes*60,pass_percent:passPercent,started_at:startedAt.toISOString(),ends_at:endsAt.toISOString()
    }).select("id,started_at,ends_at,question_count,pass_percent").single();
    if(insertError)throw insertError;
-   return json({attemptId:attempt.id,startedAt:attempt.started_at,endsAt:attempt.ends_at,total:attempt.question_count,passPercent:attempt.pass_percent,examTrack,questions:snapshot.map((q:any)=>({id:q.id,q:q.q,opts:q.opts,subject:q.subject,difficulty:q.difficulty,level:q.level,grade:q.grade,gradeAssignment:q.gradeAssignment,topic:q.topic,examTrack:q.examTrack,sourceType:q.sourceType,sourceUrl:q.sourceUrl,sourceYear:q.sourceYear,sourceNote:q.sourceNote,examSource:q.examSource,reviewStatus:q.reviewStatus}))},201);
+   return json({attemptId:attempt.id,startedAt:attempt.started_at,endsAt:attempt.ends_at,total:attempt.question_count,passPercent:attempt.pass_percent,examTrack,questions:snapshot.map((q:any)=>({id:q.id,q:q.q,opts:q.opts,subject:q.subject,difficulty:q.difficulty,level:q.level,grade:q.grade,gradeAssignment:q.gradeAssignment,examTrack:q.examTrack,sourceType:q.sourceType,sourceUrl:q.sourceUrl,sourceYear:q.sourceYear,sourceNote:q.sourceNote,examSource:q.examSource,reviewStatus:q.reviewStatus}))},201);
   }
   const mockMatch=path.match(/^\/api\/mock\/([0-9a-f-]+)(?:\/(submit))?$/i);
   if(mockMatch&&req.method==="GET"&&!mockMatch[2]){
@@ -191,7 +191,7 @@ Deno.serve(async req=>{
    if(error||!attempt)return fail("ไม่พบข้อสอบจำลองนี้",404);
    if(attempt.submitted_at)return json({completed:true,score:attempt.score_percent,passed:attempt.passed,certificateCode:attempt.certificate_code,submittedAt:attempt.submitted_at});
    const snapshot=attempt.question_snapshot as any[];
-   return json({completed:false,attemptId:attempt.id,examTrack:attempt.exam_track,level:attempt.level,subject:attempt.subject,startedAt:attempt.started_at,endsAt:attempt.ends_at,total:attempt.question_count,passPercent:attempt.pass_percent,questions:snapshot.map((q:any)=>({id:q.id,q:q.q,opts:q.opts,subject:q.subject,difficulty:q.difficulty,level:q.level,grade:q.grade,gradeAssignment:q.gradeAssignment,topic:q.topic,examTrack:q.examTrack,sourceType:q.sourceType,sourceUrl:q.sourceUrl,sourceYear:q.sourceYear,sourceNote:q.sourceNote,reviewStatus:q.reviewStatus}))});
+   return json({completed:false,attemptId:attempt.id,examTrack:attempt.exam_track,level:attempt.level,subject:attempt.subject,startedAt:attempt.started_at,endsAt:attempt.ends_at,total:attempt.question_count,passPercent:attempt.pass_percent,questions:snapshot.map((q:any)=>({id:q.id,q:q.q,opts:q.opts,subject:q.subject,difficulty:q.difficulty,level:q.level,grade:q.grade,gradeAssignment:q.gradeAssignment,examTrack:q.examTrack,sourceType:q.sourceType,sourceUrl:q.sourceUrl,sourceYear:q.sourceYear,sourceNote:q.sourceNote,reviewStatus:q.reviewStatus}))});
   }
   if(mockMatch&&req.method==="POST"&&mockMatch[2]==="submit"){
    const body=await req.json();
@@ -234,7 +234,7 @@ Deno.serve(async req=>{
    const {data:rawPool,error}=await q;if(error)throw error;const pool=(rawPool||[]).filter((item:any)=>matchesQuestionSelection(item,{level,subject,difficulty,examTrack:mode==="quiz"?examTrack:undefined,grade}));if(!pool.length)return json({error:"ไม่พบโจทย์ที่ผ่านการตรวจโครงสร้างในตัวเลือกนี้",code:"QUESTION_BANK_EMPTY",hint:"ตรวจสอบ Migration 014–015 และข้อมูลในตาราง questions",level,subject,difficulty,examTrack,count:0},404);
    const shuffled=[...pool];for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}const selected=shuffled.slice(0,Number(count));
    const {data:round,error:re}=await admin.from("game_rounds").insert({user_id:user!.id,questions:selected,level,subject,difficulty,game_type:mode,exam_track:examTrack}).select("id").single();if(re)throw re;
-   return json({roundId:round.id,mode,examTrack,questions:selected.map((x:any)=>({id:x.id,q:x.q,opts:x.opts,level:x.level,grade:x.grade||null,gradeAssignment:x.grade_assignment||"difficulty_estimate",topic:x.topic||null,difficulty:x.difficulty,subject:x.subject,examTrack:x.exam_track,examSource:x.exam_source||"โจทย์ฝึก Solomon",sourceType:x.source_type||"generated_practice",sourceUrl:x.source_url||null,sourceYear:x.source_year||null,sourceNote:x.source_note||null,reviewStatus:x.review_status||"needs_review"})),total:selected.length,level,subject,difficulty});
+   return json({roundId:round.id,mode,examTrack,questions:selected.map((x:any)=>({id:x.id,q:x.q,opts:x.opts,level:x.level,grade:x.grade||null,gradeAssignment:x.grade_assignment||"difficulty_estimate",difficulty:x.difficulty,subject:x.subject,examTrack:x.exam_track,examSource:x.exam_source||"โจทย์ฝึก Solomon",sourceType:x.source_type||"generated_practice",sourceUrl:x.source_url||null,sourceYear:x.source_year||null,sourceNote:x.source_note||null,reviewStatus:x.review_status||"needs_review"})),total:selected.length,level,subject,difficulty});
   }
   const match=path.match(/^\/api\/game\/([0-9a-f-]+)\/(answer|finish)$/i);
   if(match&&req.method==="POST"){
