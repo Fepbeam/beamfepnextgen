@@ -24,9 +24,13 @@ const bangkokDate=()=>{
 const levelForXp=(xp:number)=>Math.floor(Math.sqrt(Math.max(0,xp)/100))+1;
 const dailyQuests=[
  {id:"focus_25",title:"โฟกัส 25 นาที",description:"ทำ Focus Mode ให้ครบ 25 นาที",target:25,unit:"นาที",rewardXp:20,rewardCoins:10},
+ {id:"focus_45",title:"Deep Focus 45 นาที",description:"ตั้งใจทำงานหรืออ่านหนังสือใน Focus Mode รวม 45 นาที",target:45,unit:"นาที",rewardXp:45,rewardCoins:22},
  {id:"calm_10",title:"พักใจ 10 นาที",description:"ใช้ Calm Mode ให้ครบ 10 นาที",target:10,unit:"นาที",rewardXp:15,rewardCoins:8},
- {id:"quiz_5",title:"ตอบถูก 5 ข้อ",description:"ตอบแบบทดสอบถูกต้อง 5 ข้อ",target:5,unit:"ข้อ",rewardXp:20,rewardCoins:10},
- {id:"game_1",title:"เล่นเกมดาว 1 รอบ",description:"เล่นเกมดาวให้จบอย่างน้อย 1 รอบ",target:1,unit:"รอบ",rewardXp:15,rewardCoins:10},
+ {id:"calm_20",title:"ดูแลใจ 20 นาที",description:"แบ่งเวลาพักใจด้วย Calm Mode รวม 20 นาที",target:20,unit:"นาที",rewardXp:30,rewardCoins:15},
+ {id:"quiz_5",title:"ตอบถูก 5 ข้อ",description:"ตอบแบบทดสอบหรือข้อสอบฝึกให้ถูก 5 ข้อ",target:5,unit:"ข้อ",rewardXp:20,rewardCoins:10},
+ {id:"exam_10",title:"พิชิตโจทย์ 10 ข้อ",description:"ตอบข้อสอบฝึกให้ถูก 10 ข้อ",target:10,unit:"ข้อ",rewardXp:55,rewardCoins:28},
+ {id:"game_1",title:"ออกเดินทางในเกมดาว",description:"เล่นเกมดาวให้จบอย่างน้อย 1 รอบ",target:1,unit:"รอบ",rewardXp:15,rewardCoins:10},
+ {id:"game_2",title:"นักสะสมดาว",description:"เล่นเกมดาวให้จบ 2 รอบ",target:2,unit:"รอบ",rewardXp:30,rewardCoins:18},
  {id:"mood_1",title:"เช็กอินอารมณ์",description:"บันทึกอารมณ์ของวันนี้",target:1,unit:"ครั้ง",rewardXp:10,rewardCoins:5}
 ];
 const questsForDate=(date:string)=>{
@@ -85,7 +89,7 @@ Deno.serve(async req=>{
    if(pe)throw pe;if(ae)throw ae;if(ce)throw ce;
    const claimed=new Set((claims||[]).map((x:any)=>x.quest_key));
    const quests=questsForDate(date).map(q=>{
-    const progress=q.id==="focus_25"?Number(a?.focus_minutes||0):q.id==="calm_10"?Number(a?.calm_minutes||0):q.id==="quiz_5"?Number(a?.quiz_correct||0):q.id==="game_1"?Number(a?.game_rounds_completed||0):Number(a?.mood_entries||0);
+    const progress=q.id.startsWith("focus_")?Number(a?.focus_minutes||0):q.id.startsWith("calm_")?Number(a?.calm_minutes||0):q.id==="quiz_5"||q.id==="exam_10"?Number(a?.quiz_correct||0):q.id==="game_1"||q.id==="game_2"?Number(a?.game_rounds_completed||0):Number(a?.mood_entries||0);
     return {...q,progress:Math.min(progress,q.target),completed:progress>=q.target,claimed:claimed.has(q.id)};
    });
    return json({date,profile:{totalXp:p.total_xp,totalCoins:p.total_coins,totalStars:p.total_stars,level:levelForXp(Number(p.total_xp||0)),loginStreak:p.login_streak,bestLoginStreak:p.best_login_streak},checkinAvailable:p.last_checkin_date!==date,quests,questMode:"random-daily"});
@@ -144,13 +148,14 @@ Deno.serve(async req=>{
    const {data,error}=await q;if(error)throw error;return json({count:data.length});
   }
   if(path==="/api/game/start"&&req.method==="POST"){
-   const b=await req.json();const {level,subject="all",difficulty="all",count=5,mode="star"}=b;
-   if(!["star","quiz"].includes(mode)||!levels.includes(level)||!subjects.includes(subject)||!difficulties.includes(difficulty)||![5,10,15].includes(Number(count)))return fail("กรุณาเลือกระดับ วิชา ความยาก และจำนวนข้อให้ถูกต้อง");
-   let q=admin.from("questions").select("*").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);
+   const b=await req.json();const {level,subject="all",difficulty="all",count=5,mode="star",examTrack="general"}=b;
+   const examTracks=["general","posn","highschool","university"];
+   if(!["star","quiz"].includes(mode)||!levels.includes(level)||!subjects.includes(subject)||!difficulties.includes(difficulty)||![5,10,15].includes(Number(count))||!examTracks.includes(examTrack)||(mode==="star"&&examTrack!=="general"))return fail("กรุณาเลือกระดับ วิชา ความยาก และชุดข้อสอบให้ถูกต้อง");
+   let q=admin.from("questions").select("*").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);if(mode==="quiz")q=q.eq("exam_track",examTrack);
    const {data:pool,error}=await q;if(error)throw error;if(!pool?.length)return json({error:"ไม่พบโจทย์ในฐานข้อมูลสำหรับตัวเลือกนี้",code:"QUESTION_BANK_EMPTY",hint:"กรุณารัน supabase/migrations/002_seed_questions.sql ใน Supabase SQL Editor แล้วลองใหม่",level,subject,difficulty,count:0},404);
    const selected=pool.sort(()=>Math.random()-.5).slice(0,Number(count));
-   const {data:round,error:re}=await admin.from("game_rounds").insert({user_id:user!.id,questions:selected,level,subject,difficulty,game_type:mode}).select("id").single();if(re)throw re;
-   return json({roundId:round.id,mode,questions:selected.map((x:any)=>({id:x.id,q:x.q,opts:x.opts,difficulty:x.difficulty,subject:x.subject})),total:selected.length,level,subject,difficulty});
+   const {data:round,error:re}=await admin.from("game_rounds").insert({user_id:user!.id,questions:selected,level,subject,difficulty,game_type:mode,exam_track:examTrack}).select("id").single();if(re)throw re;
+   return json({roundId:round.id,mode,examTrack,questions:selected.map((x:any)=>({id:x.id,q:x.q,opts:x.opts,difficulty:x.difficulty,subject:x.subject,examSource:x.exam_source||"Solomon practice"})),total:selected.length,level,subject,difficulty});
   }
   const match=path.match(/^\/api\/game\/([0-9a-f-]+)\/(answer|finish)$/i);
   if(match&&req.method==="POST"){
@@ -166,7 +171,15 @@ Deno.serve(async req=>{
     let stars=r.game_type==="star"&&correct?({easy:1,medium:2,hard:3}[q.difficulty]||2):0;if(r.game_type==="star"&&correct&&streak%3===0)stars+=2;if(r.game_type==="star"&&correct&&streak%5===0)stars+=3;
     let xpEarned=0,coinsEarned=0,rewardStats=null;
     if(correct){
-     xpEarned=5+(streak>0&&streak%3===0?5:0);coinsEarned=2+(streak>0&&streak%5===0?3:0);
+     if(r.game_type==="quiz"){
+      const base={easy:{xp:5,coins:2},medium:{xp:10,coins:4},hard:{xp:20,coins:10}}[q.difficulty]||{xp:5,coins:2};
+      const examBonus=r.exam_track&&r.exam_track!=="general"?{xp:3,coins:2}:{xp:0,coins:0};
+      xpEarned=base.xp+examBonus.xp+(streak>0&&streak%3===0?5:0);
+      coinsEarned=base.coins+examBonus.coins+(streak>0&&streak%5===0?3:0);
+     }else{
+      xpEarned=5+(streak>0&&streak%3===0?5:0);
+      coinsEarned=2+(streak>0&&streak%5===0?3:0);
+     }
      const {data:reward,error:rewardError}=await admin.rpc("apply_solomon_reward",{p_user_id:user!.id,p_event_key:"answer:"+id+":"+answers.length,p_event_type:r.game_type+"_answer",p_xp:xpEarned,p_coins:coinsEarned,p_activity_type:r.game_type==="quiz"?"quiz_correct":null,p_amount:r.game_type==="quiz"?1:0});
      if(rewardError)throw rewardError;rewardStats=reward?.stats;
      if(reward&&!reward.applied){xpEarned=0;coinsEarned=0;}
@@ -176,8 +189,9 @@ Deno.serve(async req=>{
    if(answers.length!==qs.length)return fail("กรุณาตอบคำถามให้ครบก่อนสรุปรอบ",409);
    let streak=r.streak_at_start,stars=0,best=0;for(let i=0;i<answers.length;i++){if(answers[i].correct){streak++;best=Math.max(best,streak);if(r.game_type==="star"){stars+=({easy:1,medium:2,hard:3}[qs[i].difficulty]||2);if(streak%3===0)stars+=2;if(streak%5===0)stars+=3;}}else streak=0;}
    const correct=answers.filter(a=>a.correct).length;
-   const finishXp=r.game_type==="quiz"&&correct===qs.length?20:10;
-   const finishCoins=r.game_type==="quiz"&&correct===qs.length?10:5;
+   const quizDifficultyBonus=r.game_type==="quiz"?qs.reduce((sum:number,q:any)=>sum+({easy:2,medium:5,hard:10}[q.difficulty]||2),0):0;
+   const finishXp=r.game_type==="quiz"?(correct===qs.length?20:10)+quizDifficultyBonus:10;
+   const finishCoins=r.game_type==="quiz"?(correct===qs.length?10:5)+Math.round(quizDifficultyBonus/2):5;
    const {data:finishReward,error:finishRewardError}=await admin.rpc("apply_solomon_reward",{p_user_id:user!.id,p_event_key:"round-finish:"+id,p_event_type:r.game_type+"_finish",p_xp:finishXp,p_coins:finishCoins,p_activity_type:r.game_type==="quiz"?"quiz_completed":"game_completed",p_amount:1});
    if(finishRewardError)throw finishRewardError;
    const {data:p,error:pe}=await admin.from("profiles").select("*").eq("id",user!.id).single();if(pe)throw pe;
