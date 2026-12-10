@@ -850,16 +850,21 @@
   updateGameAvailability();
   let quizAvailabilityRequest=0;
   const examTrackNames={general:'ฝึกทั่วไป',highschool:'สอบเข้า ม.ปลาย',posn:'สอวน. / โอลิมปิกวิชาการ',university:'สอบเข้ามหาวิทยาลัย'};
+  const gradeOptions={primary:[['all','ทุกชั้นปี'],['p1','ป.1'],['p2','ป.2'],['p3','ป.3'],['p4','ป.4'],['p5','ป.5'],['p6','ป.6']],secondary:[['all','ทุกชั้นปี'],['m1','ม.1'],['m2','ม.2'],['m3','ม.3'],['m4','ม.4'],['m5','ม.5'],['m6','ม.6']],university:[['all','ทุกชั้นปี'],['u1','ปี 1'],['u2','ปี 2'],['u3','ปี 3'],['u4','ปี 4'],['u5','ปี 5'],['u6','ปี 6']]};
+  const topicOptions={all:[['all','ทุกหัวข้อ']],math:[['all','ทุกหัวข้อคณิตศาสตร์'],['arithmetic','จำนวนและการคำนวณ'],['algebra','พีชคณิตและสมการ'],['geometry','เรขาคณิต'],['statistics','สถิติและความน่าจะเป็น'],['calculus','แคลคูลัส'],['linear_algebra','พีชคณิตเชิงเส้น']],science:[['all','ทุกหัวข้อวิทยาศาสตร์'],['biology','ชีววิทยา'],['chemistry','เคมี'],['physics','ฟิสิกส์'],['earth_space','โลกและอวกาศ']],english:[['all','ทุกหัวข้อภาษาอังกฤษ'],['vocabulary','คำศัพท์'],['grammar','ไวยากรณ์'],['reading','การอ่าน'],['writing','การเขียน']],thai:[['all','ทุกหัวข้อภาษาไทย'],['grammar_th','หลักภาษา'],['reading_th','การอ่านจับใจความ'],['literature','วรรณคดีและวรรณกรรม']],social:[['all','ทุกหัวข้อสังคมศึกษา'],['history','ประวัติศาสตร์'],['geography','ภูมิศาสตร์'],['civics','หน้าที่พลเมือง'],['economics','เศรษฐศาสตร์']],iq:[['all','ทุกหัวข้อเชาวน์ปัญญา'],['patterns','อนุกรมและรูปแบบ'],['logic','ตรรกะ'],['spatial','มิติสัมพันธ์']]};
+  function fillSelect(el,items){const old=el.value;el.replaceChildren(...items.map(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o;}));el.value=items.some(x=>x[0]===old)?old:'all';}
+  function refreshQuizSubfilters(){fillSelect($('quizGrade'),gradeOptions[$('quizLevel').value]||gradeOptions.primary);fillSelect($('quizTopic'),topicOptions[$('quizSubject').value]||topicOptions.all);}
+  refreshQuizSubfilters();
   async function updateQuizAvailability(){
     const request=++quizAvailabilityRequest;
-    const level=$('quizLevel').value,subject=$('quizSubject').value,difficulty=$('quizDifficulty').value,examTrack=$('quizExamTrack').value;
+    const level=$('quizLevel').value,subject=$('quizSubject').value,difficulty=$('quizDifficulty').value,examTrack=$('quizExamTrack').value,grade=$('quizGrade').value,topic=$('quizTopic').value;
     const selected=Number($('quizCount').value);
     $('quizAvailable').textContent='กำลังนับ…';
     $('quizAvailabilityNote').textContent='กำลังตรวจจำนวนโจทย์ในคลังข้อสอบออนไลน์';
     $('quizStart').disabled=true;
     try{
       if(!currentUser)throw new Error('LOGIN_REQUIRED');
-      const result=await apiRequest('/api/game/pool',{method:'POST',body:{level,subject,difficulty,mode:'quiz',examTrack}});
+      const result=await apiRequest('/api/game/pool',{method:'POST',body:{level,subject,difficulty,grade,topic,mode:'quiz',examTrack}});
       if(request!==quizAvailabilityRequest)return;
       const count=Number(result.count||0);
       $('quizAvailable').textContent=`${count} ข้อ`;
@@ -878,18 +883,19 @@
   document.querySelectorAll('#quizLevelOptions [data-level]').forEach(btn=>btn.addEventListener('click',()=>{
     $('quizLevel').value=btn.dataset.level;
     document.querySelectorAll('#quizLevelOptions [data-level]').forEach(b=>{const active=b===btn;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
-    updateQuizAvailability();
+    refreshQuizSubfilters();updateQuizAvailability();
   }));
   document.querySelectorAll('#quizSubjectCards [data-subject]').forEach(btn=>btn.addEventListener('click',()=>{
     $('quizSubject').value=btn.dataset.subject;
     document.querySelectorAll('#quizSubjectCards [data-subject]').forEach(b=>{const active=b===btn;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
-    updateQuizAvailability();
+    refreshQuizSubfilters();updateQuizAvailability();
   }));
   document.querySelectorAll('#quizDifficultyOptions [data-difficulty]').forEach(btn=>btn.addEventListener('click',()=>{
     $('quizDifficulty').value=btn.dataset.difficulty;
     document.querySelectorAll('#quizDifficultyOptions [data-difficulty]').forEach(b=>{const active=b===btn;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
     updateQuizAvailability();
   }));
+  $('quizGrade').addEventListener('change',updateQuizAvailability);$('quizTopic').addEventListener('change',updateQuizAvailability);
   $('quizCount').addEventListener('change',updateQuizAvailability);
   $('quizExamTrack').addEventListener('change',()=>{
     const track=$('quizExamTrack').value;
@@ -921,7 +927,7 @@
   $('quizStart').addEventListener('click',async()=>{
     if(!currentUser){showAuthMode('login');$('authMessage').textContent='เข้าสู่ระบบก่อนเพื่อรับ EXP และบันทึกผลแบบทดสอบ';$('authModal').showModal();return;}
     const requested=Number($('quizCount').value);
-    const selection={level:$('quizLevel').value,subject:$('quizSubject').value,difficulty:$('quizDifficulty').value,count:requested,mode:'quiz',examTrack:$('quizExamTrack').value};
+    const selection={level:$('quizLevel').value,subject:$('quizSubject').value,difficulty:$('quizDifficulty').value,grade:$('quizGrade').value,topic:$('quizTopic').value,count:requested,mode:'quiz',examTrack:$('quizExamTrack').value};
     $('quizStart').disabled=true;$('quizFeedback').textContent='กำลังเตรียมข้อสอบ '+examTrackNames[selection.examTrack]+' จากคลังออนไลน์…';
     try{
       const result=await apiRequest('/api/game/start',{method:'POST',body:selection});
