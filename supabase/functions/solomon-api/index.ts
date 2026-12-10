@@ -151,9 +151,9 @@ Deno.serve(async req=>{
   // Leaderboards are intentionally served only by the dedicated solomon-leaderboard function.
   if(path==="/api/game/pool"&&(req.method==="GET"||req.method==="POST")){
    const b=req.method==="POST"?await req.json():{};
-   const level=b.level||new URL(req.url).searchParams.get("level"),subject=b.subject||"all",difficulty=b.difficulty||"all",mode=b.mode||"star",examTrack=b.examTrack||"general";
+   const level=b.level||new URL(req.url).searchParams.get("level"),subject=b.subject||"all",difficulty=b.difficulty||"all",mode=b.mode||"star",examTrack=b.examTrack||"general",grade=b.grade||"all",topic=b.topic||"all";
    if(!levels.includes(level||"")||!subjects.includes(subject)||!difficulties.includes(difficulty)||!["star","quiz"].includes(mode)||!["general","posn","highschool","university"].includes(examTrack))return fail("ตัวเลือกเกมไม่ถูกต้อง");
-   let q=admin.from("questions").select("id").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);if(mode==="quiz")q=q.eq("exam_track",examTrack);
+   let q=admin.from("questions").select("id").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);if(mode==="quiz")q=q.eq("exam_track",examTrack);if(grade!=="all")q=q.eq("grade",grade);if(topic!=="all")q=q.eq("topic",topic);
    const {data,error}=await q;if(error)throw error;return json({count:data.length});
   }
   if(path==="/api/mock/start"&&req.method==="POST"){
@@ -217,10 +217,10 @@ Deno.serve(async req=>{
    return json({valid:true,certificateCode:cert.certificate_code,name:profile?.display_name||"ผู้เข้าสอบ",examTrack:cert.exam_track,level:cert.level,total:cert.question_count,correct:cert.correct_count,scorePercent:cert.score_percent,passPercent:cert.pass_percent,issuedAt:cert.submitted_at});
   }
   if(path==="/api/game/start"&&req.method==="POST"){
-   const b=await req.json();const {level,subject="all",difficulty="all",count=5,mode="star",examTrack="general"}=b;
+   const b=await req.json();const {level,subject="all",difficulty="all",grade="all",topic="all",count=5,mode="star",examTrack="general"}=b;
    const examTracks=["general","posn","highschool","university"];
    if(!["star","quiz"].includes(mode)||!levels.includes(level)||!subjects.includes(subject)||!difficulties.includes(difficulty)||![5,10,15].includes(Number(count))||!examTracks.includes(examTrack)||(mode==="star"&&examTrack!=="general"))return fail("กรุณาเลือกระดับ วิชา ความยาก และชุดข้อสอบให้ถูกต้อง");
-   let q=admin.from("questions").select("*").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);if(mode==="quiz")q=q.eq("exam_track",examTrack);
+   let q=admin.from("questions").select("*").eq("level",level);if(subject!=="all")q=q.eq("subject",subject);if(difficulty!=="all")q=q.eq("difficulty",difficulty);if(mode==="quiz")q=q.eq("exam_track",examTrack);if(grade!=="all")q=q.eq("grade",grade);if(topic!=="all")q=q.eq("topic",topic);
    const {data:pool,error}=await q;if(error)throw error;if(!pool?.length)return json({error:"ไม่พบโจทย์ในฐานข้อมูลสำหรับตัวเลือกนี้",code:"QUESTION_BANK_EMPTY",hint:mode==="quiz"?"กรุณารัน supabase/migrations/009_exam_practice_and_daily_quests.sql และเลือกสนามสอบที่มีโจทย์":"กรุณารัน supabase/migrations/002_seed_questions.sql ใน Supabase SQL Editor แล้วลองใหม่",level,subject,difficulty,examTrack,count:0},404);
    const selected=pool.sort(()=>Math.random()-.5).slice(0,Number(count));
    const {data:round,error:re}=await admin.from("game_rounds").insert({user_id:user!.id,questions:selected,level,subject,difficulty,game_type:mode,exam_track:examTrack}).select("id").single();if(re)throw re;
