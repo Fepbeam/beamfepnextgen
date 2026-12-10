@@ -13,6 +13,7 @@ const extraQuestions = fs.readFileSync(path.join(root, 'supabase/migrations/011_
 const moreQuestions = fs.readFileSync(path.join(root, 'supabase/migrations/012_expand_question_bank_again.sql'), 'utf8');
 const questionAuditMigration = fs.readFileSync(path.join(root, 'supabase/migrations/016_question_bank_audit_and_filter_alignment.sql'), 'utf8');
 const curatedQuestionsMigration = fs.readFileSync(path.join(root, 'supabase/migrations/017_add_curated_practice_questions.sql'), 'utf8');
+const subtopicQuestionsMigration = fs.readFileSync(path.join(root, 'supabase/migrations/018_expand_subtopic_question_bank.sql'), 'utf8');
 const xpLeaderboardMigration = fs.readFileSync(path.join(root, 'supabase/migrations/013_global_xp_leaderboard.sql'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/004_leaderboard_rpc.sql'), 'utf8');
 const gamification = fs.readFileSync(path.join(root, 'supabase/migrations/005_daily_gamification.sql'), 'utf8');
