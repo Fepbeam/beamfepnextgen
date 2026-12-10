@@ -56,6 +56,17 @@ alter table public.questions add constraint questions_subject_topic_check
     (subject='iq' and topic in ('patterns','logic','spatial','other'))
   );
 
+alter table public.questions drop constraint if exists questions_options_answer_check;
+alter table public.questions add constraint questions_options_answer_check
+  check (
+    jsonb_typeof(opts)='array' and
+    jsonb_array_length(opts)>=2 and
+    answer>=0 and answer<jsonb_array_length(opts)
+  );
+alter table public.questions drop constraint if exists questions_official_source_check;
+alter table public.questions add constraint questions_official_source_check
+  check (source_type<>'official_verified' or source_url is not null);
+
 create index if not exists questions_filter_idx
   on public.questions(level, subject, exam_track, grade, topic, difficulty);
 create index if not exists questions_review_idx
