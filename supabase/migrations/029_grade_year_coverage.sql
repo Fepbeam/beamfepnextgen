@@ -48,6 +48,19 @@ set q='GDP ที่แท้จริงแตกต่างจาก GDP ท�
     updated_at=now()
 where id='sol-bank-027-066';
 
+-- Grade/year labels for the authored 023–029 practice bank are estimates,
+-- not claims of alignment with a specific institution's curriculum.
+update public.questions
+set grade_assignment='difficulty_estimate',
+    updated_at=now()
+where id like 'sol-bank-023-%'
+   or id like 'sol-bank-024-%'
+   or id like 'sol-bank-025-%'
+   or id like 'sol-bank-026-%'
+   or id like 'sol-bank-027-%'
+   or id like 'sol-bank-028-%'
+   or id like 'sol-bank-029-%';
+
 
 update public.questions as q
 set grade = v.grade,
