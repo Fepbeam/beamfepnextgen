@@ -47,6 +47,7 @@
       <button role="tab" id="tab-focus" aria-controls="page-focus" aria-selected="false">🎯 โฟกัส</button>
       <button role="tab" id="tab-calm" aria-controls="page-calm" aria-selected="false">🌧️ โหมดสงบ</button>
       <button role="tab" id="tab-game" aria-controls="page-game" aria-selected="false">⭐ เกมดาว</button>
+      <button role="tab" id="tab-leaderboard" aria-controls="page-leaderboard" aria-selected="false">🏆 อันดับ</button>
       <button role="tab" id="tab-quiz" aria-controls="page-quiz" aria-selected="false">📚 คลังข้อสอบ</button>
       <button role="tab" id="tab-shop" aria-controls="page-shop" aria-selected="false">🛍️ ร้านค้าของสะสม</button>
     </nav>
@@ -239,21 +240,20 @@
         </div>
       </div>
       <div class="divider"></div>
-      <div class="game-collections grid2">
-        <div><h3>🏅 ตราสะสม</h3><p class="small muted" style="margin:4px 0 12px">ปลดล็อกเมื่อทำภารกิจสำเร็จ</p><div class="badge-grid" id="badgeGrid"></div></div>
-        <div class="online-rank-panel">
-          <div class="leaderboard-heading"><div><h3>🏆 อันดับผู้เล่นออนไลน์</h3><p class="small muted" style="margin-top:4px">จัดอันดับจาก EXP รวมของทุกคนบนเซิร์ฟเวอร์เดียวกัน</p></div><span class="live-pill"><i></i> LIVE</span></div>
-          <div class="rank-period" role="group" aria-label="เลือกช่วงเวลาอันดับ">
-            <button type="button" data-rank-period="weekly" class="active" aria-pressed="true">7 วันที่ผ่านมา</button>
-            <button type="button" data-rank-period="alltime" aria-pressed="false">ตลอดกาล</button>
-          </div>
-          <div class="my-rank-card" id="myRank"><span class="small muted">อันดับของคุณ</span><strong>เข้าสู่ระบบเพื่อดูอันดับ</strong></div>
-          <div class="rank-notice hidden" id="rankNotice" role="status" aria-live="polite"></div>
-          <div class="card white online-leaderboard" id="leaderboard"><p class="small muted">กำลังโหลดอันดับออนไลน์…</p></div>
-          <p class="small muted" id="leaderboardStatus" style="margin-top:8px">กำลังเชื่อมต่อระบบอันดับเรียลไทม์…</p>
-        </div>
+    </section>
+
+    <!-- STANDALONE XP LEADERBOARD -->
+    <section class="panel hidden" id="page-leaderboard" role="tabpanel" aria-labelledby="tab-leaderboard">
+      <div class="section-head"><div><p class="eyebrow">SOLOMON · GLOBAL RANKING</p><h2>🏆 อันดับผู้ใช้งาน</h2><p class="section-desc">จัดอันดับสมาชิกที่สมัครใช้งานแล้วจาก EXP สะสมทั้งหมดบนเซิร์ฟเวอร์</p></div><span class="live-pill"><i></i> LIVE</span></div>
+      <div class="card white" style="padding:18px">
+        <div class="leaderboard-heading"><div><h3>อันดับ EXP รวม</h3><p class="small muted">แสดงเฉพาะอันดับ ชื่อผู้ใช้งาน และ EXP สะสม</p></div><button class="secondary-btn" id="refreshLeaderboard" type="button">↻ รีเฟรช</button></div>
+        <div class="rank-notice hidden" id="rankNotice" role="status" aria-live="polite"></div>
+        <div class="online-leaderboard" id="leaderboard" aria-live="polite"><p class="small muted">กำลังโหลดอันดับผู้ใช้งาน…</p></div>
+        <p class="small muted" id="leaderboardStatus" style="margin-top:10px">กำลังเชื่อมต่อระบบอันดับเรียลไทม์…</p>
       </div>
     </section>
+
+ion>
 
     <!-- LEARNING / QUIZ -->
     <section class="panel hidden" id="page-quiz" role="tabpanel" aria-labelledby="tab-quiz">
@@ -386,6 +386,6 @@
 
   <script src="config.js?v=5.5.1" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="app.js?v=5.13.0" defer></script>
+  <script src="app.js?v=5.14.0" defer></script>
 </body>
 </html>
