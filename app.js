@@ -921,6 +921,11 @@
     const top=document.createElement('div');top.className='small muted';top.textContent=`${levelNames[q.level]||levelNames[$('quizLevel').value]} · ${gradeLabel} · ${subjectNames[q.subject]} · ${topicLabel} · ${difficultyNames[q.difficulty]} · ${examTrackNames[q.examTrack]||examTrackNames[$('quizExamTrack').value]} · ${sourceLabel}`;top.style.marginTop='15px';
     const h=document.createElement('h3');h.textContent=q.q;h.style.margin='8px 0 13px';h.style.lineHeight='1.7';
     $('quizQuestionArea').append(top,h);
+    if(q.sourceType==='official_verified'&&q.sourceUrl){
+      const source=document.createElement('a');source.href=q.sourceUrl;source.target='_blank';source.rel='noopener noreferrer';source.textContent='เปิดแหล่งข้อสอบ'+(q.sourceYear?' ปี '+q.sourceYear:'');source.className='small';source.style.display='inline-block';source.style.marginBottom='10px';$('quizQuestionArea').appendChild(source);
+    }else{
+      const provenance=document.createElement('p');provenance.className='small muted';provenance.textContent='ที่มา: '+(q.examSource||'โจทย์ฝึก Solomon')+' · เป็นโจทย์ฝึกจัดทำใหม่ ไม่ใช่ข้อสอบทางการ';$('quizQuestionArea').appendChild(provenance);
+    }
     q.opts.forEach((opt,i)=>{
       const label=document.createElement('label');label.className='question-option';label.style.marginTop='8px';
       const input=document.createElement('input');input.type='radio';input.name='quizChoice';input.value=String(i);
