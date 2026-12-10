@@ -41,10 +41,7 @@ Deno.serve(async (req) => {
     const requestedPeriod = requestUrl.searchParams.get("period") || body.period;
     const period = requestedPeriod === "weekly" ? "weekly" : "alltime";
 
-    const { data, error } = await admin.rpc("get_solomon_xp_leaderboard", {
-      p_period: period,
-      p_user_id: userId
-    });
+    const { data, error } = await admin.rpc("get_solomon_xp_leaderboard");
 
     if (error) {
       console.error("Leaderboard RPC failed", error);
