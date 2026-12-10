@@ -6,7 +6,10 @@ alter table public.questions
   add column if not exists source_year integer,
   add column if not exists source_note text,
   add column if not exists review_status text not null default 'needs_review',
-  add column if not exists answer_reviewed_at timestamptz;
+  add column if not exists answer_reviewed_at timestamptz,
+  add column if not exists grade_assignment text not null default 'difficulty_estimate';
+
+update public.questions set grade_assignment='difficulty_estimate' where grade is not null and (grade_assignment is null or grade_assignment='');
 
 update public.questions
 set source_type='generated_practice',
@@ -28,6 +31,9 @@ alter table public.questions add constraint questions_source_year_check
 alter table public.questions drop constraint if exists questions_official_source_check;
 alter table public.questions add constraint questions_official_source_check
   check (source_type <> 'official_verified' or (source_url is not null and source_year is not null));
+
+alter table public.questions drop constraint if exists questions_grade_assignment_check;
+alter table public.questions add constraint questions_grade_assignment_check check (grade_assignment in ('curriculum_verified','difficulty_estimate','teacher_assigned'));
 
 create index if not exists questions_provenance_idx on public.questions(source_type, review_status, source_year);
 
