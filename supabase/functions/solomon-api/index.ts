@@ -166,7 +166,7 @@ Deno.serve(async req=>{
    const grade=String(b.grade||"all"),topic=String(b.topic||"all"),difficulty=String(b.difficulty||"all");
    const count=Number(b.count||30),durationMinutes=Number(b.durationMinutes||45),passPercent=Number(b.passPercent||60);
    if(!selectionIsValid({examTrack,level,subject,difficulty,grade,topic})||![10,20,30,50,100].includes(count)||![15,30,45,60,90,120].includes(durationMinutes)||![50,60,70,80].includes(passPercent))return fail("กรุณาตรวจสอบสนามสอบ ระดับชั้น วิชา หัวข้อย่อย จำนวนข้อ เวลา และเกณฑ์ผ่าน");
-   let query=admin.from("questions").select("id,level,subject,difficulty,q,opts,answer,why,exam_source,exam_track,grade,grade_assignment,topic,source_type,source_url,source_year,review_status").eq("exam_track",examTrack).eq("level",level);
+   let query=admin.from("questions").select("id,level,subject,difficulty,q,opts,answer,why,exam_source,exam_track,grade,grade_assignment,topic,source_type,source_url,source_year,source_note,review_status").eq("exam_track",examTrack).eq("level",level);
    if(subject!=="all")query=query.eq("subject",subject);
    if(grade!=="all")query=query.eq("grade",grade);
    if(topic!=="all")query=query.eq("topic",topic);
@@ -174,7 +174,7 @@ Deno.serve(async req=>{
    const {data:rawPool,error}=await query;if(error)throw error;
    const pool=(rawPool||[]).filter(validQuestion);
    if(pool.length<count)return json({error:"คลังข้อสอบในตัวเลือกนี้มีไม่ถึงจำนวนที่เลือก",code:"MOCK_BANK_INSUFFICIENT",available:pool.length,requested:count,hint:"ลองเลือกทุกชั้นปี/ทุกหัวข้อ หรือจำนวนข้อน้อยลง และตรวจสอบ Migration 014–015"},409);
-   const selected=[...pool].sort(()=>Math.random()-.5).slice(0,count);
+   const shuffled=[...pool];for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}const selected=shuffled.slice(0,count);
    const startedAt=new Date(),endsAt=new Date(startedAt.getTime()+durationMinutes*60000);
    const snapshot=selected.map((q:any)=>({id:q.id,level:q.level,subject:q.subject,difficulty:q.difficulty,grade:q.grade||null,gradeAssignment:q.grade_assignment||"difficulty_estimate",topic:q.topic||null,q:q.q,opts:q.opts,answer:q.answer,why:q.why,examTrack:q.exam_track,examSource:q.exam_source||"โจทย์ฝึก Solomon",sourceType:q.source_type||"generated_practice",sourceUrl:q.source_url||null,sourceYear:q.source_year||null,sourceNote:q.source_note||null,reviewStatus:q.review_status||"needs_review"}));
    const {data:attempt,error:insertError}=await admin.from("mock_exam_attempts").insert({
