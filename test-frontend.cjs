@@ -11,6 +11,8 @@ const leaderboard = fs.readFileSync(path.join(root, 'supabase/functions/solomon-
 const mockMigration = fs.readFileSync(path.join(root, 'supabase/migrations/010_mock_exams_and_question_bank.sql'), 'utf8');
 const extraQuestions = fs.readFileSync(path.join(root, 'supabase/migrations/011_expand_question_bank.sql'), 'utf8');
 const moreQuestions = fs.readFileSync(path.join(root, 'supabase/migrations/012_expand_question_bank_again.sql'), 'utf8');
+const questionAuditMigration = fs.readFileSync(path.join(root, 'supabase/migrations/016_question_bank_audit_and_filter_alignment.sql'), 'utf8');
+const curatedQuestionsMigration = fs.readFileSync(path.join(root, 'supabase/migrations/017_add_curated_practice_questions.sql'), 'utf8');
 const xpLeaderboardMigration = fs.readFileSync(path.join(root, 'supabase/migrations/013_global_xp_leaderboard.sql'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/004_leaderboard_rpc.sql'), 'utf8');
 const gamification = fs.readFileSync(path.join(root, 'supabase/migrations/005_daily_gamification.sql'), 'utf8');
@@ -53,7 +55,15 @@ const checks = [
   ['Mock exam uses server-side timing, scoring, and certificate verification', edge.includes('path==="/api/mock/start"') && edge.includes('mock_exam_attempts') && edge.includes('certificateMatch') && edge.includes('mock_exam_completed')],
   ['Question bank adds 480 questions across six subjects and four tracks', (mockMigration.match(/\('mock-/g)||[]).length===120 && (extraQuestions.match(/\('mock-/g)||[]).length===120 && (moreQuestions.match(/\('mock-/g)||[]).length===240],
   ['Mock exam resumes after refresh and can print certificates', app.includes('resumeMockExam') && app.includes('solomon_mock_attempt') && app.includes('window.print()')],
-  ['No service-role key is exposed in frontend config', !/(?:service_role|sb_secret_)\s*[:=]/i.test(config)]
+  ['No service-role key is exposed in frontend config', !/(?:service_role|sb_secret_)\s*[:=]/i.test(config)],
+  ['Every subject exposes an explicit unclassified topic rather than mislabeling unknown questions', app.includes("other','หัวข้ออื่น / ยังไม่จัดหมวด") && edge.includes('topicsBySubject')],
+  ['Quiz and mock exam support larger practice sets', html.includes('value="50">50 ข้อ') && html.includes('value="100">100 ข้อ') && edge.includes('[5,10,15,20,30,50]') && edge.includes('[10,20,30,50,100]')],
+  ['Mock exam subject filter has one change handler and does not force 10 questions', (app.match(/\$\("mockSubject"\)\.addEventListener\("change"/g)||[]).length===1 && !app.includes('Number(option.value)>10')],
+  ['Server rejects invalid subject-topic and grade-level combinations', edge.includes('selectionIsValid') && edge.includes('topicsBySubject') && edge.includes('gradesByLevel')],
+  ['Question provenance is shown for generated and official content', app.includes('q.sourceNote') && edge.includes('sourceNote:q.source_note')],
+  ['Audit migration fixes confirmed answer-key errors and fills grade/topic metadata', questionAuditMigration.includes("mock-general-math-001") && questionAuditMigration.includes("grade_assignment='difficulty_estimate'") && questionAuditMigration.includes("else 'other' end")],
+  ['Question bank adds 36 structured practice questions with explicit sources', (curatedQuestionsMigration.match(/\('practice-017-/g)||[]).length===36 && curatedQuestionsMigration.includes('needs_review') && curatedQuestionsMigration.includes('A-Level') )
+
 ];
 
 let failed = 0;
