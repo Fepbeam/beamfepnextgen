@@ -96,3 +96,13 @@ on conflict (id) do nothing;
 commit;
 select subject, count(*) filter(where review_status='approved') as approved_count
 from public.questions where subject='iq' group by subject;
+
+
+-- Final verification: the general approved bank should contain at least 100 items per subject.
+select subject,
+       count(*) filter (where review_status='approved' and exam_track='general') as approved_general_questions,
+       count(*) filter (where review_status='approved' and exam_track='general') >= 100 as meets_minimum
+from public.questions
+where subject in ('math','science','english','thai','social','iq')
+group by subject
+order by subject;
