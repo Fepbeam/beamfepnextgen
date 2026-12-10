@@ -81,6 +81,42 @@ comment on column public.questions.answer is
 
 commit;
 
+-- Game and mock-exam tables required by the current Edge Function.
+alter table public.game_rounds
+  add column if not exists exam_track text not null default 'general';
+
+alter table public.game_rounds drop constraint if exists game_rounds_exam_track_check;
+alter table public.game_rounds add constraint game_rounds_exam_track_check
+  check (exam_track in ('general','highschool','posn','university'));
+
+create table if not exists public.mock_exam_attempts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  exam_track text not null check (exam_track in ('general','highschool','posn','university')),
+  level text not null check (level in ('primary','secondary','university')),
+  subject text not null check (subject in ('all','math','science','english','thai','social','iq')),
+  question_ids text[] not null default '{}',
+  question_snapshot jsonb not null,
+  question_count integer not null check (question_count > 0),
+  duration_seconds integer not null check (duration_seconds > 0),
+  pass_percent integer not null check (pass_percent between 50 and 80),
+  started_at timestamptz not null default now(),
+  ends_at timestamptz not null,
+  answers jsonb not null default '[]'::jsonb,
+  submitted_at timestamptz,
+  correct_count integer not null default 0 check (correct_count >= 0),
+  score_percent numeric(5,2),
+  passed boolean not null default false,
+  certificate_code text unique,
+  created_at timestamptz not null default now()
+);
+create index if not exists mock_exam_attempts_user_created_idx
+  on public.mock_exam_attempts(user_id, created_at desc);
+create index if not exists mock_exam_attempts_certificate_idx
+  on public.mock_exam_attempts(certificate_code) where certificate_code is not null;
+alter table public.mock_exam_attempts enable row level security;
+-- No client policies: the Edge Function accesses attempts through service_role.
+
 -- Audit: inspect this result after running. Legacy records intentionally remain needs_review.
 select subject, topic, exam_track, level, review_status, source_type, count(*) as question_count
 from public.questions
