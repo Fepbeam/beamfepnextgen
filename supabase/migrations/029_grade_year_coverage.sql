@@ -2,6 +2,53 @@
 -- Existing questions moved here retain their subject/topic and receive estimated grade placement.
 begin;
 
+-- Replace repeated stems from earlier seed sets with distinct learning targets.
+update public.questions
+set q='ลูกบาศก์ยาวด้านละ 2 เซนติเมตร มีปริมาตรเท่าใด?',
+    opts='["4 ลบ.ซม.","6 ลบ.ซม.","8 ลบ.ซม.","10 ลบ.ซม."]'::jsonb,
+    answer=2,
+    why='ปริมาตรลูกบาศก์ = ด้าน × ด้าน × ด้าน = 2 × 2 × 2 = 8 ลูกบาศก์เซนติเมตร',
+    updated_at=now()
+where id='sol-bank-022-067';
+
+update public.questions
+set q='Which sentence correctly uses “fewer” with a countable plural noun?',
+    updated_at=now()
+where id='sol-bank-025-037';
+
+update public.questions
+set q='เมื่อพบข้อความที่เปิดเผยหมายเลขโทรศัพท์ของผู้อื่นโดยไม่ได้รับอนุญาต ควรทำอย่างไร?',
+    opts='["ไม่ส่งต่อและแจ้งผู้ดูแลให้ช่วยจัดการ","คัดลอกไปเผยแพร่ต่อ","นำไปใช้สมัครบริการโดยไม่บอกเจ้าของ","บันทึกไว้เพื่อส่งให้คนอื่น"]'::jsonb,
+    answer=0,
+    why='การไม่ส่งต่อช่วยลดการละเมิดความเป็นส่วนตัว และควรแจ้งผู้ดูแลเพื่อดำเนินการแก้ไข',
+    updated_at=now()
+where id='sol-bank-027-046';
+
+update public.questions
+set q='หากราคาขายต่ำกว่าราคาดุลยภาพในตลาดแข่งขัน โดยปัจจัยอื่นคงเดิม มีแนวโน้มเกิดสถานการณ์ใด?',
+    opts='["สินค้าขาดตลาด เพราะปริมาณต้องการซื้อมากกว่าปริมาณเสนอขาย","สินค้าเหลือเกิน เพราะผู้ขายเสนอขายมากกว่าผู้ซื้อ","ตลาดอยู่ดุลยภาพพอดี","ไม่มีผู้บริโภคต้องการซื้อสินค้า"]'::jsonb,
+    answer=0,
+    why='เมื่อราคาต่ำกว่าดุลยภาพ ปริมาณอุปสงค์จะมากกว่าปริมาณอุปทาน จึงเกิดสินค้าขาดตลาด',
+    updated_at=now()
+where id='sol-bank-027-064';
+
+update public.questions
+set q='ตลาดอยู่ในภาวะดุลยภาพเมื่อใด?',
+    opts='["ปริมาณเสนอขายเท่ากับปริมาณต้องการซื้อ","ผู้ขายกำหนดราคาได้ฝ่ายเดียว","ปริมาณเสนอขายเป็นศูนย์","ผู้ซื้อทุกคนซื้อสินค้าได้ไม่จำกัด"]'::jsonb,
+    answer=0,
+    why='ราคาดุลยภาพคือระดับราคาที่ปริมาณอุปสงค์เท่ากับปริมาณอุปทาน',
+    updated_at=now()
+where id='sol-bank-027-065';
+
+update public.questions
+set q='GDP ที่แท้จริงแตกต่างจาก GDP ที่เป็นตัวเงินอย่างไร?',
+    opts='["ปรับผลของการเปลี่ยนแปลงระดับราคาเพื่อเปรียบเทียบปริมาณผลผลิต","รวมเฉพาะสินค้านำเข้า","นับเฉพาะรายได้จากภาษี","ไม่รวมบริการขั้นสุดท้าย"]'::jsonb,
+    answer=0,
+    why='GDP ที่แท้จริงใช้ราคาคงที่หรือปรับผลของระดับราคาเพื่อแยกการเปลี่ยนแปลงด้านปริมาณผลผลิต',
+    updated_at=now()
+where id='sol-bank-027-066';
+
+
 update public.questions as q
 set grade = v.grade,
     level = v.level,
