@@ -585,7 +585,7 @@
     realtimeConnected=connected;
     const status=$('leaderboardStatus');
     if(status)status.textContent=label;
-    const pill=document.querySelector('.leaderboard-heading .live-pill');
+    const pill=document.querySelector('#page-leaderboard .live-pill');
     if(pill){
       pill.classList.toggle('live-connected',connected);
       pill.classList.toggle('live-disconnected',!connected);
