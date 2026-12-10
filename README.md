@@ -86,7 +86,14 @@ npm test
 ## คลังข้อสอบ: หมวดวิชา/หัวข้อย่อย/ระดับชั้น
 
 - รัน `014_exam_question_bank.sql` ก่อน แล้วรัน `015_exam_question_bank_seed.sql` ใน SQL Editor
-- มีไฟล์รวมสำหรับ SQL Editor ที่ `supabase/SQL_EDITOR_EXAM_BANK_ALL.sql` (รวมเฉพาะ migration 014 และ seed 015 ไม่ใช่ฐานข้อมูลระบบทั้งหมด)
-- ระบบกรองตามระดับการศึกษา วิชา สนามสอบ ชั้นปี หัวข้อย่อย และความยากจากฐานข้อมูลเดียวกัน
-- API ของคลังข้อสอบและสนามสอบจำลองจะใช้เฉพาะรายการที่ `review_status='approved'`; เกมดาวเดิมยังใช้คลังเดิมได้ตามปกติ รายการเก่าที่ไม่มีข้อมูลหัวข้อจะถูกเก็บไว้ในวิชาเดิมและตั้งเป็น `needs_review` เพื่อไม่เดาหมวดให้ผิด
+- มีไฟล์รวมสำหรับ SQL Editor ที่ `supabase/SQL_EDITOR_EXAM_BANK_ALL.sql` (รวมเฉพาะ Migrations 019–021 (exam question bank, curated seeds, and 50-question Physics set)needs_review` เพื่อไม่เดาหมวดให้ผิด
 - ข้อสอบที่เพิ่มใน migration 015 เป็นโจทย์ฝึกที่เขียนขึ้นใหม่ ไม่ได้อ้างว่าเป็นข้อสอบจริงหรือคัดลอกข้อสอบเก่า หากเพิ่มข้อสอบจากแหล่งจริง ต้องใส่ URL/ปี/หมายเหตุแหล่งที่มา ตรวจเฉลย และผ่านการตรวจทานก่อนตั้ง `source_type='official_verified'` และ `review_status='approved'`.
+
+
+### Exam bank topic accuracy and Physics expansion
+
+- Apply migrations 019, 020, and 021 after migrations 001–018.
+- The quiz and mock-exam API now rechecks subject, topic, level, grade, difficulty, and exam track against every returned row; selecting Science → Physics cannot include Biology, Chemistry, or Earth & Space.
+- Migration 021 adds 50 original Physics practice questions for the general practice track, across mechanics, energy, waves, optics, electricity, magnetism, and heat.
+- Ambiguous legacy rows are moved to the “other / needs review” bucket rather than being guessed into Physics.
+- All generated practice questions are labeled as generated practice, not official past-paper questions.
