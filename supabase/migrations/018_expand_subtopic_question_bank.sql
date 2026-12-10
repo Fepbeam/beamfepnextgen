@@ -28,7 +28,7 @@ set topic = case
   when subject='iq' and q ilike any(array['%ลำดับ%','%อนุกรม%','%รูปแบบตัวเลข%','%จำนวนถัดไป%','%sequence%']) then 'patterns'
   when subject='iq' and q ilike any(array['%ตรรก%','%เหตุผล%','%เงื่อนไข%','%ข้อสรุป%','%logic%']) then 'logic'
   when subject='iq' and q ilike any(array['%ลูกบาศก์%','%มิติสัมพันธ์%','%ภาพหมุน%','%ด้านซ้าย%','%ด้านขวา%','%มองจากด้าน%','%พับกระดาษ%']) then 'spatial'
-  else 'other'
+  else topic
 end
 where subject in ('math','science','english','thai','social','iq');
 
