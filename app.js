@@ -977,7 +977,15 @@
     updateQuizAvailability();
   }));
   $('quizCount').addEventListener('change',updateQuizAvailability);
-  $('quizExamTrack').addEventListener('change',updateQuizAvailability);
+  $('quizExamTrack').addEventListener('change',()=>{
+    const track=$('quizExamTrack').value;
+    const preferred=track==='university'?'university':track==='posn'||track==='highschool'?'secondary':$('quizLevel').value;
+    if(preferred!==$('quizLevel').value){
+      $('quizLevel').value=preferred;
+      document.querySelectorAll('#quizLevelOptions [data-level]').forEach(b=>{const active=b.dataset.level===preferred;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+    }
+    updateQuizAvailability();
+  });
 
   function showQuizQuestion(){
     const q=quizSet[quizIndex];
@@ -985,7 +993,7 @@
     $('quizSubjectLabel').textContent=`${subjectNames[q.subject]} · ${difficultyNames[q.difficulty]}`;
     $('quizProgressFill').style.width=`${(quizIndex/quizSet.length)*100}%`;
     $('quizQuestionArea').replaceChildren();
-    const top=document.createElement('div');top.className='small muted';top.textContent=`${levelNames[q.level]} · ${subjectNames[q.subject]} · ${difficultyNames[q.difficulty]} · ${examTrackNames[$('quizExamTrack').value]}`;top.style.marginTop='15px';
+    const top=document.createElement('div');top.className='small muted';top.textContent=`${levelNames[q.level]||levelNames[$('quizLevel').value]} · ${subjectNames[q.subject]} · ${difficultyNames[q.difficulty]} · ${examTrackNames[$('quizExamTrack').value]} · ${q.examSource||'Solomon practice'}`;top.style.marginTop='15px';
     const h=document.createElement('h3');h.textContent=q.q;h.style.margin='8px 0 13px';h.style.lineHeight='1.7';
     $('quizQuestionArea').append(top,h);
     q.opts.forEach((opt,i)=>{
