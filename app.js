@@ -926,13 +926,32 @@
     return questionBank.filter(q=>q.level===level&&(subject==='all'||q.subject===subject)&&(difficulty==='all'||q.difficulty===difficulty));
   }
   updateGameAvailability();
-  function updateQuizAvailability(){
-    const count=availableQuizQuestions().length;
-    $('quizAvailable').textContent=`${count} ข้อ`;
-    const selected=$('quizCount').value;
-    $('quizAvailabilityNote').textContent=count===0?'ยังไม่มีโจทย์ในตัวเลือกนี้ ลองเปลี่ยนระดับความยากหรือวิชา':`มีโจทย์ ${count} ข้อ · เริ่มฝึกได้สูงสุด ${Math.min(count,Number(selected))} ข้อต่อชุด`;
-    $('quizStart').disabled=count===0;
-    $('quizStart').style.opacity=count===0?'.55':'1';
+  let quizAvailabilityRequest=0;
+  const examTrackNames={general:'ฝึกทั่วไป',highschool:'สอบเข้า ม.ปลาย',posn:'สอวน. / โอลิมปิกวิชาการ',university:'สอบเข้ามหาวิทยาลัย'};
+  async function updateQuizAvailability(){
+    const request=++quizAvailabilityRequest;
+    const level=$('quizLevel').value,subject=$('quizSubject').value,difficulty=$('quizDifficulty').value,examTrack=$('quizExamTrack').value;
+    const selected=Number($('quizCount').value);
+    $('quizAvailable').textContent='กำลังนับ…';
+    $('quizAvailabilityNote').textContent='กำลังตรวจจำนวนโจทย์ในคลังข้อสอบออนไลน์';
+    $('quizStart').disabled=true;
+    try{
+      if(!currentUser)throw new Error('LOGIN_REQUIRED');
+      const result=await apiRequest('/api/game/pool',{method:'POST',body:{level,subject,difficulty,mode:'quiz',examTrack}});
+      if(request!==quizAvailabilityRequest)return;
+      const count=Number(result.count||0);
+      $('quizAvailable').textContent=`${count} ข้อ`;
+      $('quizAvailabilityNote').textContent=count===0?'ยังไม่มีโจทย์ในชุดนี้ · ลองเปลี่ยนระดับ วิชา หรือสนามสอบ':`มีโจทย์ ${count} ข้อ · เริ่มทำได้สูงสุด ${Math.min(count,selected)} ข้อต่อชุด · รางวัลเพิ่มตามความยาก`;
+      $('quizStart').disabled=count===0;
+      $('quizStart').style.opacity=count===0?'.55':'1';
+    }catch(error){
+      if(request!==quizAvailabilityRequest)return;
+      const count=examTrack==='general'?availableQuizQuestions().length:0;
+      $('quizAvailable').textContent=examTrack==='general'?`${count} ข้อ`:'—';
+      $('quizAvailabilityNote').textContent=error.message==='LOGIN_REQUIRED'?'เข้าสู่ระบบเพื่อดูจำนวนข้อสอบและรับรางวัล':examTrack==='general'?`มีโจทย์ฝึกทั่วไป ${count} ข้อ · เข้าสู่ระบบเพื่อเริ่มทำ`:'เชื่อมต่อคลังข้อสอบไม่ได้ · ตรวจสอบการ Deploy solomon-api และ Migration 009';
+      $('quizStart').disabled=true;
+      $('quizStart').style.opacity='.55';
+    }
   }
   document.querySelectorAll('#quizLevelOptions [data-level]').forEach(btn=>btn.addEventListener('click',()=>{
     $('quizLevel').value=btn.dataset.level;
@@ -950,6 +969,7 @@
     updateQuizAvailability();
   }));
   $('quizCount').addEventListener('change',updateQuizAvailability);
+  $('quizExamTrack').addEventListener('change',updateQuizAvailability);
 
   function showQuizQuestion(){
     const q=quizSet[quizIndex];
@@ -957,7 +977,7 @@
     $('quizSubjectLabel').textContent=`${subjectNames[q.subject]} · ${difficultyNames[q.difficulty]}`;
     $('quizProgressFill').style.width=`${(quizIndex/quizSet.length)*100}%`;
     $('quizQuestionArea').replaceChildren();
-    const top=document.createElement('div');top.className='small muted';top.textContent=`${levelNames[q.level]} · ${subjectNames[q.subject]}`;top.style.marginTop='15px';
+    const top=document.createElement('div');top.className='small muted';top.textContent=`${levelNames[q.level]} · ${subjectNames[q.subject]} · ${difficultyNames[q.difficulty]} · ${examTrackNames[$('quizExamTrack').value]}`;top.style.marginTop='15px';
     const h=document.createElement('h3');h.textContent=q.q;h.style.margin='8px 0 13px';h.style.lineHeight='1.7';
     $('quizQuestionArea').append(top,h);
     q.opts.forEach((opt,i)=>{
@@ -971,14 +991,14 @@
   $('quizStart').addEventListener('click',async()=>{
     if(!currentUser){showAuthMode('login');$('authMessage').textContent='เข้าสู่ระบบก่อนเพื่อรับ EXP และบันทึกผลแบบทดสอบ';$('authModal').showModal();return;}
     const requested=Number($('quizCount').value);
-    const selection={level:$('quizLevel').value,subject:$('quizSubject').value,difficulty:$('quizDifficulty').value,count:requested,mode:'quiz'};
-    $('quizStart').disabled=true;$('quizFeedback').textContent='กำลังเตรียมแบบทดสอบจากเซิร์ฟเวอร์…';
+    const selection={level:$('quizLevel').value,subject:$('quizSubject').value,difficulty:$('quizDifficulty').value,count:requested,mode:'quiz',examTrack:$('quizExamTrack').value};
+    $('quizStart').disabled=true;$('quizFeedback').textContent='กำลังเตรียมข้อสอบ '+examTrackNames[selection.examTrack]+' จากคลังออนไลน์…';
     try{
       const result=await apiRequest('/api/game/start',{method:'POST',body:selection});
       quizRoundId=result.roundId;quizSet=result.questions;quizIndex=0;quizScore=0;quizResults=[];quizWaiting=false;
-      showQuizQuestion();$('quizSubjectLabel').textContent=levelNames[selection.level]+' · '+subjectNames[selection.subject];
+      showQuizQuestion();$('quizSubjectLabel').textContent=examTrackNames[selection.examTrack]+' · '+levelNames[selection.level]+' · '+subjectNames[selection.subject];
       if(quizSet.length<requested)$('quizFeedback').textContent='ชุดนี้มีโจทย์ '+quizSet.length+' ข้อ จะแสดงทั้งหมดที่มีในขณะนี้';
-    }catch(error){$('quizFeedback').textContent=error.message||'เริ่มแบบทดสอบไม่สำเร็จ';}
+    }catch(error){$('quizFeedback').textContent=(error.message||'เริ่มทำข้อสอบไม่สำเร็จ')+(error.payload?.hint?' · '+error.payload.hint:'')+(error.status===404?' · กรุณารัน Migration 009 และตรวจว่ามีโจทย์ในสนามสอบนี้':'');}
     finally{$('quizStart').disabled=false;updateQuizAvailability();}
   });
   $('quizNext').addEventListener('click',async()=>{
@@ -1011,7 +1031,7 @@
       if(final.xpEarned||final.coinsEarned)showRewardToast({xp:final.xpEarned||0,coins:final.coinsEarned||0,message:final.won?'🏆 ทำแบบทดสอบครบ รับโบนัสพิเศษ!':'🎉 รับโบนัสจบแบบทดสอบแล้ว'});
       quizRoundId=null;data.quizRuns++;data.quizCorrect+=quizScore;checkBadges();
       const level=$('quizLevel').value,subject=$('quizSubject').value,difficulty=$('quizDifficulty').value;
-      logActivity('quiz','ทำแบบทดสอบ',quizScore+'/'+quizSet.length+' คะแนน · '+levelNames[level]+' · '+subjectNames[subject]+' · '+difficultyNames[difficulty]);
+      logActivity('quiz','ทำข้อสอบ '+examTrackNames[$('quizExamTrack').value],quizScore+'/'+quizSet.length+' คะแนน · '+levelNames[level]+' · '+subjectNames[subject]+' · '+difficultyNames[difficulty]);
       saveUserData();$('quizProgress').textContent='สรุปผล';$('quizProgressFill').style.width='100%';$('quizSubjectLabel').textContent='ทำครบแล้ว';
       const area=$('quizQuestionArea');area.replaceChildren();
       const result=document.createElement('div');result.className='quiz-placeholder';
@@ -1026,7 +1046,7 @@
         const answer=document.createElement('p');answer.className='small muted';answer.style.marginTop='6px';answer.textContent='คำตอบ: '+item.correctAnswer+' · '+item.explanation;
         card.append(qText,answer);area.appendChild(card);
       });
-      $('quizFeedback').textContent='ผลการฝึกและรางวัลบันทึกบนเซิร์ฟเวอร์แล้ว';$('quizNext').classList.add('hidden');
+      $('quizFeedback').textContent='ผลข้อสอบและรางวัลบันทึกบนเซิร์ฟเวอร์แล้ว · ความยากสูงได้รับโบนัสมากขึ้น';$('quizNext').classList.add('hidden');
       await refreshDailyPanel();renderLeaderboard();
     }catch(error){$('quizFeedback').textContent=error.message||'บันทึกผลแบบทดสอบไม่สำเร็จ กรุณาลองอีกครั้ง';}
     finally{quizBusy=false;$('quizNext').disabled=false;}
