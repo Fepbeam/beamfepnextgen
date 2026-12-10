@@ -60,7 +60,7 @@ const checks = [
   ['Question bank adds 480 questions across six subjects and four tracks', (mockMigration.match(/\('mock-/g)||[]).length===120 && (extraQuestions.match(/\('mock-/g)||[]).length===120 && (moreQuestions.match(/\('mock-/g)||[]).length===240],
   ['Mock exam resumes after refresh and can print certificates', app.includes('resumeMockExam') && app.includes('solomon_mock_attempt') && app.includes('window.print()')],
   ['No service-role key is exposed in frontend config', !/(?:service_role|sb_secret_)\s*[:=]/i.test(config)],
-  ['Every subject exposes an explicit unclassified topic rather than mislabeling unknown questions', app.includes("other','หัวข้ออื่น / ยังไม่จัดหมวด") && edge.includes('topicsBySubject')],
+  ['Topic taxonomy remains server-side while exam UI has no subtopic selector', !html.includes('id="mockTopic"') && !html.includes('id="quizTopic"') && edge.includes('topicsBySubject')],
   ['Quiz and mock exam support larger practice sets', html.includes('value="50">50 ข้อ') && html.includes('value="100">100 ข้อ') && edge.includes('[5,10,15,20,30,50]') && edge.includes('[10,20,30,50,100]')],
   ['Mock exam subject filter has one change handler and does not force 10 questions', (app.match(/\$\("mockSubject"\)\.addEventListener\("change"/g)||[]).length===1 && !app.includes('Number(option.value)>10')],
   ['Server rejects invalid subject-topic and grade-level combinations', edge.includes('selectionIsValid') && edge.includes('topicsBySubject') && edge.includes('gradesByLevel')],
