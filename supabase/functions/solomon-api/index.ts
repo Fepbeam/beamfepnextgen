@@ -167,7 +167,7 @@ Deno.serve(async req=>{
    if(insertError)throw insertError;
    return json({attemptId:attempt.id,startedAt:attempt.started_at,endsAt:attempt.ends_at,total:attempt.question_count,passPercent:attempt.pass_percent,examTrack,questions:snapshot.map((q:any)=>({id:q.id,q:q.q,opts:q.opts,subject:q.subject,difficulty:q.difficulty}))},201);
   }
-  const mockMatch=path.match(/^\\/api\\/mock\\/([0-9a-f-]+)(?:\\/(submit))?$/i);
+  const mockMatch=path.match(/^\/api\/mock\/([0-9a-f-]+)(?:\/(submit))?$/i);
   if(mockMatch&&req.method==="GET"&&!mockMatch[2]){
    const {data:attempt,error}=await admin.from("mock_exam_attempts").select("*").eq("id",mockMatch[1]).eq("user_id",user!.id).single();
    if(error||!attempt)return fail("ไม่พบข้อสอบจำลองนี้",404);
@@ -201,7 +201,7 @@ Deno.serve(async req=>{
    reward={xpEarned:rewardData?.xpEarned||0,coinsEarned:rewardData?.coinsEarned||0};
    return json({attemptId:attempt.id,correct,total:snapshot.length,scorePercent:score,passPercent:attempt.pass_percent,passed,certificateCode,submittedAt,details,reward});
   }
-  const certificateMatch=path.match(/^\\/api\\/certificates\\/([A-Z0-9-]+)$/i);
+  const certificateMatch=path.match(/^\/api\/certificates\/([A-Z0-9-]+)$/i);
   if(certificateMatch&&req.method==="GET"){
    const {data:cert,error}=await admin.from("mock_exam_attempts").select("certificate_code,exam_track,level,question_count,correct_count,score_percent,pass_percent,submitted_at,passed,profiles(display_name)").eq("certificate_code",certificateMatch[1]).eq("passed",true).single();
    if(error||!cert)return fail("ไม่พบใบประกาศหรือรหัสไม่ถูกต้อง",404);
