@@ -271,7 +271,7 @@
         <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:15px">
           <label class="small">สนามสอบ<select class="field" id="mockTrack"><option value="highschool">สอบเข้า ม.ปลาย</option><option value="posn">สอวน. / โอลิมปิกวิชาการ</option><option value="university">สอบเข้ามหาวิทยาลัย</option><option value="general">ฝึกทั่วไป</option></select></label>
           <label class="small">ระดับการเรียน<select class="field" id="mockLevel"><option value="primary">ประถมศึกษา</option><option value="secondary" selected>มัธยมศึกษา</option><option value="university">มหาวิทยาลัย</option></select></label>
-          <label class="small">หมวดวิชา<select class="field" id="mockSubject"><option value="all">รวมทุกวิชา</option><option value="math">คณิตศาสตร์</option><option value="science">วิทยาศาสตร์</option><option value="english">ภาษาอังกฤษ</option><option value="thai">ภาษาไทย</option><option value="social">สังคมศึกษา</option><option value="iq">เชาวน์ปัญญา (IQ)</option></select></label>
+          <label class="small">หมวดวิชา<select class="field" id="mockSubject"><option value="math" selected>คณิตศาสตร์</option><option value="science">วิทยาศาสตร์</option><option value="english">ภาษาอังกฤษ</option><option value="thai">ภาษาไทย</option><option value="social">สังคมศึกษา</option><option value="iq">เชาวน์ปัญญา (IQ)</option></select></label>
           <label class="small">ระดับชั้น / ปี<select class="field" id="mockGrade"><option value="all">ทุกชั้นปี</option></select></label>
           <label class="small">ความยาก<select class="field" id="mockDifficulty"><option value="all">ทุกระดับ</option><option value="easy">พื้นฐาน</option><option value="medium">ปานกลาง</option><option value="hard">ท้าทาย</option></select></label>
           <label class="small">จำนวนข้อ<select class="field" id="mockCount"><option value="10">10 ข้อ</option><option value="20">20 ข้อ</option><option value="30" selected>30 ข้อ</option><option value="50">50 ข้อ</option><option value="100">100 ข้อ</option></select></label>
@@ -308,7 +308,6 @@
           <div class="quiz-step">
             <div class="quiz-step-title"><span class="quiz-step-no">2</span> อยากฝึกวิชาอะไร?</div>
             <div class="quiz-subject-grid" id="quizSubjectCards">
-              <button type="button" class="quiz-subject-card" data-subject="all" aria-pressed="false"><span class="quiz-subject-icon">🧠</span><strong>รวมวิชา</strong><small>หลากหลายหัวข้อ</small></button>
               <button type="button" class="quiz-subject-card active" data-subject="math" aria-pressed="true"><span class="quiz-subject-icon">➗</span><strong>คณิตศาสตร์</strong><small>ตัวเลขและตรรกะ</small></button>
               <button type="button" class="quiz-subject-card" data-subject="science" aria-pressed="false"><span class="quiz-subject-icon">🔬</span><strong>วิทยาศาสตร์</strong><small>ธรรมชาติและการทดลอง</small></button>
               <button type="button" class="quiz-subject-card" data-subject="english" aria-pressed="false"><span class="quiz-subject-icon">🔤</span><strong>ภาษาอังกฤษ</strong><small>คำศัพท์และไวยากรณ์</small></button>
@@ -316,7 +315,7 @@
               <button type="button" class="quiz-subject-card" data-subject="social" aria-pressed="false"><span class="quiz-subject-icon">🌏</span><strong>สังคมศึกษา</strong><small>สังคมและรอบตัว</small></button>
               <button type="button" class="quiz-subject-card" data-subject="iq" aria-pressed="false"><span class="quiz-subject-icon">🧩</span><strong>เชาวน์ปัญญา (IQ)</strong><small>รูปแบบและเหตุผล</small></button>
             </div>
-            <select class="field hidden" id="quizSubject" aria-hidden="true" tabindex="-1"><option value="all">รวมทุกวิชา</option><option value="math" selected>คณิตศาสตร์</option><option value="science">วิทยาศาสตร์</option><option value="english">ภาษาอังกฤษ</option><option value="thai">ภาษาไทย</option><option value="social">สังคมศึกษา</option><option value="iq">เชาวน์ปัญญา (IQ)</option></select>
+            <select class="field hidden" id="quizSubject" aria-hidden="true" tabindex="-1"><option value="math" selected>คณิตศาสตร์</option><option value="science">วิทยาศาสตร์</option><option value="english">ภาษาอังกฤษ</option><option value="thai">ภาษาไทย</option><option value="social">สังคมศึกษา</option><option value="iq">เชาวน์ปัญญา (IQ)</option></select>
           </div>
           <div class="quiz-step">
             <div class="quiz-step-title"><span class="quiz-step-no">3</span> เลือกระดับชั้น / ปี</div>
