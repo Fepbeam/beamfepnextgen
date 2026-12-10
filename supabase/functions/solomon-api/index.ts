@@ -173,7 +173,7 @@ Deno.serve(async req=>{
    if(error||!attempt)return fail("ไม่พบข้อสอบจำลองนี้",404);
    if(attempt.submitted_at)return json({completed:true,score:attempt.score_percent,passed:attempt.passed,certificateCode:attempt.certificate_code,submittedAt:attempt.submitted_at});
    const snapshot=attempt.question_snapshot as any[];
-   return json({completed:false,attemptId:attempt.id,startedAt:attempt.started_at,endsAt:attempt.ends_at,total:attempt.question_count,passPercent:attempt.pass_percent,questions:snapshot.map((q:any)=>({id:q.id,q:q.q,opts:q.opts,subject:q.subject,difficulty:q.difficulty}))});
+   return json({completed:false,attemptId:attempt.id,examTrack:attempt.exam_track,level:attempt.level,subject:attempt.subject,startedAt:attempt.started_at,endsAt:attempt.ends_at,total:attempt.question_count,passPercent:attempt.pass_percent,questions:snapshot.map((q:any)=>({id:q.id,q:q.q,opts:q.opts,subject:q.subject,difficulty:q.difficulty}))});
   }
   if(mockMatch&&req.method==="POST"&&mockMatch[2]==="submit"){
    const body=await req.json();
@@ -199,7 +199,7 @@ Deno.serve(async req=>{
    const {data:rewardData,error:rewardError}=await admin.rpc("apply_solomon_reward",{p_user_id:user!.id,p_event_key:"mock-exam:"+attempt.id,p_event_type:"mock_exam_completed",p_xp:xpEarned,p_coins:coinsEarned,p_activity_type:"quiz_completed",p_amount:correct});
    if(rewardError)throw rewardError;
    reward={xpEarned:rewardData?.xpEarned||0,coinsEarned:rewardData?.coinsEarned||0};
-   return json({attemptId:attempt.id,correct,total:snapshot.length,scorePercent:score,passPercent:attempt.pass_percent,passed,certificateCode,submittedAt,details,reward});
+   return json({attemptId:attempt.id,examTrack:attempt.exam_track,level:attempt.level,subject:attempt.subject,correct,total:snapshot.length,scorePercent:score,passPercent:attempt.pass_percent,passed,certificateCode,submittedAt,details,reward});
   }
   const certificateMatch=path.match(/^\/api\/certificates\/([A-Z0-9-]+)$/i);
   if(certificateMatch&&req.method==="GET"){
