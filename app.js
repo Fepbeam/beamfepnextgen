@@ -1067,6 +1067,121 @@
     }catch(error){$('quizFeedback').textContent=error.message||'บันทึกผลแบบทดสอบไม่สำเร็จ กรุณาลองอีกครั้ง';}
     finally{quizBusy=false;$('quizNext').disabled=false;}
   });
+  // ---------- Timed Mock Exam ----------
+  let activeMockExam=null,mockTimerHandle=null,mockSubmitting=false;
+  const mockTrackLabels={general:"ฝึกทั่วไป",highschool:"สอบเข้า ม.ปลาย",posn:"สอวน. / โอลิมปิกวิชาการ",university:"สอบเข้ามหาวิทยาลัย"};
+  const mockSubjectLabels={all:"รวมทุกวิชา",math:"คณิตศาสตร์",science:"วิทยาศาสตร์",english:"ภาษาอังกฤษ",thai:"ภาษาไทย",social:"สังคมศึกษา",iq:"เชาวน์ปัญญา"};
+  function formatMockTime(seconds){
+    const s=Math.max(0,Math.floor(seconds));
+    return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+  }
+  function updateMockTimer(){
+    if(!activeMockExam)return;
+    const remaining=Math.max(0,Math.ceil((new Date(activeMockExam.endsAt).getTime()-Date.now())/1000));
+    $("mockTimer").textContent=formatMockTime(remaining);
+    $("mockTimer").style.color=remaining<=300?"#b45309":"#173b48";
+    if(remaining<=0){$("mockFeedback").textContent="หมดเวลาสอบแล้ว กำลังส่งคำตอบอัตโนมัติ…";submitMockExam(true);}
+  }
+  function renderMockQuestions(questions){
+    const list=$("mockQuestionList");list.replaceChildren();
+    questions.forEach((q,index)=>{
+      const card=document.createElement("article");card.className="card white";card.style.padding="15px";card.style.border="1px solid #e0e9e8";card.style.borderRadius="14px";
+      const meta=document.createElement("p");meta.className="small muted";meta.textContent="ข้อ "+(index+1)+" · "+(mockSubjectLabels[q.subject]||q.subject)+" · "+({easy:"พื้นฐาน",medium:"ปานกลาง",hard:"ท้าทาย"}[q.difficulty]||"");
+      const title=document.createElement("h4");title.textContent=q.q;title.style.lineHeight="1.7";title.style.margin="6px 0 10px";
+      card.append(meta,title);
+      q.opts.forEach((option,choiceIndex)=>{
+        const label=document.createElement("label");label.className="question-option";label.style.marginTop="7px";
+        const input=document.createElement("input");input.type="radio";input.name="mock_"+q.id;input.value=String(choiceIndex);
+        const span=document.createElement("span");span.textContent=option;label.append(input,span);card.append(label);
+      });
+      list.append(card);
+    });
+    list.addEventListener("change",()=>{
+      if(!activeMockExam)return;
+      const answered=list.querySelectorAll('input[type="radio"]:checked').length;
+      $("mockProgressFill").style.width=(answered/activeMockExam.questions.length*100)+"%";
+      $("mockFeedback").textContent="ตอบแล้ว "+answered+" / "+activeMockExam.questions.length+" ข้อ · สามารถกลับมาแก้คำตอบก่อนส่งได้";
+    },{once:true});
+    list.onchange=()=>{
+      if(!activeMockExam)return;
+      const answered=list.querySelectorAll('input[type="radio"]:checked').length;
+      $("mockProgressFill").style.width=(answered/activeMockExam.questions.length*100)+"%";
+      $("mockFeedback").textContent="ตอบแล้ว "+answered+" / "+activeMockExam.questions.length+" ข้อ · สามารถกลับมาแก้คำตอบก่อนส่งได้";
+    };
+  }
+  async function startMockExam(){
+    if(!currentUser){showAuthMode("login");$("authMessage").textContent="เข้าสู่ระบบก่อนเริ่มสนามสอบจำลอง";$("authModal").showModal();return;}
+    $("mockStart").disabled=true;$("mockStatus").textContent="กำลังจัดชุดข้อสอบและเริ่มจับเวลา…";
+    try{
+      const body={examTrack:$("mockTrack").value,level:$("mockLevel").value,subject:$("mockSubject").value,count:Number($("mockCount").value),durationMinutes:Number($("mockDuration").value),passPercent:Number($("mockPass").value)};
+      const result=await apiRequest("/api/mock/start",{method:"POST",body});
+      activeMockExam={id:result.attemptId,endsAt:result.endsAt,questions:result.questions,total:result.total,passPercent:result.passPercent,examTrack:result.examTrack,startedAt:result.startedAt};
+      $("mockExamPanel").classList.add("hidden");$("mockResult").classList.add("hidden");$("mockExamWorkspace").classList.remove("hidden");
+      $("mockTitle").textContent="สนามสอบจำลอง · "+mockTrackLabels[result.examTrack];
+      $("mockMeta").textContent=result.total+" ข้อ · คะแนนเต็ม 100 · เกณฑ์ผ่าน "+result.passPercent+"% · เริ่ม "+new Date(result.startedAt).toLocaleString("th-TH");
+      $("mockSubmit").disabled=false;$("mockSubmit").textContent="ส่งกระดาษคำตอบ";$("mockFeedback").textContent="ทำข้อสอบให้ครบก่อนหมดเวลา ระบบจะส่งอัตโนมัติเมื่อเวลาหมด";
+      renderMockQuestions(result.questions);updateMockTimer();
+      if(mockTimerHandle)clearInterval(mockTimerHandle);
+      mockTimerHandle=setInterval(updateMockTimer,1000);
+      $("mockExamWorkspace").scrollIntoView({behavior:"smooth",block:"start"});
+    }catch(error){
+      $("mockStatus").textContent=(error.message||"เริ่มข้อสอบไม่สำเร็จ")+(error.payload?.available!==undefined?" · มีโจทย์ "+error.payload.available+" ข้อ":"")+(error.payload?.hint?" · "+error.payload.hint:"");
+    }finally{$("mockStart").disabled=false;}
+  }
+  async function submitMockExam(auto=false){
+    if(!activeMockExam||mockSubmitting)return;
+    mockSubmitting=true;$("mockSubmit").disabled=true;$("mockFeedback").textContent=auto?"หมดเวลา · กำลังตรวจข้อสอบ…":"กำลังส่งคำตอบและตรวจคะแนน…";
+    const answers=activeMockExam.questions.map(q=>{
+      const selected=document.querySelector('input[name="mock_'+q.id+'"]:checked');
+      return {questionId:q.id,choiceIndex:selected?Number(selected.value):-1};
+    });
+    try{
+      const result=await apiRequest("/api/mock/"+encodeURIComponent(activeMockExam.id)+"/submit",{method:"POST",body:{answers}});
+      if(mockTimerHandle)clearInterval(mockTimerHandle);mockTimerHandle=null;
+      activeMockExam=null;
+      $("mockExamWorkspace").classList.add("hidden");$("mockResult").classList.remove("hidden");$("mockExamPanel").classList.remove("hidden");
+      const box=$("mockResult");box.replaceChildren();
+      const heading=document.createElement("p");heading.className="eyebrow";heading.textContent="MOCK EXAM RESULT";
+      const title=document.createElement("h3");title.textContent=result.passed?"🏆 ยินดีด้วย คุณสอบผ่าน!":"📘 สรุปผลการสอบ";
+      const score=document.createElement("div");score.style.cssText="font-size:42px;font-weight:800;margin:10px 0;color:#145d7a";score.textContent=result.scorePercent+" / 100 คะแนน";
+      const details=document.createElement("p");details.textContent="ตอบถูก "+result.correct+" จาก "+result.total+" ข้อ · เกณฑ์ผ่าน "+result.passPercent+"% · "+(result.passed?"ผ่านเกณฑ์":"ยังไม่ผ่านเกณฑ์");
+      const reward=document.createElement("p");reward.className="small muted";reward.textContent="รางวัลจากการสอบ: +"+(result.reward?.xpEarned||0)+" EXP · +"+(result.reward?.coinsEarned||0)+" เหรียญ";
+      box.append(heading,title,score,details,reward);
+      if(result.passed&&result.certificateCode){
+        const cert=document.createElement("div");cert.id="mockCertificate";cert.style.cssText="margin:22px auto;padding:32px;text-align:center;max-width:850px;border:5px double #c69b2d;border-radius:8px;background:linear-gradient(135deg,#fffdf2,#f2faff)";
+        const brand=document.createElement("p");brand.style.cssText="font-size:14px;letter-spacing:3px;color:#8a6a18;font-weight:700";brand.textContent="SOLOMON · CERTIFICATE OF ACHIEVEMENT";
+        const certTitle=document.createElement("h2");certTitle.style.cssText="font-size:30px;margin:20px 0;color:#173b48";certTitle.textContent="ประกาศนียบัตร";
+        const name=document.createElement("h3");name.style.cssText="font-size:25px;margin:14px 0";name.textContent=currentUser?.name||currentUser?.email||"ผู้เข้าสอบ";
+        const body=document.createElement("p");body.style.cssText="line-height:2";body.textContent="ได้รับประกาศนียบัตรฉบับนี้เพื่อรับรองว่าสอบผ่านสนามสอบ "+mockTrackLabels[$("mockTrack").value]+" ด้วยคะแนน "+result.scorePercent+" จาก 100 คะแนน ซึ่งผ่านเกณฑ์ "+result.passPercent+"%";
+        const date=document.createElement("p");date.className="small muted";date.textContent="ออกให้ ณ วันที่ "+new Date(result.submittedAt).toLocaleDateString("th-TH",{year:"numeric",month:"long",day:"numeric"});
+        const code=document.createElement("p");code.style.cssText="font-size:13px;font-weight:700;letter-spacing:1px;margin-top:18px";code.textContent="รหัสใบประกาศ: "+result.certificateCode;
+        const verify=document.createElement("p");verify.style.cssText="font-size:11px;color:#52666d";verify.textContent="ตรวจสอบใบประกาศได้ที่ "+apiUrl("/api/certificates/"+result.certificateCode);
+        cert.append(brand,certTitle,document.createElement("hr"),name,body,date,code,verify);box.append(cert);
+        const print=document.createElement("button");print.className="primary-btn";print.type="button";print.textContent="🖨️ พิมพ์ / บันทึกใบประกาศเป็น PDF";print.addEventListener("click",()=>window.print());box.append(print);
+      }
+      const review=document.createElement("details");review.style.marginTop="18px";
+      const summary=document.createElement("summary");summary.textContent="ดูเฉลยและผลรายข้อ";review.append(summary);
+      result.details.forEach((d,i)=>{
+        const q=activeMockExam?.questions?.find(x=>x.id===d.questionId);
+        const line=document.createElement("p");line.className="small";line.style.marginTop="8px";line.textContent=(i+1)+". "+(d.correct?"✓ ถูก":"✕ ผิด")+" · คำตอบที่ถูก: "+d.correctAnswer+" · "+d.explanation;review.append(line);
+      });
+      box.append(review);
+      $("mockStatus").textContent=result.passed?"สอบผ่านแล้ว · ใบประกาศออกให้เรียบร้อย":"สอบเสร็จแล้ว · ลองฝึกและเข้าสอบใหม่ได้";
+      if(result.reward?.xpEarned||result.reward?.coinsEarned)showRewardToast({xp:result.reward.xpEarned||0,coins:result.reward.coinsEarned||0,message:"🏅 สรุปผลสนามสอบจำลองแล้ว"});
+      await refreshDailyPanel();renderLeaderboard();
+      box.scrollIntoView({behavior:"smooth",block:"start"});
+    }catch(error){
+      $("mockFeedback").textContent=(error.message||"ส่งข้อสอบไม่สำเร็จ")+". กรุณาตรวจการเชื่อมต่อแล้วลองส่งอีกครั้ง";
+      $("mockSubmit").disabled=false;
+    }finally{mockSubmitting=false;}
+  }
+  $("mockStart").addEventListener("click",startMockExam);
+  $("mockSubmit").addEventListener("click",()=>submitMockExam(false));
+  $("mockTrack").addEventListener("change",()=>{
+    const track=$("mockTrack").value;
+    $("mockLevel").value=track==="general"?"primary":track==="university"?"university":"secondary";
+  });
+
   updateQuizAvailability();
 
   // ---------- Shared server accounts (same account works across devices) ----------
