@@ -7,10 +7,13 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const config = fs.readFileSync(path.join(root, 'config.js'), 'utf8');
 const edge = fs.readFileSync(path.join(root, 'supabase/functions/solomon-api/index.ts'), 'utf8');
+const leaderboard = fs.readFileSync(path.join(root, 'supabase/functions/solomon-leaderboard/index.ts'), 'utf8');
+const mockMigration = fs.readFileSync(path.join(root, 'supabase/migrations/010_mock_exams_and_question_bank.sql'), 'utf8');
+const extraQuestions = fs.readFileSync(path.join(root, 'supabase/migrations/011_expand_question_bank.sql'), 'utf8');
 const migration = fs.readFileSync(path.join(root, 'supabase/migrations/004_leaderboard_rpc.sql'), 'utf8');
 const gamification = fs.readFileSync(path.join(root, 'supabase/migrations/005_daily_gamification.sql'), 'utf8');
 const checks = [
-  ['HTML loads current config before app script', html.indexOf('config.js?v=5.5.1') >= 0 && html.indexOf('config.js?v=5.5.1') < html.indexOf('app.js?v=5.5.1')],
+  ['HTML loads config before app script', html.indexOf('config.js?v=') >= 0 && html.indexOf('config.js?v=') < html.indexOf('app.js?v=')],
   ['Today dashboard has daily check-in and quest panel', html.includes('id="claimDailyCheckin"') && html.includes('id="dailyQuestList"')],
   ['Focus and Calm camera controls exist', /<input[^>]*id="calmVolume"[^>]*value="80"/.test(html) && html.includes('id="cameraConsentModal"') && html.includes('id="cameraCaptureModal"')],
   ['Tools navigation and page are removed', !html.includes('id="tab-tools"') && !html.includes('id="page-tools"') && !app.includes('Original mindful digital tools')],
@@ -18,8 +21,8 @@ const checks = [
   ['Camera stream is stopped during cleanup', app.includes('function stopMoodCamera()') && app.includes('stopMoodCamera();if(calmTimer)')],
   ['Registration and login fields exist', /id="authName"/.test(html) && /id="authEmail"/.test(html) && /id="authPassword"/.test(html)],
   ['Password confirmation exists', /id="authPasswordConfirm"/.test(html)],
-  ['Frontend calls Supabase register and login endpoints', app.includes("'/api/auth/register'") && app.includes("'/api/auth/login'")],
-  ['Access token is stored in sessionStorage', app.includes('sessionStorage.setItem(AUTH_TOKEN_KEY, result.token)')],
+  ['Frontend calls Supabase register and login endpoints', app.includes("'/auth/v1/signup'") && app.includes("'/auth/v1/token?grant_type=password'") && app.includes('supabaseAuthRequest(authMode,body)')],
+  ['Access token is stored in sessionStorage', app.includes('sessionStorage.setItem(AUTH_TOKEN_KEY,result.token)')],
   ['Bearer token is sent to Edge Function', app.includes('headers.Authorization = `Bearer ${token}`')],
   ['Registration does not wait for email confirmation', !app.includes('result.requiresEmailConfirmation')],
   ['Daily check-in and quest claims use authenticated APIs', app.includes("apiRequest('/api/checkin'") && app.includes("'/api/daily'") && app.includes('/api/quests/')],
@@ -27,14 +30,18 @@ const checks = [
   ['Quiz questions are checked by the server', app.includes("mode:'quiz'") && app.includes("'/answer'") && app.includes("'/finish'") && edge.includes('r.game_type==="quiz"')],
   ['Star Game pays XP and coins', app.includes('result.xpEarned') && edge.includes('apply_solomon_reward')],
   ['Audio defaults to 80 percent with increased gain', /<input[^>]*id="calmVolume"[^>]*min="0"[^>]*max="100"[^>]*value="80"/.test(html) && app.includes(')*.95;')],
-  ['Leaderboard refreshes every 15 seconds and shows levels', app.includes('},15000)') && html.includes('id="leaderboard"') && gamification.includes("'level',r.level")],
-  ['Leaderboard API calls server-side aggregate RPC', edge.includes('admin.rpc("get_solomon_leaderboard"')],
+  ['Leaderboard refreshes and displays player levels', app.includes('},60000)') && html.includes('id="leaderboard"') && app.includes('LV.')],
+  ['Leaderboard API calls server-side aggregate RPC', leaderboard.includes('admin.rpc("get_solomon_xp_leaderboard"')],
   ['Server accepts Thai and social subjects', edge.includes('"thai","social"')],
   ['Signup requires an immediate Supabase session', edge.includes('if(!data.session)return fail(') && !edge.includes('requiresEmailConfirmation:true')],
   ['Daily rewards are idempotent', gamification.includes('unique (user_id, event_key)') && gamification.includes('on conflict(user_id,event_key) do nothing')],
   ['Daily check-in uses Bangkok date', gamification.includes("now() at time zone 'Asia/Bangkok'") && gamification.includes('claim_solomon_checkin')],
   ['Focus and Calm milestones are server verified', gamification.includes('array[25,50,120]') && gamification.includes('array[10,30,60]')],
   ['Quest claims are limited to one per day', gamification.includes('primary key (user_id, quest_date, quest_key)')],
+  ['Timed Mock Exam UI has timer, pass criteria, and result workspace', html.includes('id="mockTimer"') && html.includes('id="mockPass"') && html.includes('id="mockResult"')],
+  ['Mock exam uses server-side timing, scoring, and certificate verification', edge.includes('path==="/api/mock/start"') && edge.includes('mock_exam_attempts') && edge.includes('certificateMatch') && edge.includes('mock_exam_completed')],
+  ['Question bank adds 240 questions across six subjects and four tracks', (mockMigration.match(/\('mock-/g)||[]).length===120 && (extraQuestions.match(/\('mock-/g)||[]).length===120],
+  ['Mock exam resumes after refresh and can print certificates', app.includes('resumeMockExam') && app.includes('solomon_mock_attempt') && app.includes('window.print()')],
   ['No service-role key is exposed in frontend config', !/(?:service_role|sb_secret_)\s*[:=]/i.test(config)]
 ];
 
