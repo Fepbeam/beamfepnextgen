@@ -13,14 +13,9 @@
 ## ตั้งค่า Supabase (Free)
 
 1. เปิด Supabase Dashboard ของโปรเจกต์
-2. เข้า SQL Editor แล้วรันไฟล์ตามลำดับ:
-   - `supabase/migrations/001_solomon_schema.sql`
-   - `supabase/migrations/002_seed_questions.sql`
-   - `supabase/migrations/003_game_rounds.sql`
-   - `supabase/migrations/004_leaderboard_rpc.sql`
-   - `supabase/migrations/005_daily_gamification.sql`
-   - `supabase/migrations/014_exam_question_bank.sql`
-   - `supabase/migrations/015_exam_question_bank_seed.sql`
+2. เข้า SQL Editor แล้วรันไฟล์ใน `supabase/migrations/` ตามลำดับหมายเลข ตั้งแต่ 001 ถึง 021 (ห้ามข้าม migration ที่ยังไม่เคยรัน)
+   - หากติดตั้งระบบเดิมถึง 018 แล้ว ให้รันเฉพาะ 019, 020 และ 021
+   - หรือใช้ไฟล์รวม `supabase/SQL_EDITOR_EXAM_BANK_ALL.sql` สำหรับ migrations 019–021 เท่านั้น
 3. ไปที่ Authentication → Sign In / Providers → Email แล้วเปิด Email provider
 4. ตั้ง Site URL เป็น `https://fepbeam.github.io` และเพิ่ม Redirect URL `https://fepbeam.github.io/beamfepnextgen/**`
 5. หากต้องการให้สมัครแล้วเข้าใช้ได้ทันที ให้ปิด Confirm email; หากเปิดไว้ ผู้สมัครต้องยืนยันอีเมลก่อนเข้าสู่ระบบ
